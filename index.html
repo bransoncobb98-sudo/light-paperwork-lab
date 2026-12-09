@@ -48,7 +48,10 @@ button.fg{cursor:pointer}button.fg:hover b{text-decoration:underline}
 .plothead p{margin:0;color:var(--mut);font-size:14px}
 .pscroll{max-height:460px;overflow-y:auto;margin-top:6px}
 .plot{position:relative;min-height:140px}.plot svg{position:absolute;inset:0;width:100%;height:100%}
-.plot [data-id]{cursor:pointer}
+.plot [data-id]{cursor:grab;touch-action:none}
+.plot.aiming,.plot.aiming [data-id]{cursor:grabbing}
+.plot .beam{display:none}
+.plot g.on .beam,.plot g.drag .beam{display:inline}
 svg text{font:500 12px Barlow,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
 svg .pl{font:400 15px 'Architects Daughter',cursive;fill:var(--blue)}
 svg .chn{font-weight:700;font-size:11px;stroke:none}
@@ -74,7 +77,7 @@ th{text-align:left;font-size:13px;font-weight:600;color:var(--mut);padding:8px;b
 td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
 .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.g td{border-top:2px solid var(--rule)}
-table.sheet{min-width:1260px;table-layout:fixed}
+table.sheet{min-width:1320px;table-layout:fixed}
 .sheet td{padding:0;border-right:1px solid var(--rule);vertical-align:middle}
 .sheet input{width:100%;border:0;border-radius:0;background:transparent;min-height:40px;padding:0 8px}
 .sheet input:focus{background:var(--field);outline:2px solid var(--acc);outline-offset:-2px}
@@ -157,7 +160,7 @@ dialog::backdrop{background:#0b1230aa}
  <div class="figs" id="figs"></div>
 </div></header>
 <section class="plotband band"><div class="wrap">
- <div class="plothead"><h2>Light plot preview</h2><p>Symbols are filled with their gel color, circles show the channel. Click any instrument to edit it.</p></div>
+ <div class="plothead"><h2>Light plot preview</h2><p>Symbols are filled with their gel color, circles show the channel. Drag an instrument to aim it; click it to edit it.</p></div>
  <div class="pscroll"><div class="plot" id="plot"><svg id="psvg" aria-label="Light plot preview"></svg></div></div>
 </div></section>
 <nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
@@ -188,16 +191,16 @@ const GELS=[['N/C','No color','#ffffff'],['R02','Bastard Amber','#fbd0a1'],['R04
 const DEFTYPES=[{n:'Source Four 19°',w:575,fp:1,f:6.25,k:'ers'},{n:'Source Four 26°',w:575,fp:1,f:6.25,k:'ers'},{n:'Source Four 36°',w:575,fp:1,f:6.25,k:'ers'},{n:'Source Four 50°',w:575,fp:1,f:6.25,k:'ers'},{n:'Source Four PAR',w:575,fp:1,f:7.5,k:'par'},{n:'6" Fresnel',w:500,fp:1,f:7.5,k:'fres'},{n:'8" Fresnel',w:1000,fp:1,f:10,k:'fres'},{n:'PAR64',w:1000,fp:1,f:10,k:'par'},{n:'LED wash (8ch)',w:150,fp:8,f:0,k:'led'},{n:'LED cyc (10ch)',w:200,fp:10,f:0,k:'led'},{n:'Moving light (16ch)',w:400,fp:16,f:0,k:'mover'}];
 const KINDS={ers:'Ellipsoidal',fres:'Fresnel',par:'PAR',led:'LED',mover:'Moving light',other:'Other'};
 const PKINDS={electric:'Electric',foh:'Front of house',boxboom:'Box boom',boom:'Boom',ladder:'Ladder',floor:'Floor',other:'Other'};
-const COLS=[['pos','Position',9],['unit','U#',3.6],['type','Type',10.5],['purpose','Purpose',11],['color','Color',6.2],['gobo','Gobo',8],['ch','Ch',3.8],['circuit','Circuit',5.4],['univ','Univ',3.6],['addr','Dim/Addr',5],['watt','Watts',4.8],['acc','Accessory',7.5],['notes','Notes',10]];
+const COLS=[['pos','Position',9],['unit','U#',3.6],['type','Type',10.5],['purpose','Purpose',11],['aim','Aim°',4],['color','Color',6.2],['gobo','Gobo',8],['ch','Ch',3.8],['circuit','Circuit',5.4],['univ','Univ',3.6],['addr','Dim/Addr',5],['watt','Watts',4.8],['acc','Accessory',7.5],['notes','Notes',10]];
 const LISTS={pos:'dl-pos',type:'dl-type',color:'dl-color',gobo:'dl-gobo',acc:'dl-acc'};
 const TABS=[['sheet','Worksheet'],['hang','Positions & dimmers'],['venue','Venue'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types']];
-function blankRow(o){return Object.assign({id:rid(),pos:'',unit:'',type:'',watt:'',purpose:'',color:'',gobo:'',ch:'',univ:'1',addr:'',circuit:'',acc:'',notes:''},o)}
+function blankRow(o){return Object.assign({id:rid(),pos:'',unit:'',type:'',watt:'',purpose:'',aim:'',color:'',gobo:'',ch:'',univ:'1',addr:'',circuit:'',acc:'',notes:''},o)}
 function blankShow(name){return {id:rid(),name:name||'Untitled show',designer:'',asst:'',me:'',venue:'',venueId:'',dates:'',dimCap:2400,volts:120,types:clone(DEFTYPES),hang:[],rows:[],updated:Date.now()}}
 function mkPos(name,kind,prefix,n,d0){return {id:rid(),name,kind,notes:'',circuits:Array.from({length:n},(_,i)=>({c:prefix+(i+1),d:d0?String(d0+i):''}))}}
 function normalize(s){
  s.types=Array.isArray(s.types)&&s.types.length?s.types.filter(t=>t&&t.n).map(t=>({n:String(t.n),w:+t.w||0,fp:+t.fp||1,f:+t.f||0,k:KINDS[t.k]?t.k:'other'})):clone(DEFTYPES);
  s.hang=Array.isArray(s.hang)?s.hang.filter(p=>p&&p.name).map(p=>({id:p.id||rid(),name:String(p.name),kind:PKINDS[p.kind]?p.kind:'other',notes:String(p.notes||''),circuits:Array.isArray(p.circuits)?p.circuits.map(c=>({c:String((c&&c.c)??''),d:String((c&&c.d)??'')})):[]})):[];
- const keys=['pos','unit','type','watt','purpose','color','gobo','ch','univ','addr','circuit','acc','notes'];
+ const keys=['pos','unit','type','watt','purpose','aim','color','gobo','ch','univ','addr','circuit','acc','notes'];
  s.rows=(Array.isArray(s.rows)?s.rows:[]).map(r=>{const o=blankRow({id:r&&r.id||rid()});keys.forEach(k=>{if(r&&r[k]!=null)o[k]=String(r[k])});return o});
  ['name','designer','asst','me','venue','venueId','dates'].forEach(k=>s[k]=String(s[k]??''));
  s.dimCap=+s.dimCap||2400;s.volts=+s.volts||120;s.updated=+s.updated||Date.now();if(!s.id)s.id=rid();
@@ -246,6 +249,7 @@ const num=v=>v===''||v==null||isNaN(+v)?Infinity:+v;
 const P=r=>r.pos||'(no position)';
 const U=r=>+r.univ||1;
 const lab=r=>`${r.pos||'?'} #${r.unit||'?'}`;
+const aimOf=r=>{const v=parseFloat(r.aim);return isNaN(v)?0:((Math.round(v)%360)+360)%360};
 const fF=f=>f==6.25?'6¼″':f==7.5?'7½″':f+'″';
 const low=s=>String(s||'').trim().toLowerCase();
 const hangOf=name=>show.hang.find(p=>low(p.name)===low(name));
@@ -401,9 +405,9 @@ function drawPlot(){
   s+=`<line x1="${gx}" x2="${right}" y1="${py}" y2="${py}" stroke="var(--blue)" stroke-width="2.4" stroke-linecap="round"/>`;
   if(!rs.length)s+=`<text class="fr" x="${(gx+right)/2}" y="${py+20}" text-anchor="middle">No instruments hung here yet</text>`;
   rs.forEach((r,i)=>{const x=gx+sp*(i+.5),on=r.id===sel;
-   s+=`<g data-id="${r.id}"><title>${esc(lab(r)+' · '+(r.type||'no type')+' · ch '+(r.ch||'—')+(r.circuit?' · circuit '+r.circuit:'')+(r.color?' · '+r.color:'')+(r.purpose?' · '+r.purpose:''))}</title><rect x="${x-sp/2}" y="${py-40}" width="${sp}" height="78" fill="transparent"/>`;
+   const a=aimOf(r);s+=`<g data-id="${r.id}" data-cx="${x}" data-cy="${py+3}" class="${on?'on':''}"><title>${esc(lab(r)+' · '+(r.type||'no type')+' · ch '+(r.ch||'—')+(r.circuit?' · circuit '+r.circuit:'')+(r.color?' · '+r.color:'')+(r.purpose?' · '+r.purpose:'')+(r.aim!==''?' · aimed '+a+'°':''))}</title><rect x="${x-sp/2}" y="${py-40}" width="${sp}" height="78" fill="transparent"/>`;
    if(on)s+=`<circle cx="${x}" cy="${py+2}" r="${z*1.7}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
-   s+=sym(r,x,py+3,z);
+   s+=`<g class="sy" transform="rotate(${a} ${x} ${py+3})"><line class="beam" x1="${x}" y1="${py+3+z*1.1}" x2="${x}" y2="${py+3+z*3.4}" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 5"/>${sym(r,x,py+3,z)}</g>`;
    if(sp>=18){const cr=sp>=26?10:7;s+=r.ch!==''?`<circle cx="${x}" cy="${py-30}" r="${cr}" fill="var(--bg)" stroke="var(--blue)" stroke-width="1.4"/><text class="chn" x="${x}" y="${py-26}" text-anchor="middle" ${sp<26?'style="font-size:9px"':''}>${esc(String(r.ch).slice(0,3))}</text>`:`<circle cx="${x}" cy="${py-30}" r="${cr}" fill="none" stroke="var(--acc)" stroke-dasharray="3 2" stroke-width="1.4"/>`}
    if(sp>=22)s+=`<text x="${x}" y="${py+32}" text-anchor="middle">${esc(String(r.unit).slice(0,4))}</text>`;
    s+='</g>'})});
@@ -531,7 +535,7 @@ document.addEventListener('click',async e=>{
  const t=e.target.closest('button,[data-id]');if(!t)return;
  if(t.dataset.t){tab=t.dataset.t;header();renderTab();if(!t.closest('#tabs'))$('#tabs').scrollIntoView({block:'start'});return}
  if(t.dataset.go){tab=t.dataset.go;header();renderTab();$('#tabs').scrollIntoView({block:'start'});return}
- if(t.closest('#psvg')&&t.dataset.id){jump(t.dataset.id);return}
+ if(t.closest('#psvg')&&t.dataset.id){if(aimJust){aimJust=false;return}jump(t.dataset.id);return}
  if(t.dataset.jump){jump(t.dataset.jump);return}
  if(t.dataset.signin||t.id==='signinBtn'){openSignin();return}
  if(t.id==='sinClose'){$('#signin').close();return}
@@ -580,7 +584,8 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',e=>{
  const t=e.target;
  if(t.dataset.k){const tr=t.closest('tr'),id=tr.dataset.id,r=show.rows.find(x=>x.id===id);if(!r)return;const k=t.dataset.k,v=t.value.trim();if(r[k]===v)return;
-  commit(()=>{r[k]=v;if(k==='circuit'&&v)plugRow(r)});
+  const v2=k==='aim'&&v!==''&&!isNaN(parseFloat(v))?String(aimOf({aim:v})):v;if(k==='aim')t.value=v2;
+  commit(()=>{r[k]=v2;if(k==='circuit'&&v)plugRow(r)});
   if(k==='color')tr.querySelector('.sw').style.background=swatch(v);
   if(k==='type')tr.querySelector('[data-k=watt]').placeholder=T(r).w||'';
   if(k==='pos')tr.querySelector('[data-k=circuit]').setAttribute('list',cList(r));
@@ -606,6 +611,24 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('focusin',e=>{const tr=e.target.closest&&e.target.closest('.sheet tr[data-id]');if(tr&&tr.dataset.id!==sel){sel=tr.dataset.id;view.querySelectorAll('.sheet tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');drawPlot()}});
 
+// ---------- aiming on the plot ----------
+let aimDrag=null,aimJust=false;
+const svgPt=e=>{const b=svg.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+svg.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-id]');if(!g||e.button>0)return;
+ const [px,py]=svgPt(e);aimDrag={id:g.dataset.id,g,cx:+g.dataset.cx,cy:+g.dataset.cy,sx:px,sy:py,moved:false,a:null};try{svg.setPointerCapture(e.pointerId)}catch(x){}});
+svg.addEventListener('pointermove',e=>{if(!aimDrag)return;const [px,py]=svgPt(e),d=aimDrag;
+ if(!d.moved){if(Math.hypot(px-d.sx,py-d.sy)<6)return;d.moved=true;d.g.classList.add('drag');plot.classList.add('aiming')}
+ e.preventDefault();let a=Math.atan2(py-d.cy,px-d.cx)*180/Math.PI-90;a=((Math.round(a/(e.shiftKey?1:5))*(e.shiftKey?1:5))%360+360)%360;d.a=a;
+ d.g.querySelector('.sy').setAttribute('transform',`rotate(${a} ${d.cx} ${d.cy})`);
+ let tip=svg.querySelector('#aimtip');if(!tip){tip=document.createElementNS('http://www.w3.org/2000/svg','text');tip.id='aimtip';tip.setAttribute('class','chn');tip.setAttribute('style','font-size:13px;stroke:var(--paper);stroke-width:4px');svg.appendChild(tip)}
+ tip.setAttribute('x',d.cx+22);tip.setAttribute('y',d.cy-8);tip.textContent=a+'°'});
+function aimEnd(e){const d=aimDrag;aimDrag=null;plot.classList.remove('aiming');if(!d)return;const tip=svg.querySelector('#aimtip');if(tip)tip.remove();
+ aimJust=true;setTimeout(()=>{aimJust=false},400);
+ if(!d.moved){jump(d.id);return}
+ const r=show.rows.find(x=>x.id===d.id);if(!r||d.a==null){drawPlot();return}
+ sel=r.id;commit(()=>{r.aim=String(d.a)},true);const inp=document.getElementById(r.id+'-aim');if(inp)inp.value=r.aim;status(lab(r)+' aimed '+d.a+'°')}
+svg.addEventListener('pointerup',aimEnd);svg.addEventListener('pointercancel',aimEnd);
+
 // ---------- export & import ----------
 const csvCell=v=>/[",\n]/.test(v=String(v??''))?'"'+v.replace(/"/g,'""')+'"':v;
 const csv=(sep=',')=>[COLS.map(c=>c[1])].concat(byPos().map(r=>COLS.map(([k])=>k==='watt'?Wt(r)||'':r[k]))).map(a=>a.map(sep===','?csvCell:v=>String(v??'').replace(/[\t\n]/g,' ')).join(sep)).join('\n');
@@ -626,7 +649,7 @@ async function doX(x){
  if(x==='copy'){try{await navigator.clipboard.writeText(csv('\t'));status('Copied. Paste into Google Sheets or Excel.')}catch(e){status('Copy was blocked by the browser')}return}
  if(x==='open'){$('#fileIn').value='';$('#fileIn').click()}}
 function parseCSV(t){const out=[];let row=[],f='',qd=false;for(let i=0;i<t.length;i++){const c=t[i];if(qd){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else qd=false}else f+=c}else if(c==='"')qd=true;else if(c===','||c==='\t'){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);out.push(row)}return out.filter(r=>r.some(v=>v.trim()))}
-const ALIAS={position:'pos',pos:'pos','hanging position':'pos',unit:'unit','unit#':'unit','u#':'unit','unit number':'unit',type:'type','instrument type':'type',instrument:'type',watts:'watt',wattage:'watt',watt:'watt',purpose:'purpose',focus:'purpose',color:'color',colour:'color',gel:'color',gobo:'gobo',template:'gobo',channel:'ch',ch:'ch',chan:'ch',universe:'univ',univ:'univ',address:'addr',addr:'addr',dimmer:'addr','dim/addr':'addr','dmx address':'addr',circuit:'circuit',accessory:'acc',accessories:'acc',notes:'notes',note:'notes'};
+const ALIAS={position:'pos',pos:'pos','hanging position':'pos',unit:'unit','unit#':'unit','u#':'unit','unit number':'unit',type:'type','instrument type':'type',instrument:'type',watts:'watt',wattage:'watt',watt:'watt',purpose:'purpose',focus:'purpose',color:'color',colour:'color',gel:'color',gobo:'gobo',template:'gobo',channel:'ch',ch:'ch',chan:'ch',universe:'univ',univ:'univ',address:'addr',addr:'addr',dimmer:'addr','dim/addr':'addr','dmx address':'addr',circuit:'circuit',aim:'aim',angle:'aim','aim°':'aim',rotation:'aim',accessory:'acc',accessories:'acc',notes:'notes',note:'notes'};
 function readFile(file){if(!file)return;const rd=new FileReader();rd.onload=()=>{const t=String(rd.result||'');
  if(/\.json$/i.test(file.name)||/^\s*\{/.test(t)){try{const s=JSON.parse(t);if(!s||!Array.isArray(s.rows))throw 0;
    const ns=normalize(Object.assign(clone(s),{id:rid(),owner:acct.user?acct.user.id:undefined,sample:false,updated:Date.now()}));if(!ns.name)ns.name='Imported show';
