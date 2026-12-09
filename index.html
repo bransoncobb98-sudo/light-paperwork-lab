@@ -242,6 +242,19 @@ dialog::backdrop{background:#0b1230aa}
 <main class="band"><div class="wrap" id="view"></div></main>
 <div id="lists" hidden></div>
 <input type="file" id="fileIn" accept=".json,.csv,application/json,text/csv" hidden>
+<dialog id="plotDlg"><div class="dlg">
+ <h2>Print light plot</h2>
+ <div class="list" style="gap:4px">
+  <label class="ck"><input type="radio" name="psz" value="letter" checked>Letter, 8½″ × 11″ (one page)</label>
+  <label class="ck"><input type="radio" name="psz" value="D-tile">Arch D, 24″ × 36″, tiled on letter paper to tape together</label>
+  <label class="ck"><input type="radio" name="psz" value="E-tile">Arch E, 36″ × 48″, tiled on letter paper to tape together</label>
+  <label class="ck"><input type="radio" name="psz" value="D-one">Arch D as one sheet (plotter)</label>
+  <label class="ck"><input type="radio" name="psz" value="E-one">Arch E as one sheet (plotter)</label>
+ </div>
+ <p class="note" id="psCount"></p>
+ <p class="note">Print at 100% (Actual size) with Margins set to None.</p>
+ <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn" id="psCancel">Cancel</button><button class="btn pri" id="psGo">Print</button></div>
+</div></dialog>
 <dialog id="lblDlg"><div class="dlg">
  <h2>Hang labels</h2>
  <p class="note" style="margin:0 0 12px">Prints on Avery 5160 (or 8160, 18160) address labels: 30 per letter sheet, 2⅝″ × 1″. Stick one on the pipe where each instrument hangs.</p>
@@ -989,6 +1002,10 @@ document.addEventListener('click',async e=>{
  if(t.dataset.pm){setPM(t.dataset.pm);return}
  if(t.dataset.pal)return;
  if(t.id==='lblCancel'){$('#lblDlg').close();return}
+ if(t.id==='psCancel'){$('#plotDlg').close();return}
+ if(t.id==='psGo'){const v=(document.querySelector('input[name=psz]:checked')||{}).value||'letter';$('#plotDlg').close();if(v==='letter'){doX('plotletter');return}
+  const [sz,mode]=v.split('-'),html=mode==='tile'?tiledHTML(sz):posterHTML(sz),nm=fname(` plot ${SIZES[sz].n}${mode==='tile'?' tiled':''}.html`);
+  if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('t.html',html.replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),500))<\/script></body>'))),'_blank');if(w){status(`${SIZES[sz].n} plot opened in a new tab. Print at 100% with no margins.`);return}}dlSave(nm,html);return}
  if(t.id==='lblGo'){const o=lblOpts(),html=labelsHTML(o);$('#lblDlg').close();if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('l.html',html.replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script></body>'))),'_blank');if(w){status('Labels opened in a new tab. Print at 100% with no margins.');return}}dlSave(fname(' hang labels.html'),html);return}
  if(t.id==='mAuto'){if(mArm!=='auto'){mArm='auto';renderMagic();return}mArm=null;commit(()=>{show.magic.pos={}},true);renderMagic();status('Magic sheet rearranged');return}
  if(t.dataset.mshow){const k=t.dataset.mshow;commit(()=>{const c=show.magic.cfg[k]=show.magic.cfg[k]||{};c.hide=false},true);renderMagic();return}
@@ -1028,6 +1045,7 @@ document.addEventListener('change',e=>{
   commit(()=>{if(f==='c')users.forEach(r=>r.circuit=v);c[f]=v;if(f==='d')users.forEach(r=>{if(conv(r))r.addr=v})},true);return}
  if(t.id==='sort'){sortBy=t.value;fillBody();return}
  if(t.id==='planIn'){uploadPlan(t.files[0]);return}
+ if(t.name==='psz'){plotDlgCount();return}
  if(t.id==='lc-pipe'||t.id==='lc-border'){const k=t.id.slice(3),c=t.value;if(HEX.test(c)){commit(()=>{show.style[k]=c},true);lcUI();if(tab==='magic')renderMagic()}return}
  if(t.closest&&t.closest('#lblDlg')){lblCount();return}
  if((t.id==='m-label'||t.id==='m-dir')&&mSel){const k=mSel,v=t.value.trim();commit(()=>{const c=show.magic.cfg[k]=show.magic.cfg[k]||{};if(t.id==='m-label')c.label=v;else c.dir=v},true);keepFocus(renderMagic);return}
@@ -1180,6 +1198,53 @@ function plotPage(){
  <div class="pfoot"><div class="key"><h3>Instrument key</h3><div class="kg">${key||'<span>No instruments</span>'}<div class="ki"><svg viewBox="0 0 40 40" width="30" height="30"><circle cx="20" cy="20" r="11" fill="#fff" stroke="#2236a8" stroke-width="1.6"/><text class="chn" x="20" y="24" text-anchor="middle">12</text></svg><span>Channel number</span></div><div class="ki"><svg viewBox="0 0 40 40" width="30" height="30"><text x="20" y="25" text-anchor="middle" style="font-size:14px">3</text></svg><span>Unit number</span></div></div><p class="nb">Symbols are filled with their gel color and turned toward where they're aimed.${show.plan.on?'':' Not to scale.'}</p></div>
  <div class="tblock"><div class="tt">Light plot</div>${tb}<div><small>Instruments</small>${show.rows.length} · drawn ${new Date().toLocaleDateString()}</div></div></div></section>`}
 const PLOT_CSS='*{box-sizing:border-box}.plotpage{display:flex;flex-direction:column;height:7.3in;break-after:page;overflow:hidden}.plotsvg{flex:1;min-height:0;border:1.5px solid var(--bc,#2236a8);padding:8px}.plotsvg svg{width:100%;height:100%}.pfoot{display:flex;gap:16px;margin-top:8px;align-items:stretch}.key{flex:1;border:1px solid var(--bc,#99a);padding:6px 10px}.key h3{margin:0 0 4px;font-size:11pt}.kg{display:flex;flex-wrap:wrap;gap:4px 16px}.ki{display:flex;align-items:center;gap:6px;font-size:9.5pt}.nb{margin:4px 0 0;font-size:8.5pt;color:#555}.tblock{width:3.1in;border:2px solid var(--bc,#2236a8);display:grid;grid-template-columns:1fr 1fr;font-size:9.5pt}.tblock>div{padding:3px 6px;border-bottom:1px solid #ccd}.tblock small{display:block;color:#555;font-size:7.5pt}.tblock .tt{grid-column:1/3;background:var(--bc,#2236a8);color:#fff;font-weight:700;font-size:12pt}';
+// ---------- large-format plot: Arch D / Arch E, single sheet or tiled on letter ----------
+const SIZES={letter:{n:'Letter',w:11,h:8.5},D:{n:'Arch D',w:36,h:24},E:{n:'Arch E',w:48,h:36}};
+function tileGeom(sz){const W=SIZES[sz].w,H=SIZES[sz].h,opt=[{o:'portrait',pw:8.5,ph:11},{o:'landscape',pw:11,ph:8.5}].map(g=>{const cw=g.pw-1,ch=g.ph-1;return Object.assign(g,{cw,ch,cols:Math.ceil(W/cw),rows:Math.ceil(H/ch)})});
+ opt.forEach(g=>g.n=g.cols*g.rows);return opt.sort((a,b)=>a.n-b.n)[0]}
+function posterSVG(sz){
+ const Wi=SIZES[sz].w,Hi=SIZES[sz].h,W=Wi*100,H=Hi*100,bc=show.style.border,band=Hi>=36?430:380,tbW=Hi>=36?1150:1000;
+ const ax=70,ay=70,aw=W-140,ah=H-140-band-30;
+ let inner,iw,ih;
+ if(show.plan.on){const [m,PW,PH]=planMarkup(true);inner=m;iw=PW;ih=PH}
+ else{let [m,h]=plotMarkup(1100,true);const w=Math.max(1100,Math.round(h*aw/ah));[m,h]=plotMarkup(w,true);inner=m;iw=w;ih=h}
+ const T=(x,y,size,txt,extra)=>`<text x="${x}" y="${y}" style="font:${extra&&extra.w||500} ${size}px Helvetica,Arial,sans-serif;fill:${extra&&extra.f||'#111733'};stroke:none"${extra&&extra.a?` text-anchor="${extra.a}"`:''}>${txt}</text>`;
+ const tx=W-70-tbW,ty=H-70-band,rows=[['Show',show.name],['Venue',show.venue],['Lighting designer',show.designer],['Assistant LD',show.asst],['Master electrician',show.me],['Dates',show.dates]].filter(r=>r[1]);
+ let tb=`<rect x="${tx}" y="${ty}" width="${tbW}" height="${band}" fill="#fff" stroke="${bc}" stroke-width="6"/><rect x="${tx}" y="${ty}" width="${tbW}" height="80" fill="${bc}"/>`+T(tx+24,ty+56,44,'Light plot',{w:700,f:'#fff'})+T(tx+tbW-24,ty+54,26,esc(SIZES[sz].n+' · '+Hi+'″ × '+Wi+'″'),{f:'#fff',a:'end'});
+ const lh=(band-100)/Math.max(4,Math.ceil(rows.length/2)+1);rows.forEach((r,i)=>{const col=i%2,rr=Math.floor(i/2),x=tx+24+col*(tbW/2),y=ty+80+lh*(rr+.5);tb+=T(x,y,20,esc(r[0]),{f:'#4b547a'})+T(x,y+lh*.42,r[0]==='Show'?34:26,esc(String(r[1]).slice(0,40)),{w:r[0]==='Show'?700:500})});
+ tb+=T(tx+24,ty+band-24,20,esc(`${show.rows.length} instruments · drawn ${new Date().toLocaleDateString()}${show.plan.on?'':' · not to scale'}`),{f:'#4b547a'});
+ const kw=tx-30-70,used={};show.rows.forEach(r=>{const k=r.type||'(no type)';(used[k]=used[k]||{n:0,r}).n++});
+ const items=Object.entries(used).sort((a,b)=>nat(a[0],b[0])).map(([k,v])=>({s:sym(Object.assign({},v.r,{color:''}),0,0,20),t:`${k} × ${v.n}${T(v.r).w?' · '+T(v.r).w+' W':''}`}));
+ items.push({s:`<circle r="18" fill="#fff" stroke="${show.style.pipe}" stroke-width="2.5"/>`+T(0,7,18,'12',{w:700,a:'middle'}),t:'Channel number'});
+ const kc=Math.max(1,Math.floor(kw/760)),kcw=kw/kc,krh=Math.min(64,(band-90)/Math.ceil(items.length/kc));
+ let key=`<rect x="70" y="${ty}" width="${kw}" height="${band}" fill="#fff" stroke="${bc}" stroke-width="3"/>`+T(94,ty+52,32,'Instrument key',{w:700});
+ items.forEach((it,i)=>{const c=i%kc,r=Math.floor(i/kc),x=94+c*kcw,y=ty+90+r*krh+krh/2;key+=`<g transform="translate(${x+22} ${y})">${it.s}</g>`+T(x+60,y+9,24,esc(it.t))});
+ return `<g id="poster"><rect width="${W}" height="${H}" fill="#fff"/><rect x="40" y="40" width="${W-80}" height="${H-80}" fill="none" stroke="${bc}" stroke-width="6"/>
+ <svg x="${ax}" y="${ay}" width="${aw}" height="${ah}" viewBox="0 0 ${iw} ${ih}" preserveAspectRatio="xMidYMid meet" overflow="hidden">${DEFS}${inner.replace(/<defs>.*?<\/defs>/,'')}</svg>${key}${tb}</g>`}
+const POSTER_CSS='html,body{margin:0;padding:0}body{font-family:Helvetica,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{page-break-after:always;break-after:page;display:block}.pg:last-child{page-break-after:auto;break-after:auto}@media screen{body{background:#ccc}.pg{margin:14px auto;background:#fff;box-shadow:0 2px 8px #0003}}';
+function posterHTML(sz){const s=SIZES[sz];return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} light plot ${s.n}</title><style>@page{size:${s.w}in ${s.h}in;margin:0}${PRINT_VARS}${POSTER_CSS}</style></head><body><svg class="pg" width="${s.w}in" height="${s.h}in" viewBox="0 0 ${s.w*100} ${s.h*100}" xmlns="http://www.w3.org/2000/svg">${posterSVG(sz)}</svg></body></html>`}
+function tiledHTML(sz){const s=SIZES[sz],g=tileGeom(sz),W=s.w*100,H=s.h*100,PW=g.pw*100,PH=g.ph*100,CW=g.cw*100,CH=g.ch*100,M=50,B=25,L='ABCDEFGHIJKLMNOP';
+ const T=(x,y,size,txt,o)=>`<text x="${x}" y="${y}" style="font:${o&&o.w||500} ${size}px Helvetica,Arial,sans-serif;fill:${o&&o.f||'#111733'};stroke:none"${o&&o.a?` text-anchor="${o.a}"`:''}>${txt}</text>`;
+ const mapS=Math.min((PW-100)/(g.cols*CW),(PH-480)/(g.rows*CH));
+ const wrap=(t,n)=>{const out=[];let l='';t.split(' ').forEach(w=>{if((l+' '+w).trim().length>n){out.push(l.trim());l=w}else l+=' '+w});if(l.trim())out.push(l.trim());return out};
+ let map=`<svg class="pg" width="${g.pw}in" height="${g.ph}in" viewBox="0 0 ${PW} ${PH}" xmlns="http://www.w3.org/2000/svg">${T(50,80,30,esc(show.name+' · light plot'),{w:700})}${T(50,118,20,esc(`${s.n} (${s.h}″ × ${s.w}″) on ${g.n} letter sheets (${g.o}): ${g.rows} row${g.rows>1?'s':''} × ${g.cols} columns`))}
+ <g transform="translate(50 150) scale(${mapS})"><use href="#poster"/>${Array.from({length:g.rows},(_,r)=>Array.from({length:g.cols},(_,c)=>`<rect x="${c*CW}" y="${r*CH}" width="${CW}" height="${CH}" fill="none" stroke="#c8005a" stroke-width="${2/mapS}"/>`+T(c*CW+CW/2,r*CH+CH/2+11/mapS,26/mapS,L[r]+(c+1),{w:700,f:'#c8005a',a:'middle'})).join('')).join('')}</g>`;
+ const steps=['Print every page at 100% (Actual size, Scale 100%), Margins: None. Don’t use Fit to page.','Lay the sheets out by their labels: row A across the top, column 1 on the left.','On every sheet except column 1, trim off the left margin along the dashed line. Except row A, trim the top margin too.','Overlap each trimmed edge onto the shaded strip of the sheet to its left (or above), match the lines and corner marks, and tape on the back.'];
+ const sy=150+g.rows*CH*mapS+50;let yy=sy+36;map+=T(50,sy,24,'How to put it together',{w:700})+steps.map((t,i)=>wrap((i+1)+'. '+t,Math.floor((PW-100)/10.2)).map((ln,j)=>{const o=T(j?72:50,yy,19,esc(ln));yy+=25;return o}).join('')+(yy+=8,'')).join('')+'</svg>';
+ let pages='';for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){const x0=c*CW,y0=r*CH,right=c<g.cols-1,below=r<g.rows-1,id=`cl${r}_${c}`,vw=CW+(right?B:0),vh=CH+(below?B:0);
+  const mk=(x,y)=>`<path d="M${x-14} ${y}h28M${x} ${y-14}v28" stroke="#111733" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#111733" stroke-width="1"/>`;
+  pages+=`<svg class="pg" width="${g.pw}in" height="${g.ph}in" viewBox="0 0 ${PW} ${PH}" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${id}"><rect x="${M}" y="${M}" width="${vw}" height="${vh}"/></clipPath></defs>
+  <g clip-path="url(#${id})"><g transform="translate(${M-x0} ${M-y0})"><use href="#poster"/></g></g>
+  ${right?`<rect x="${M+CW}" y="${M}" width="${B}" height="${vh}" fill="#2236a8" opacity=".12"/>`:''}${below?`<rect x="${M}" y="${M+CH}" width="${vw}" height="${B}" fill="#2236a8" opacity=".12"/>`:''}
+  ${c>0?`<line x1="${M}" y1="10" x2="${M}" y2="${PH-10}" stroke="#c8005a" stroke-width="1.5" stroke-dasharray="10 6"/>`:''}${r>0?`<line x1="10" y1="${M}" x2="${PW-10}" y2="${M}" stroke="#c8005a" stroke-width="1.5" stroke-dasharray="10 6"/>`:''}
+  ${mk(M,M)}${mk(M+CW,M)}${mk(M,M+CH)}${mk(M+CW,M+CH)}
+  ${T(M+CW/2,32,22,esc(`${L[r]}${c+1}`),{w:700,a:'middle',f:'#c8005a'})}${T(PW-20,32,13,esc(`row ${L[r]} of ${L[g.rows-1]} · column ${c+1} of ${g.cols} · ${s.n}`),{a:'end',f:'#4b547a'})}${T(20,32,13,esc(show.name||''),{f:'#4b547a'})}
+  ${c>0?T(14,PH/2,13,'✂ trim',{f:'#c8005a'}):''}${right?T(M+CW+B/2,M+vh+20,11,'overlap',{f:'#2236a8',a:'middle'}):''}</svg>`}
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} light plot ${s.n} tiled</title><style>@page{size:${g.pw}in ${g.ph}in;margin:0}${PRINT_VARS}${POSTER_CSS}</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${posterSVG(sz)}</defs></svg>${map}${pages}</body></html>`}
+function openPlotDlg(){const d=$('#plotDlg');plotDlgCount();try{d.showModal()}catch(e){d.setAttribute('open','')}}
+function plotDlgCount(){const v=(document.querySelector('input[name=psz]:checked')||{}).value||'letter',[sz,mode]=v.split('-');let t='';
+ if(sz==='letter')t='One landscape letter page with the key and title block.';else if(mode==='tile'){const g=tileGeom(sz);t=`${g.n+1} letter pages: a map page plus ${g.n} sheets (${g.rows} × ${g.cols}, ${g.o}). Tape them together to make ${SIZES[sz].h}″ × ${SIZES[sz].w}″.`}else t=`One ${SIZES[sz].h}″ × ${SIZES[sz].w}″ sheet for a large-format printer or plotter.`;$('#psCount').textContent=t}
+
 function plotHTML(){return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} light plot</title><style>@page{size:letter landscape;margin:.35in}body{margin:0;font:11pt Helvetica,Arial,sans-serif;color:#111}${PRINT_VARS}${PLOT_CSS}@media screen{body{margin:20px}.plotpage{height:calc(100vh - 40px)}}</style></head><body>${plotPage()}</body></html>`}
 function reportHTML(){
  const css='body{font:11pt/1.4 Helvetica,Arial,sans-serif;color:#111;margin:24px}h1{font-size:22pt;margin:0}h2{font-size:15pt;color:#2236a8;border-bottom:2px solid #2236a8;padding-bottom:4px;margin-top:28px;break-before:page}h2:first-of-type{break-before:auto}h3{font-size:12pt;margin:16px 0 4px}h3 span{font-weight:400;color:#555;margin-left:8px}table{border-collapse:collapse;width:100%;font-size:10pt}th{text-align:left;border-bottom:1.5px solid #2236a8;padding:4px}td{border-bottom:1px solid #ccd;padding:4px;vertical-align:top}.n{text-align:right;white-space:nowrap}tr.g td{border-top:1.5px solid #99a}.sw{display:inline-block;width:10px;height:10px;border:1px solid #555;border-radius:50%;margin-right:4px}.cols2{display:block}.note{color:#555;font-size:9pt}.empty{color:#777}tr{break-inside:avoid}';
@@ -1193,7 +1258,8 @@ async function dlSave(filename,data){
 async function doX(x){
  if(x==='labels'){openLabels();return}
  if(x==='magic'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('m.html',magicHTML().replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),400))<\/script></body>'))),'_blank');if(w){status('Magic sheet opened in a new tab to print');return}}return dlSave(fname(' magic sheet.html'),magicHTML())}
- if(x==='plot'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('p.html',plotHTML().replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script></body>'))),'_blank');if(w){status('Light plot opened in a new tab to print');return}}return dlSave(fname(' plot.html'),plotHTML())}
+ if(x==='plot'){openPlotDlg();return}
+ if(x==='plotletter'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('p.html',plotHTML().replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script></body>'))),'_blank');if(w){status('Light plot opened in a new tab to print');return}}return dlSave(fname(' plot.html'),plotHTML())}
  if(x==='report'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('r.html',reportHTML().replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script></body>'))),'_blank');if(w){status('Paperwork opened in a new tab to print');return}}return dlSave(fname('.html'),reportHTML())}
  if(x==='csv')return dlSave(fname('.csv'),csv());
  if(x==='json'){const s=clone(show);delete s.owner;return dlSave(fname('.json'),JSON.stringify(Object.assign(s,{format:'light-paperwork-lab'}),null,1))}
