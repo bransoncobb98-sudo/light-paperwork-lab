@@ -14,6 +14,8 @@ Students set up hang positions with circuits and dimmer numbers (or load them fr
 
 Students sign in with **Google** or with a **6-digit code emailed to them**. Both end up in the same account if the email matches. Shows are private to each account.
 
+**Working together:** the person who starts a show can share it from Show & types and pick *Edit together* (everyone edits at once; changes merge within a few seconds) or *Take turns* (one editor at a time). Partners join with the 6-character share code. Turning in a shared show for a class turns it in for every partner enrolled in that class, and grading it grades all of them.
+
 Anyone signed in can submit a venue. It stays **pending** until a teacher approves it on the Venue tab. Teacher accounts are listed in `ADMIN_EMAILS` in `api/wrangler.toml`; a teacher's own venues publish right away.
 
 ## One-time setup

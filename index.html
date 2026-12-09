@@ -65,7 +65,7 @@ button.fg{cursor:pointer}button.fg:hover b{text-decoration:underline}
 .dc[aria-pressed=true]{outline:3px solid var(--acc)}
 .pscroll:has(.planmode){max-height:82vh}
 .revbar{margin-top:14px;background:#fff;color:#2236a8;border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:15px}
-.revbar b{font-weight:700}.revbar .btn{margin-left:auto}
+.revbar b{font-weight:700}.revbar.collab{background:#ffffffee}.revbar .live{color:#1d7a46;font-weight:600}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#1d7a46;margin-right:6px}.revbar.collab .btn{margin-left:8px}.revbar .btn{margin-left:auto}
 .ccode{font:700 clamp(32px,5vw,46px)/1 Barlow,sans-serif;letter-spacing:.12em;color:var(--blue);font-variant-numeric:tabular-nums}
 .gb th,.gb td{white-space:nowrap}.gb td.c,.gb th.c{text-align:center}
 .gb .gbtn{border:1px solid var(--rule);background:var(--paper);border-radius:8px;min-height:36px;padding:2px 10px;font:600 14px Barlow,sans-serif;color:var(--ink);cursor:pointer}
@@ -244,6 +244,7 @@ dialog::backdrop{background:#0b1230aa}
   </div>
  </div>
  <div class="revbar" id="revBar" hidden></div>
+ <div class="revbar collab" id="collabBar" hidden></div>
  <div class="figs" id="figs"></div>
 </div></header>
 <section class="plotband band"><div class="wrap">
@@ -460,21 +461,27 @@ async function push(){
  for(const id of [...pend]){pend.delete(id);
   try{
    if(md==='claude'){if(lib[id])await col().doc(id).set(clone(lib[id]));else await col().doc(id).delete()}
-   else{if(lib[id]){const s=clone(lib[id]);delete s.owner;await api('PUT','/shows/'+encodeURIComponent(id),{show:s})}else await api('DELETE','/shows/'+encodeURIComponent(id))}
+   else{if(lib[id]){const L=lib[id],s=stripLocal(L);
+     try{const d=await api('PUT','/shows/'+encodeURIComponent(id),Object.assign({show:s},typeof L._rev==='number'?{base_rev:L._rev}:{}));L._rev=d.rev;baseOf[id]=JSON.stringify(s)}
+     catch(e){if((e.status===409||e.status===423)&&e.data&&e.data.show){const th=e.data.show,base=baseOf[id]?JSON.parse(baseOf[id]):null;
+       if(e.status===423){const o=adoptServer(th,e.data.rev,e.data.share||L._share);lib[id]=o;if(show.id===id){show=o;hist=[];rerenderKeep()}status(e.message+' Your change wasn’t saved.')}
+       else{const merged=merge3(base,s,th),o=adoptServer(merged,e.data.rev,L._share);baseOf[id]=JSON.stringify(stripLocal(th));lib[id]=o;if(show.id===id){show=o;rerenderKeep()}pend.add(id);again=true}
+       local();continue}throw e}}
+    else await api('DELETE','/shows/'+encodeURIComponent(id))}
   }catch(e){failed=true;pend.add(id);if(e.status===401)break}}
  busy=false;
  if(failed){status(mode()==='account'?'Couldn’t reach your account; kept on this device, retrying…':'Not saved to your account yet; kept on this device');clearTimeout(retryT);if(mode()!=='local')retryT=setTimeout(push,20000)}
  else status((md==='claude'?'Saved to your account ':'Saved to '+(acct.user.name||acct.user.email)+'’s account ')+hhmm(),1);
  if(again){again=false;push()}}
-function commit(fn,keep){if(rev){status('This is a turned-in copy, so it can’t be changed. Use Back to return to your own work.');renderAll();return}hist.push(JSON.stringify(show,(k,v)=>k==='img'&&v?'@img':v));if(hist.length>80)hist.shift();fn();dirty=true;if(show.sample)show.sample=false;save();refresh(keep)}
-function undo(){if(!hist.length)return;const cur=show.plan&&show.plan.img,o=JSON.parse(hist.pop());if(o.plan&&o.plan.img==='@img')o.plan.img=cur;show=normalize(o);lib[show.id]=show;save();renderAll()}
+function commit(fn,keep){if(turnBlocked()){const L=show._share.lock;status(L?`It’s ${L.name}’s turn to edit. You can watch their changes as they make them.`:'Choose Take a turn at the top to edit this show.');renderAll();return}if(rev){status('This is a turned-in copy, so it can’t be changed. Use Back to return to your own work.');renderAll();return}hist.push(JSON.stringify(show,(k,v)=>k==='img'&&v?'@img':v));if(hist.length>80)hist.shift();fn();dirty=true;if(show.sample)show.sample=false;save();refresh(keep)}
+function undo(){if(!hist.length||turnBlocked())return;const cur=show.plan&&show.plan.img,o=JSON.parse(hist.pop());o._rev=show._rev;o._share=show._share;if(o.plan&&o.plan.img==='@img')o.plan.img=cur;show=normalize(o);lib[show.id]=show;save();renderAll()}
 
 // ---------- account ----------
 async function api(m,p,b){
  const r=await fetch(API+p,{method:m,headers:Object.assign({'Content-Type':'application/json'},acct.token?{Authorization:'Bearer '+acct.token}:{}),body:b?JSON.stringify(b):undefined});
  let d={};try{d=await r.json()}catch(e){}
  if(r.status===401&&acct.token&&!p.startsWith('/auth')){signedOut('Your sign-in expired. Sign in again to keep saving to your account.')}
- if(!r.ok){const e=new Error(d.error||('Server error '+r.status));e.status=r.status;throw e}
+ if(!r.ok){const e=new Error(d.error||('Server error '+r.status));e.status=r.status;e.data=d;throw e}
  return d}
 function acctUI(){
  const on=!!API&&!inClaude;$('#signinBtn').hidden=!on||!!acct.user;$('#acctMenu').hidden=!on||!acct.user;
@@ -499,7 +506,7 @@ async function syncAll(fresh){
  status('Loading your shows…');
  let shows;try{shows=(await api('GET','/shows')).shows}catch(e){if(acct.user)status('Couldn’t reach your account; working on this device');return}
  const uidA=acct.user.id,server=new Map(shows.map(s=>[s.id,s]));
- for(const s of shows){const l=lib[s.id];if(!l||(l.updated||0)<(s.updated||0)){lib[s.id]=normalize(Object.assign(s,{owner:uidA}))}}
+ for(const s of shows){const l=lib[s.id],r0=s._rev,sh=s._share;delete s._rev;delete s._share;if(!l||(l.updated||0)<(s.updated||0)||sh){lib[s.id]=adoptServer(s,r0,sh)}else{l._rev=r0;l._share=sh;baseOf[s.id]=JSON.stringify(stripLocal(s))}}
  let up=0;
  for(const l of Object.values(lib)){if(l.owner&&l.owner!==uidA)continue;if(l.sample)continue;
   const s=server.get(l.id);if(!s||(l.updated||0)>(s.updated||0)){l.owner=uidA;pend.add(l.id);if(!s)up++}else l.owner=uidA}
@@ -523,7 +530,7 @@ function figs(){
  const w=show.rows.reduce((s,r)=>s+Wt(r),0);
  $('#figs').innerHTML=`<div class="fg"><b>${show.rows.length}</b><span>instruments</span></div><div class="fg"><b>${chs}</b><span>channels used</span></div><div class="fg"><b>${circ?usedC+' / '+circ:'—'}</b><span>circuits in use</span></div><div class="fg"><b>${(w/1000).toFixed(1)} kW</b><span>${Math.round(w/show.volts)} A at ${show.volts} V</span></div><button class="fg" data-go="check"><b>${er} / ${is.length-er}</b><span>errors / warnings</span></button>`;
  return is}
-function header(){revUI();
+function header(){revUI();collabUI();
  $('#showName').textContent=show.name||'Untitled show';
  $('#meta').textContent=[show.designer&&'Lighting design: '+show.designer,show.venue,show.dates].filter(Boolean).join('  ·  ');
  $('#samp').hidden=!show.sample;$('#undo').disabled=!hist.length;
@@ -755,14 +762,80 @@ function renderShow(){
  <h3>Fixture types<span>addresses required = DMX channels the fixture uses; frame = gel frame size in inches (0 for no gel)</span></h3>
  <div class="scroll"><table class="types"><thead><tr><th>Type name</th><th>Kind</th><th class="n">Watts</th><th class="n">Addresses required</th><th class="n">Frame</th><th></th></tr></thead><tbody>${show.types.map((t,i)=>`<tr><td><input id="t${i}-n" data-ti="${i}" data-tf="n" value="${esc(t.n)}" style="width:100%"></td><td><select id="t${i}-k" data-ti="${i}" data-tf="k">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}"${t.k===k?' selected':''}>${l}</option>`).join('')}</select></td>${['w','fp','f'].map(f=>`<td class="n"><input id="t${i}-${f}" data-ti="${i}" data-tf="${f}" value="${t[f]}" inputmode="decimal" style="width:5.5em;text-align:right"></td>`).join('')}<td><button class="btn" data-tdel="${i}">Remove</button></td></tr>`).join('')}</tbody></table></div>
  <p><button class="btn" id="tadd">Add a fixture type</button></p><p class="note">LED and moving light footprints here are generic; check the fixture's manual for the mode you use. Renaming a type updates every instrument using it.</p>
- <h3>Your shows<span>${list.length} saved · ${where}</span></h3>
- <div class="list">${list.map(x=>`<div class="item"><span class="${x.id===show.id?'cur':''}">${esc(x.name||'Untitled show')} · ${x.rows.length} instruments${x.id===show.id?' (open)':''}</span><span>${x.id===show.id?'':`<button class="btn sm" data-open="${esc(x.id)}">Open</button>`}</span></div>`).join('')||'<p class="note">Nothing saved yet. The sample saves as soon as you change it.</p>'}</div>
- <p class="tool" style="margin-top:12px"><button class="btn pri" id="newShow">New blank show</button><button class="btn" id="dupShow">Duplicate this show</button><button class="btn" id="sampShow">Load the sample show</button><button class="btn dng" id="delShow">${delArm===show.id?'Click again to delete':'Delete this show'}</button>${API&&!acct.user?'<button class="btn" data-signin="1">Sign in to save to an account</button>':''}</p>`}
+ ${collabPanel()}<h3>Your shows<span>${list.length} saved · ${where}</span></h3>
+ <div class="list">${list.map(x=>`<div class="item"><span class="${x.id===show.id?'cur':''}">${esc(x.name||'Untitled show')} · ${x.rows.length} instruments${x._share?` <span class="chip approved">${x._share.role==='owner'?'shared':'shared with you'}</span>`:''}${x.id===show.id?' (open)':''}</span><span>${x.id===show.id?'':`<button class="btn sm" data-open="${esc(x.id)}">Open</button>`}</span></div>`).join('')||'<p class="note">Nothing saved yet. The sample saves as soon as you change it.</p>'}</div>
+ <p class="tool" style="margin-top:12px"><button class="btn pri" id="newShow">New blank show</button><button class="btn" id="dupShow">Duplicate this show</button><button class="btn" id="sampShow">Load the sample show</button><button class="btn dng" id="delShow">${show._share&&show._share.role==='editor'?(delArm===show.id?'Click again to leave':'Leave this shared show'):(delArm===show.id?'Click again to delete':'Delete this show')}</button>${API&&!acct.user?'<button class="btn" data-signin="1">Sign in to save to an account</button>':''}</p>`}
 function renderAll(){acctUI();header();drawPlot();renderTab()}
 function refresh(keep){header();drawPlot();if(tab!=='sheet'&&!keep)renderTab();if(tab==='sheet'&&addrFlags)addrCheck()}
-function openShow(s){rev=null;addrFlags=null;show=s;hist=[];sel=null;q='';delArm=null;hDel=null;renderAll();window.scrollTo(0,0)}
+function openShow(s){rev=null;addrFlags=null;pendingIn=null;collabArm=null;show=s;hist=[];sel=null;q='';delArm=null;hDel=null;renderAll();window.scrollTo(0,0);if(isShared(s))setTimeout(syncNow,50)}
 function jump(id){tab='sheet';q='';header();renderTab();const tr=view.querySelector(`tr[data-id="${id}"]`);if(!tr)return;sel=id;tr.classList.add('sel','flash');tr.scrollIntoView({block:'center'});tr.querySelector('input').focus({preventScroll:true});drawPlot()}
 function newRow(o){const r=blankRow(o);show.rows.push(r);return r}
+// ---------- working together: shared shows, live sync, turns ----------
+const baseOf={};let pendingIn=null,collabArm=null,syncBusy=false;
+const stripLocal=s=>{const o=clone(s);delete o.owner;delete o._rev;delete o._share;delete o.sample;return o};
+const isShared=s=>!!(s&&s._share);
+const turnBlocked=()=>isShared(show)&&show._share.mode==='turns'&&!(show._share.lock&&show._share.lock.mine);
+function merge3(b,m,t){
+ if(!b)return clone(m);const S=JSON.stringify,out=clone(t),skip=new Set(['rows','updated','owner','_rev','_share','sample','id']);
+ new Set([...Object.keys(m),...Object.keys(t)]).forEach(k=>{if(skip.has(k))return;if(S(m[k])!==S(b[k]))out[k]=clone(m[k])});
+ const bR=new Map((b.rows||[]).map(r=>[r.id,r])),mR=new Map((m.rows||[]).map(r=>[r.id,r])),tR=new Map((t.rows||[]).map(r=>[r.id,r])),rows=[];
+ (t.rows||[]).forEach(tr=>{const br=bR.get(tr.id),mr=mR.get(tr.id);
+  if(!mr){if(br&&S(br)===S(tr))return;rows.push(tr);return}
+  if(!br){rows.push(mr);return}
+  const o=Object.assign({},tr);for(const f in mr)if(mr[f]!==br[f])o[f]=mr[f];rows.push(o)});
+ (m.rows||[]).forEach(mr=>{if(tR.has(mr.id))return;const br=bR.get(mr.id);if(!br||S(br)!==S(mr))rows.push(mr)});
+ out.rows=rows;out.updated=Date.now();return out}
+function adoptServer(s,r,share){const keep=lib[s.id]||{};const o=normalize(Object.assign(clone(s),{_rev:r,_share:share!==undefined?share:keep._share||null,owner:acct.user?acct.user.id:keep.owner}));baseOf[s.id]=JSON.stringify(stripLocal(s));return o}
+function editingNow(){const a=document.activeElement,typing=a&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/^(radio|checkbox|range|color|file|button|submit)$/.test(a.type)));return !!(aimDrag||pdrag||ddraw||pal||mDrag||(typing&&a.closest('#view,#dndp,.plot,.pctl')))}
+function rerenderKeep(){const sb=$('#sheetbox'),st=sb?[sb.scrollTop,sb.scrollLeft]:null;keepFocus(renderAll);const sb2=$('#sheetbox');if(st&&sb2){sb2.scrollTop=st[0];sb2.scrollLeft=st[1]}}
+function applyIncoming(theirs,r){const id=theirs.id;if(id!==show.id){lib[id]=adoptServer(theirs,r);local();return}
+ if(editingNow()){pendingIn={theirs,r};return}pendingIn=null;
+ const base=baseOf[id]?JSON.parse(baseOf[id]):null,mine=show,merged=pend.has(id)?merge3(base,stripLocal(mine),theirs):theirs;
+ const sh=show._share;show=adoptServer(merged,r,sh);if(merged!==theirs){baseOf[id]=JSON.stringify(stripLocal(theirs));pend.add(id)}
+ lib[id]=show;local();hist=[];rerenderKeep();if(merged!==theirs){clearTimeout(saveT);saveT=setTimeout(push,300)}}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingIn&&!editingNow()){const p=pendingIn;pendingIn=null;applyIncoming(p.theirs,p.r)}},250));
+document.addEventListener('pointerup',()=>setTimeout(()=>{if(pendingIn&&!editingNow()){const p=pendingIn;pendingIn=null;applyIncoming(p.theirs,p.r)}},350));
+async function syncNow(){if(syncBusy||!API||!acct.user||!isShared(show)||rev)return;syncBusy=true;const id=show.id;
+ try{const sh=show._share,hold=sh.mode==='turns'&&sh.lock&&sh.lock.mine?'&hold=1':'';
+  const d=await api('GET',`/shows/${encodeURIComponent(id)}/sync?rev=${show._rev??''}${hold}`);
+  if(show.id!==id)return;
+  if(!d.share){show._share=null;if(lib[id])lib[id]._share=null;status('Sharing for this show was turned off.');renderAll();return}
+  const before=JSON.stringify(show._share);show._share=d.share;if(lib[id])lib[id]._share=d.share;
+  if(d.show)applyIncoming(d.show,d.rev);else if(before!==JSON.stringify(d.share)){collabUI();if(tab==='show'&&!editingNow())renderShow()}else collabUI();
+ }catch(e){if(e.status===403||e.status===404){status('You’re no longer a collaborator on this show.');delete lib[id];local();openShow(newest()||sample())}}
+ finally{syncBusy=false}}
+setInterval(()=>{if(!document.hidden)syncNow()},4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+function collabUI(){const b=$('#collabBar');if(!b)return;const sh=isShared(show)&&!rev?show._share:null;if(!sh){b.hidden=true;return}
+ const here=sh.members.filter(m=>m.active).map(m=>m.name),others=sh.members.filter(m=>!m.me).map(m=>m.name);
+ let turn='';if(sh.mode==='turns'){const L=sh.lock;turn=L&&L.mine?` · <b>You have the turn</b> <button class="btn sm" id="turnDone">Done, hand it back</button>`:L?` · <b>${esc(L.name)} has the turn</b>, you’re watching`:` · Nobody is editing <button class="btn sm" id="turnTake">Take a turn</button>`}
+ b.hidden=false;b.innerHTML=`<span><b>${sh.mode==='turns'?'Taking turns':'Editing together'}</b> with ${esc(others.join(', ')||'nobody yet')}${sh.code?` · code <b>${esc(sh.code)}</b>`:''}${here.length?` · <span class="live">here now: ${esc(here.join(', '))}</span>`:''}${turn}</span>`}
+async function collabAct(t){const id=t.id;
+ if(id==='turnTake'){try{const d=await api('POST',`/shows/${encodeURIComponent(show.id)}/lock`,{take:true});show._share=d.share;collabUI();status('Your turn. Others see your changes as you make them.');syncNow()}catch(e){status(e.message)}return true}
+ if(id==='turnDone'){await push();try{const d=await api('POST',`/shows/${encodeURIComponent(show.id)}/lock`,{take:false});show._share=d.share;collabUI();status('Turn handed back')}catch(e){status(e.message)}return true}
+ if(id==='shareStart'){const mode=(document.querySelector('input[name=cmode]:checked')||{}).value||'live';save();await push();
+  try{const d=await api('POST',`/shows/${encodeURIComponent(show.id)}/share`,{mode});show._share=d.share;if(lib[show.id])lib[show.id]._share=d.share;local();renderShow();collabUI();status('Sharing started. Give your partner the code '+d.share.code)}catch(e){status('Couldn’t start sharing: '+e.message)}return true}
+ if(id==='shareCopy'){try{await navigator.clipboard.writeText(show._share.code);status('Copied share code '+show._share.code)}catch(e){status('The share code is '+show._share.code)}return true}
+ if(id==='shareStop'){if(collabArm!=='stop'){collabArm='stop';renderShow();return true}collabArm=null;try{await api('DELETE',`/shows/${encodeURIComponent(show.id)}/share`);show._share=null;if(lib[show.id])lib[show.id]._share=null;local();renderShow();collabUI();status('Stopped sharing. Only you can open this show now.')}catch(e){status(e.message)}return true}
+ if(t.dataset.cremove){const u=t.dataset.cremove;if(collabArm!=='rm:'+u){collabArm='rm:'+u;renderShow();return true}collabArm=null;try{await api('DELETE',`/shows/${encodeURIComponent(show.id)}/members/${u}`);status('Removed from this show');syncNow()}catch(e){status(e.message)}return true}
+ if(id==='shareLeave'){if(collabArm!=='leave'){collabArm='leave';renderShow();return true}collabArm=null;const sid=show.id;try{await api('DELETE',`/shows/${encodeURIComponent(sid)}`);delete lib[sid];local();status('You left the shared show');openShow(newest()||sample());tab='show';renderAll()}catch(e){status(e.message)}return true}
+ if(id==='joinShow'){const code=$('#joinShowCode').value.trim();if(!code){$('#joinShowCode').focus();return true}
+  try{const d=await api('POST','/shows/join',{code});const s=adoptServer(d.show,d.rev,d.share);lib[s.id]=s;local();openShow(s);tab='show';renderAll();status(`Joined “${s.name}”. You’re ${d.share.mode==='turns'?'taking turns':'editing together'} with ${d.share.owner}.`)}catch(e){status(e.message)}return true}
+ return false}
+function collabPanel(){if(!API||inClaude)return '';
+ if(!acct.user)return `<h3>Work together</h3><div class="panel"><p style="margin:0 0 10px">Sign in to share a show with a partner, or to join theirs with a share code.</p><button class="btn pri" data-signin="1">Sign in</button></div>`;
+ const sh=show._share;let h='<h3>Work together</h3><div class="panel">';
+ if(sh){const mem=sh.members.map(m=>`<div class="item"><span>${m.active?'<span class="dot"></span>':''}<b>${esc(m.name)}</b>${m.owner?' <span class="note">started it</span>':''}${m.me?' <span class="note">(you)</span>':''}${m.email?` <span class="note">${esc(m.email)}</span>`:''}</span>${sh.role==='owner'&&!m.owner?`<button class="btn sm dng" data-cremove="${esc(m.id)}">${collabArm==='rm:'+m.id?'Click again to remove':'Remove'}</button>`:''}</div>`).join('');
+  h+=sh.role==='owner'?`<div class="cols2"><div><div class="note">Share code. Your partner signs in, opens Show &amp; types, and enters it under Join a shared show.</div><div class="ccode">${esc(sh.code)}</div><p class="tool" style="margin:8px 0 0"><button class="btn sm" id="shareCopy">Copy code</button></p></div>
+   <div><div class="note" style="margin-bottom:4px">How you work</div><label class="ck"><input type="radio" name="cmode" value="live"${sh.mode==='live'?' checked':''}>Edit together: everyone edits at once</label><label class="ck"><input type="radio" name="cmode" value="turns"${sh.mode==='turns'?' checked':''}>Take turns: one editor at a time, others watch</label></div></div>`
+   :`<p style="margin:0 0 8px">Shared by <b>${esc(sh.owner)}</b> · ${sh.mode==='turns'?'taking turns, one editor at a time':'editing together'}.</p>`;
+  h+=`<h3 style="margin-top:12px">People on this show<span>${sh.members.length}</span></h3><div class="list">${mem}</div><p class="tool" style="margin:12px 0 0">${sh.role==='owner'?`<button class="btn sm dng" id="shareStop">${collabArm==='stop'?'Click again: everyone else loses access':'Stop sharing'}</button>`:`<button class="btn sm dng" id="shareLeave">${collabArm==='leave'?'Click again to leave':'Leave this show'}</button>`}</p>`}
+ else h+=`<p style="margin:0 0 8px">Share “${esc(show.name)}” so a partner can work on it with you. Turning it in for a class then counts for everyone in the group.</p>
+  <label class="ck"><input type="radio" name="cmode" value="live" checked>Edit together: everyone edits at once and sees changes within a few seconds</label>
+  <label class="ck"><input type="radio" name="cmode" value="turns">Take turns: one person edits at a time while the others watch</label>
+  <p class="tool" style="margin:8px 0 0"><button class="btn pri" id="shareStart">Start sharing and get a code</button></p>`;
+ return h+`<div style="border-top:1px solid var(--rule);margin-top:14px;padding-top:12px"><label for="joinShowCode">Join a shared show</label><div class="tool" style="margin:6px 0 0"><input id="joinShowCode" maxlength="7" placeholder="Share code from your partner" autocomplete="off" style="text-transform:uppercase;letter-spacing:.1em;flex:1 1 12em"><button class="btn" id="joinShow">Join</button></div></div></div>`}
+
 // ---------- class: turn-in and teacher review ----------
 let rev=null,clsList=null,clsCur=null,clsArm=null,rubEdit=null;
 const rubMax=r=>Math.round((r||[]).reduce((s,c)=>s+(+c.p||0),0)*10)/10;
@@ -780,7 +853,7 @@ async function loadClasses(){try{clsList=await api('GET','/classes')}catch(e){cl
 async function loadClass(id){try{clsCur=(await api('GET','/classes/'+encodeURIComponent(id))).class}catch(e){status(e.message);clsCur=null}if(tab==='class')keepFocus(renderClass)}
 function subCell(sub){if(!sub)return '<span class="note">—</span>';const m=sub.meta||{},st=sub.returned?'done':sub.submitted>sub.reviewed?'todo':'';
  const label=sub.grade?sub.grade:sub.returned?'Returned':sub.submitted>sub.reviewed?'Review':'Draft';
- return `<button class="gbtn ${st}" data-rev="${esc(sub.id)}">${esc(label)}<small>${esc(fmtD(sub.submitted))}${m.errors?' · '+m.errors+' err':''}</small></button>`}
+ return `<button class="gbtn ${st}" data-rev="${esc(sub.id)}" title="${sub.group&&m.group?esc('Group: '+m.group.join(', ')):''}">${esc(label)}<small>${sub.group?'group · ':''}${esc(fmtD(sub.submitted))}${m.errors?' · '+m.errors+' err':''}</small></button>`}
 const noteList=(notes,withShow)=>(notes||[]).map(n=>`<div class="note-i"><b>${esc(n.label||'General')}</b><span>${esc(n.text)}</span>${withShow&&n.row&&show.rows.some(r=>r.id===n.row)?`<button class="btn sm" data-jump="${esc(n.row)}">Show me</button>`:''}</div>`).join('');
 function renderClass(){
  const H='<h2 class="v">Classes</h2>';
@@ -809,7 +882,7 @@ function renderTeach(){const c=clsCur,A=c.assignments,subs=c.submissions,general
  <p class="note">Red buttons are waiting for your review. Feedback stays private until you choose <b>Return to student</b>.</p>`}
 function renderStudent(){const c=clsCur,A=c.assignments,mine=aid=>c.submissions.find(s=>s.assignment_id===aid),cur=show.name||'Untitled show';
  const card=(aid,title,due,inst,rub)=>{const s=mine(aid),k='ti:'+(aid||'_');return `<div class="panel"><h3 style="margin-top:0">${esc(title)}${due?`<span>Due ${esc(fmtDue(due))}</span>`:''}</h3>${inst?`<p style="white-space:pre-wrap;margin:0 0 8px">${esc(inst)}</p>`:''}
-  <p class="note" style="margin:0 0 8px">${s?`Turned in “${esc(s.title)}” ${esc(fmtD(s.submitted))}${s.versions>1?' (version '+s.versions+')':''}.${s.returned?' <b>Returned with feedback.</b>':' Waiting for your teacher.'}`:'Not turned in yet.'}</p>
+  <p class="note" style="margin:0 0 8px">${s?`Turned in “${esc(s.title)}”${s.group&&s.meta&&s.meta.by?` by ${esc(s.meta.by)} for your group (${esc((s.meta.group||[]).join(', '))})`:''} ${esc(fmtD(s.submitted))}${s.versions>1?' (version '+s.versions+')':''}.${s.returned?' <b>Returned with feedback.</b>':' Waiting for your teacher.'}`:'Not turned in yet.'}</p>
   ${s&&s.returned?`${s.grade?`<p style="margin:0">Grade: <b style="font-size:20px">${esc(s.grade)}</b></p>`:''}${rubView(rub,s.scores,true)}${s.feedback?`<div class="fb">${esc(s.feedback)}</div>`:''}${noteList(s.notes,true)}`:rubView(rub)}
   <p class="tool" style="margin:10px 0 0">${c.archived?'<span class="note">This class is closed.</span>':`<button class="btn pri" data-turnin="${esc(aid||'_')}">${clsArm===k?`Click again to ${s?'replace your turn-in with':'turn in'} “${esc(cur)}”`:`${s?'Turn in again':'Turn in'}: “${esc(cur)}”`}</button>`}${s?`<button class="btn" data-rev="${esc(s.id)}">View what I turned in</button>`:''}</p></div>`};
  view.innerHTML=`<p class="tool"><button class="btn sm" id="clsBack">← All classes</button></p><h2 class="v">${esc(c.name)}</h2><p class="lead">Teacher: ${esc(c.teacher)}. Turning in sends a copy of the show that’s open right now (“${esc(cur)}”), and you can keep working on yours afterward. Open the right show first from Show &amp; types.</p>
@@ -819,7 +892,7 @@ function renderReview(){const s=rev.sub,is=check(),er=is.filter(i=>i.lvl==='erro
  if(!rev.teacher){view.innerHTML=`<h2 class="v">What you turned in</h2><p class="lead">This is the copy your teacher sees. Look through any tab; nothing here can be changed. Choose <b>Back to my work</b> at the top to return to your own show.</p>${s.returned?`${s.grade?`<p>Grade: <b style="font-size:20px">${esc(s.grade)}</b></p>`:''}${rubView(revRubric(),s.scores,true)}${s.feedback?`<div class="fb">${esc(s.feedback)}</div>`:''}${noteList(s.notes,true)}`:'<p class="note">No feedback yet.</p>'}`;return}
  const opts=byPos().map(r=>`<option value="${r.id}"${rev.noteRow===r.id?' selected':''}>${esc(lab(r)+(r.type?' · '+r.type:'')+(r.ch?' · ch '+r.ch:''))}</option>`).join('');
  const sibs=clsCur?clsCur.submissions.filter(x=>x.assignment_id===s.assignment_id).sort((a,b)=>nat(stuName(a.user_id),stuName(b.user_id))):[],ix=sibs.findIndex(x=>x.id===s.id);
- view.innerHTML=`<h2 class="v">Review: ${esc(s.student)}</h2><p class="lead">Look through every tab (plot, paperwork, magic sheet, Check), then grade here. Clicking an instrument on the plot picks it for a note. ${s.email?esc(s.email)+' · ':''}${is.length?`Check tab: <b>${er} error${er===1?'':'s'}, ${is.length-er} warning${is.length-er===1?'':'s'}</b>`:'Check tab: no problems'} · ${show.rows.length} instruments</p>
+ view.innerHTML=`<h2 class="v">Review: ${esc(s.student)}</h2><p class="lead">Look through every tab (plot, paperwork, magic sheet, Check), then grade here. Clicking an instrument on the plot picks it for a note. ${s.email?esc(s.email)+' · ':''}${s.group&&s.meta&&s.meta.group?`<b>Group project</b> with ${esc(s.meta.group.join(', '))}: your grade and feedback go to everyone in the group · `:''}${is.length?`Check tab: <b>${er} error${er===1?'':'s'}, ${is.length-er} warning${is.length-er===1?'':'s'}</b>`:'Check tab: no problems'} · ${show.rows.length} instruments</p>
  <div class="panel">${revRubric().length?rubScore():''}<div class="fgrid"><label>Grade<input id="rvGrade" value="${esc(rev.grade)}" placeholder="e.g. A-, 92/100, Complete" maxlength="40"></label></div>
  <label style="margin-top:10px">Feedback for the student<textarea id="rvFb" rows="5" style="width:100%;padding:8px">${esc(rev.feedback)}</textarea></label>
  <h3>Notes on instruments<span>${rev.notes.length}</span></h3>${rev.notes.map((n,i)=>`<div class="note-i"><b>${esc(n.label||'General')}</b><span>${esc(n.text)}</span>${n.row?`<button class="btn sm" data-jump="${esc(n.row)}">Show</button>`:''}<button class="btn sm dng" data-rvdel="${i}">Remove</button></div>`).join('')}
@@ -843,7 +916,7 @@ async function saveRev(returned){const s=rev.sub;rev.grade=$('#rvGrade').value.t
   status(returned?'Feedback returned to '+s.student:'Saved as a draft. '+s.student+' can’t see it yet.');renderReview()}catch(e){status('Not saved: '+e.message)}}
 async function turnIn(aid){const c=clsCur,is=check(),er=is.filter(i=>i.lvl==='error').length,snap=clone(show);delete snap.owner;delete snap.sample;
  try{const r=await api('POST',`/classes/${encodeURIComponent(c.id)}/submissions`,{assignment_id:aid,show:snap,meta:{errors:er,warnings:is.length-er,instruments:show.rows.length}});
-  status(`Turned in “${show.name}”${r.versions>1?' (version '+r.versions+')':''}${er?`. Heads up: the Check tab shows ${er} error${er===1?'':'s'}.`:''}`);loadClass(c.id)}catch(e){status('Not turned in: '+e.message)}}
+  status(`Turned in “${show.name}”${r.group?' for your group ('+r.group.join(', ')+')':''}${r.versions>1?' (version '+r.versions+')':''}${er?`. Heads up: the Check tab shows ${er} error${er===1?'':'s'}.`:''}`);loadClass(c.id)}catch(e){status('Not turned in: '+e.message)}}
 async function clsAct(t){
  const id=t.id;
  if(id==='clsReload'){clsList=null;renderClass();return true}
@@ -1074,6 +1147,7 @@ document.addEventListener('click',async e=>{
  if(t.dataset.x){$('#menu').open=false;doX(t.dataset.x);return}
  if(t.id==='acctClasses'){$('#acctMenu').open=false;tab='class';header();renderTab();$('#tabs').scrollIntoView({block:'start'});return}
  if(t.id==='myNameSave'){const n=$('#myName').value.trim();try{const d=await api('PUT','/me',{name:n});acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(x){}acctUI();$('#acctMenu').open=false;status(n?'Name saved: '+n:'Name cleared')}catch(err){status(err.message)}return}
+ if(await collabAct(t))return;
  if(await clsAct(t))return;
  if(t.dataset.lc){const [k,c]=t.dataset.lc.split('|');if(HEX.test(c)){commit(()=>{show.style[k]=c},true);lcUI();if(tab==='magic')renderMagic();status((k==='pipe'?'Pipe':'Border')+' color changed')}return}
  if(t.id==='lcReset'){commit(()=>{show.style=Object.assign(normStyle(),{font:show.style.font})},true);lcUI();if(tab==='magic')renderMagic();status('Line colors reset');return}
@@ -1110,7 +1184,7 @@ document.addEventListener('click',async e=>{
  if(t.id==='pipeReset'){commit(()=>{show.plan.pos={}},true);status('Pipes back to the default layout');return}
  if(t.id==='evenBtn'){commit(()=>show.rows.forEach(r=>{r.px=''}),true);status('Back to even spacing');return}
 });
-document.addEventListener('change',e=>{
+document.addEventListener('change',async e=>{
  const t=e.target;
  if(t.dataset.k){const tr=t.closest('tr'),id=tr.dataset.id,r=show.rows.find(x=>x.id===id);if(!r)return;const k=t.dataset.k;let v=t.value.trim();if(k==='addr'&&/^\d+\s*[-–]/.test(v))v=v.split(/[-–]/)[0].trim();if(r[k]===v)return;
   const v2=k==='aim'&&v!==''&&!isNaN(parseFloat(v))?String(aimOf({aim:v})):v;if(k==='aim')t.value=v2;
@@ -1126,6 +1200,7 @@ document.addEventListener('change',e=>{
  if(t.dataset.cf){const p=show.hang[+t.dataset.h],c=p.circuits[+t.dataset.ci],f=t.dataset.cf,v=t.value.trim();const users=plugged(p,c);
   commit(()=>{if(f==='c')users.forEach(r=>r.circuit=v);c[f]=v;if(f==='d')users.forEach(r=>{if(conv(r))r.addr=v})},true);return}
  if(t.id==='sort'){sortBy=t.value;fillBody();return}
+ if(t.name==='cmode'&&isShared(show)&&show._share.role==='owner'){const mode=t.value;try{const d=await api('POST',`/shows/${encodeURIComponent(show.id)}/share`,{mode});show._share=d.share;collabUI();status(mode==='turns'?'Now taking turns: one editor at a time':'Now editing together')}catch(err){status(err.message)}return}
  if(t.id==='thruChk'){addrThru=t.checked;try{localStorage.setItem('lpw.thru',addrThru?'1':'0')}catch(x){}fillBody();if(addrFlags)addrCheck();status(addrThru?'Showing full address ranges, like 312–315':'Showing starting addresses only');return}
  if(t.id==='planIn'){uploadPlan(t.files[0]);return}
  if(t.name==='psz'){plotDlgCount();return}
@@ -1164,6 +1239,7 @@ document.addEventListener('keydown',e=>{
  if((e.key==='Delete'||e.key==='Backspace')&&tab==='dnd'&&sel&&!/INPUT|SELECT|TEXTAREA/.test(t.tagName)){const i=show.rows.findIndex(x=>x.id===sel);if(i>=0){e.preventDefault();const r=show.rows[i];commit(()=>{show.rows.splice(i,1)},true);sel=null;drawPlot();renderDndPanel();status('Deleted '+lab(r))}}
  if(e.key==='Enter'&&t.id==='np-name'){$('#np-add').click()}
  if(e.key==='Enter'&&t.id==='joinCode')$('#joinBtn').click();
+ if(e.key==='Enter'&&t.id==='joinShowCode')$('#joinShow').click();
  if(e.key==='Enter'&&t.id==='newCls')$('#newClsBtn').click();
  if(e.key==='Enter'&&t.id==='rvText')$('#rvAdd').click();
 });

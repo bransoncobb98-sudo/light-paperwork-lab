@@ -65,37 +65,8 @@ async function route(req, env) {
     return json({ user: pub({ ...u, name }, env) });
   }
 
-  // Shows (private to each account)
-  if (seg[0] === 'shows') {
-    const u = await need(req, env);
-    if (seg.length === 1 && m === 'GET') {
-      const r = await env.DB.prepare('SELECT data FROM shows WHERE user_id=? ORDER BY updated DESC').bind(u.id).all();
-      return json({ shows: r.results.map(x => JSON.parse(x.data)) });
-    }
-    const id = seg[1]; if (!id || seg.length > 2 || !/^[A-Za-z0-9_-]{4,40}$/.test(id)) bad('Bad show id.');
-    const row = await env.DB.prepare('SELECT user_id FROM shows WHERE id=?').bind(id).first();
-    if (row && row.user_id !== u.id) bad('That show belongs to another account.', 403);
-    if (m === 'GET') {
-      if (!row) bad('Show not found.', 404);
-      const r = await env.DB.prepare('SELECT data FROM shows WHERE id=?').bind(id).first();
-      return json({ show: JSON.parse(r.data) });
-    }
-    if (m === 'PUT') {
-      const text = await req.text(); if (text.length > MAX_SHOW_BYTES) bad('This show is too large to save (over 1.9 MB). Try a smaller ground plan image.', 413);
-      let s; try { s = JSON.parse(text).show; } catch { bad('Show data is not valid JSON.'); }
-      if (!s || typeof s !== 'object' || !Array.isArray(s.rows)) bad('Show data is missing its instruments.');
-      if (!row) {
-        const c = await env.DB.prepare('SELECT COUNT(*) n FROM shows WHERE user_id=?').bind(u.id).first();
-        if (c.n >= MAX_SHOWS) bad(`An account can keep up to ${MAX_SHOWS} shows. Delete some old ones first.`, 409);
-      }
-      s.id = id; const updated = Number(s.updated) || Date.now(); s.updated = updated;
-      await env.DB.prepare('INSERT INTO shows (id,user_id,name,data,updated) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,data=excluded.data,updated=excluded.updated')
-        .bind(id, u.id, clean(s.name, 200), JSON.stringify(s), updated).run();
-      return json({ ok: true, updated });
-    }
-    if (m === 'DELETE') { if (row) await env.DB.prepare('DELETE FROM shows WHERE id=?').bind(id).run(); return json({ ok: true }); }
-    bad('Not found.', 404);
-  }
+  // Shows: private to each account, or shared with collaborators by code
+  if (seg[0] === 'shows') return showRoutes(req, env, url, seg, m);
 
   if (seg[0] === 'classes' || seg[0] === 'submissions') return classRoutes(req, env, url, seg, m);
 
@@ -317,7 +288,7 @@ function cleanRubric(v) {
   return Array.isArray(v) ? v.slice(0, 30).map(c => ({ t: clean(c && c.t, 120), d: cleanML(c && c.d, 600), p: Math.max(0, Math.min(1000, Math.round((Number(c && c.p) || 0) * 10) / 10)) })).filter(c => c.t) : [];
 }
 function subSummary(r, teacher) {
-  const o = { id: r.id, assignment_id: r.assignment_id, user_id: r.user_id, title: r.title, submitted: r.submitted, versions: r.versions, meta: parseJ(r.meta, {}), returned: !!r.returned, reviewed: r.reviewed };
+  const o = { group: !!r.group_key, id: r.id, assignment_id: r.assignment_id, user_id: r.user_id, title: r.title, submitted: r.submitted, versions: r.versions, meta: parseJ(r.meta, {}), returned: !!r.returned, reviewed: r.reviewed };
   if (teacher || r.returned) { o.grade = r.grade; o.feedback = r.feedback; o.notes = parseJ(r.notes, []); o.scores = parseJ(r.scores, []); }
   return o;
 }
@@ -341,8 +312,9 @@ async function classRoutes(req, env, url, seg, m) {
       const notes = Array.isArray(b.notes) ? b.notes.slice(0, 200).map(n => ({ row: clean(n && n.row, 40), label: clean(n && n.label, 80), text: cleanML(n && n.text, 1000) })).filter(n => n.text) : [];
       const returned = b.returned === undefined ? sub.returned : (b.returned ? 1 : 0);
       const scores = Array.isArray(b.scores) ? b.scores.slice(0, 30).map(x => ({ c: clean(x && x.c, 120), pts: x && x.pts !== '' && x.pts != null && isFinite(+x.pts) ? Math.max(0, Math.min(1000, +x.pts)) : null, comment: cleanML(x && x.comment, 1000) })) : [];
-      await env.DB.prepare('UPDATE submissions SET grade=?,feedback=?,notes=?,scores=?,returned=?,reviewed=? WHERE id=?')
-        .bind(clean(b.grade, 40), cleanML(b.feedback, 8000), JSON.stringify(notes), JSON.stringify(scores), returned, Date.now(), id).run();
+      const args = [clean(b.grade, 40), cleanML(b.feedback, 8000), JSON.stringify(notes), JSON.stringify(scores), returned, Date.now()];
+      if (sub.group_key) { const r2 = await env.DB.prepare('UPDATE submissions SET grade=?,feedback=?,notes=?,scores=?,returned=?,reviewed=? WHERE class_id=? AND assignment_id=? AND group_key=?').bind(...args, sub.class_id, sub.assignment_id, sub.group_key).run(); return json({ ok: true, returned: !!returned, group: r2.meta.changes }); }
+      await env.DB.prepare('UPDATE submissions SET grade=?,feedback=?,notes=?,scores=?,returned=?,reviewed=? WHERE id=?').bind(...args, id).run();
       return json({ ok: true, returned: !!returned });
     }
     bad('Not found.', 404);
@@ -383,10 +355,10 @@ async function classRoutes(req, env, url, seg, m) {
     const base = { id: cls.id, name: cls.name, archived: !!cls.archived, teacher: tch ? (tch.name || tch.email) : '', assignments: as };
     if (teacher) {
       const st = (await env.DB.prepare('SELECT u.id,u.name,u.email,e.joined FROM enrollments e JOIN users u ON u.id=e.user_id WHERE e.class_id=? ORDER BY u.name COLLATE NOCASE, u.email').bind(cls.id).all()).results;
-      const subs = (await env.DB.prepare('SELECT id,assignment_id,user_id,title,meta,submitted,versions,grade,feedback,notes,scores,returned,reviewed FROM submissions WHERE class_id=?').bind(cls.id).all()).results;
+      const subs = (await env.DB.prepare('SELECT id,assignment_id,user_id,title,meta,submitted,versions,grade,feedback,notes,scores,returned,reviewed,group_key FROM submissions WHERE class_id=?').bind(cls.id).all()).results;
       return json({ class: { ...base, code: cls.code, teacher_view: true, students: st, submissions: subs.map(r => subSummary(r, true)) } });
     }
-    const subs = (await env.DB.prepare('SELECT id,assignment_id,user_id,title,meta,submitted,versions,grade,feedback,notes,scores,returned,reviewed FROM submissions WHERE class_id=? AND user_id=?').bind(cls.id, u.id).all()).results;
+    const subs = (await env.DB.prepare('SELECT id,assignment_id,user_id,title,meta,submitted,versions,grade,feedback,notes,scores,returned,reviewed,group_key FROM submissions WHERE class_id=? AND user_id=?').bind(cls.id, u.id).all()).results;
     return json({ class: { ...base, teacher_view: false, submissions: subs.map(r => subSummary(r, false)) } });
   }
   if (seg.length === 2 && m === 'PUT') {
@@ -435,12 +407,165 @@ async function classRoutes(req, env, url, seg, m) {
     const aid = b.assignment_id ? String(b.assignment_id) : '';
     if (aid && !(await env.DB.prepare('SELECT 1 FROM assignments WHERE id=? AND class_id=?').bind(aid, cls.id).first())) bad('That assignment no longer exists.', 404);
     const meta = b.meta && typeof b.meta === 'object' ? { errors: +b.meta.errors || 0, warnings: +b.meta.warnings || 0, instruments: +b.meta.instruments || 0 } : {};
-    const prev = await env.DB.prepare('SELECT id,versions FROM submissions WHERE class_id=? AND assignment_id=? AND user_id=?').bind(cls.id, aid, u.id).first();
     const now = Date.now(), title = clean(b.show.name, 200), data = JSON.stringify(b.show), showId = clean(b.show.id, 40);
+    // Group turn-in: a shared show goes in for every collaborator enrolled in this class.
+    let groupIds = [];
+    if (isId(showId) && (await env.DB.prepare('SELECT 1 FROM show_shares WHERE show_id=?').bind(showId).first()) && (await showAccess(env, showId, u)).member) {
+      groupIds = (await env.DB.prepare('SELECT m.user_id FROM show_members m JOIN enrollments e ON e.user_id=m.user_id AND e.class_id=? WHERE m.show_id=?').bind(cls.id, showId).all()).results.map(x => x.user_id);
+    }
+    if (groupIds.length > 1) {
+      const names = (await env.DB.prepare(`SELECT id,name,email FROM users WHERE id IN (${groupIds.map(() => '?').join(',')})`).bind(...groupIds).all()).results;
+      const gmeta = JSON.stringify(Object.assign({}, meta, { by: nmOf(u), group: names.map(nmOf) }));
+      let myId = '', vers = 1;
+      for (const uid of groupIds) {
+        const p = await env.DB.prepare('SELECT id,versions FROM submissions WHERE class_id=? AND assignment_id=? AND user_id=?').bind(cls.id, aid, uid).first();
+        if (p) { await env.DB.prepare('UPDATE submissions SET show_id=?,title=?,data=?,meta=?,submitted=?,versions=versions+1,returned=0,group_key=? WHERE id=?').bind(showId, title, data, gmeta, now, showId, p.id).run(); if (uid === u.id) { myId = p.id; vers = p.versions + 1; } }
+        else { const nid = rid(14); await env.DB.prepare('INSERT INTO submissions (id,class_id,assignment_id,user_id,show_id,title,data,meta,submitted,group_key) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(nid, cls.id, aid, uid, showId, title, data, gmeta, now, showId).run(); if (uid === u.id) myId = nid; }
+      }
+      return json({ ok: true, id: myId, versions: vers, group: names.map(nmOf) });
+    }
+    const prev = await env.DB.prepare('SELECT id,versions FROM submissions WHERE class_id=? AND assignment_id=? AND user_id=?').bind(cls.id, aid, u.id).first();
     if (prev) { await env.DB.prepare('UPDATE submissions SET show_id=?,title=?,data=?,meta=?,submitted=?,versions=versions+1,returned=0 WHERE id=?').bind(showId, title, data, JSON.stringify(meta), now, prev.id).run(); return json({ ok: true, id: prev.id, versions: prev.versions + 1 }); }
     const id = rid(14);
     await env.DB.prepare('INSERT INTO submissions (id,class_id,assignment_id,user_id,show_id,title,data,meta,submitted) VALUES (?,?,?,?,?,?,?,?,?)').bind(id, cls.id, aid, u.id, showId, title, data, JSON.stringify(meta), now).run();
     return json({ ok: true, id, versions: 1 });
+  }
+  bad('Not found.', 404);
+}
+
+// ---------- shows, sharing and collaboration ----------
+const LOCK_MS = 120000, PRESENT_MS = 15000;
+const nmOf = x => x ? (x.name || String(x.email || '').split('@')[0]) : '';
+async function showAccess(env, id, u) {
+  const row = await env.DB.prepare('SELECT id,user_id,rev FROM shows WHERE id=?').bind(id).first();
+  if (!row) return { row: null, owner: false, member: false };
+  const owner = row.user_id === u.id;
+  const mem = owner ? true : !!(await env.DB.prepare('SELECT 1 FROM show_members WHERE show_id=? AND user_id=?').bind(id, u.id).first());
+  return { row, owner, member: mem };
+}
+async function shareInfo(env, id, u) {
+  const sh = await env.DB.prepare('SELECT * FROM show_shares WHERE show_id=?').bind(id).first(); if (!sh) return null;
+  const own = await env.DB.prepare('SELECT u.id,u.name,u.email FROM shows s JOIN users u ON u.id=s.user_id WHERE s.id=?').bind(id).first();
+  const mem = (await env.DB.prepare('SELECT m.user_id,m.seen,u.name,u.email FROM show_members m JOIN users u ON u.id=m.user_id WHERE m.show_id=? ORDER BY m.joined').bind(id).all()).results;
+  const now = Date.now(), owner = own && own.id === u.id, fresh = sh.lock_user && now - sh.lock_at < LOCK_MS;
+  const who = uid => uid === (own && own.id) ? nmOf(own) : nmOf(mem.find(x => x.user_id === uid));
+  return {
+    mode: sh.mode, code: owner ? sh.code : undefined, role: owner ? 'owner' : 'editor', owner: nmOf(own),
+    members: mem.map(x => ({ id: x.user_id, name: nmOf(x), email: owner ? x.email : undefined, owner: own && x.user_id === own.id, me: x.user_id === u.id, active: x.user_id !== u.id && now - x.seen < PRESENT_MS })),
+    lock: fresh ? { user: sh.lock_user, name: who(sh.lock_user), mine: sh.lock_user === u.id } : null,
+  };
+}
+async function showRoutes(req, env, url, seg, m) {
+  const u = await need(req, env);
+  if (seg.length === 1 && m === 'GET') {
+    const r = await env.DB.prepare(`SELECT s.data,s.rev,s.user_id,sh.mode FROM shows s LEFT JOIN show_shares sh ON sh.show_id=s.id
+      WHERE s.user_id=? OR s.id IN (SELECT show_id FROM show_members WHERE user_id=?) ORDER BY s.updated DESC`).bind(u.id, u.id).all();
+    return json({ shows: r.results.map(x => Object.assign(JSON.parse(x.data), { _rev: x.rev, _share: x.mode ? { mode: x.mode, role: x.user_id === u.id ? 'owner' : 'editor' } : null })) });
+  }
+  if (seg.length === 2 && seg[1] === 'join' && m === 'POST') {
+    const b = await body(req); const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 6) bad('Share codes are 6 letters and numbers.');
+    const sh = await env.DB.prepare('SELECT show_id FROM show_shares WHERE code=?').bind(code).first();
+    if (!sh) bad('No shared show has that code. Check it with your partner.', 404);
+    const n = await env.DB.prepare('SELECT COUNT(*) n FROM show_members WHERE show_id=?').bind(sh.show_id).first(); if (n.n >= 12) bad('This show already has the most collaborators allowed (12).', 409);
+    await env.DB.prepare('INSERT OR IGNORE INTO show_members (show_id,user_id,joined,seen) VALUES (?,?,?,?)').bind(sh.show_id, u.id, Date.now(), Date.now()).run();
+    const r = await env.DB.prepare('SELECT data,rev FROM shows WHERE id=?').bind(sh.show_id).first();
+    return json({ id: sh.show_id, show: JSON.parse(r.data), rev: r.rev, share: await shareInfo(env, sh.show_id, u) });
+  }
+  const id = seg[1]; if (!isId(id)) bad('Bad show id.');
+  const acc = await showAccess(env, id, u);
+  if (acc.row && !acc.member) bad('That show belongs to another account.', 403);
+  const sub = seg[2] || '';
+
+  if (!sub && m === 'GET') {
+    if (!acc.row) bad('Show not found.', 404);
+    const r = await env.DB.prepare('SELECT data,rev FROM shows WHERE id=?').bind(id).first();
+    return json({ show: JSON.parse(r.data), rev: r.rev, share: await shareInfo(env, id, u) });
+  }
+  if (sub === 'sync' && m === 'GET') {
+    if (!acc.row) bad('Show not found.', 404);
+    const now = Date.now();
+    await env.DB.prepare('UPDATE show_members SET seen=? WHERE show_id=? AND user_id=?').bind(now, id, u.id).run();
+    if (url.searchParams.get('hold') === '1') await env.DB.prepare('UPDATE show_shares SET lock_at=? WHERE show_id=? AND lock_user=?').bind(now, id, u.id).run();
+    const since = Number(url.searchParams.get('rev'));
+    const out = { rev: acc.row.rev, share: await shareInfo(env, id, u) };
+    if (since !== acc.row.rev) { const r = await env.DB.prepare('SELECT data,rev FROM shows WHERE id=?').bind(id).first(); out.show = JSON.parse(r.data); out.rev = r.rev; }
+    return json(out);
+  }
+  if (!sub && m === 'PUT') {
+    const text = await req.text(); if (text.length > MAX_SHOW_BYTES) bad('This show is too large to save (over 1.9 MB). Try a smaller ground plan image.', 413);
+    let b; try { b = JSON.parse(text); } catch { bad('Show data is not valid JSON.'); }
+    const s = b && b.show; if (!s || typeof s !== 'object' || !Array.isArray(s.rows)) bad('Show data is missing its instruments.');
+    delete s._rev; delete s._share; delete s.owner;
+    s.id = id; const updated = Number(s.updated) || Date.now(); s.updated = updated;
+    if (!acc.row) {
+      const c = await env.DB.prepare('SELECT COUNT(*) n FROM shows WHERE user_id=?').bind(u.id).first();
+      if (c.n >= MAX_SHOWS) bad(`An account can keep up to ${MAX_SHOWS} shows. Delete some old ones first.`, 409);
+      await env.DB.prepare('INSERT INTO shows (id,user_id,name,data,updated,rev) VALUES (?,?,?,?,?,1)').bind(id, u.id, clean(s.name, 200), JSON.stringify(s), updated).run();
+      return json({ ok: true, updated, rev: 1 });
+    }
+    const sh = await env.DB.prepare('SELECT mode,lock_user,lock_at FROM show_shares WHERE show_id=?').bind(id).first();
+    if (sh && sh.mode === 'turns' && !(sh.lock_user === u.id && Date.now() - sh.lock_at < LOCK_MS)) {
+      const r = await env.DB.prepare('SELECT data,rev FROM shows WHERE id=?').bind(id).first();
+      return json({ error: 'It’s someone else’s turn to edit this show.', rev: r.rev, show: JSON.parse(r.data), share: await shareInfo(env, id, u) }, 423);
+    }
+    if (b.base_rev != null && Number(b.base_rev) !== acc.row.rev) {
+      const r = await env.DB.prepare('SELECT data,rev FROM shows WHERE id=?').bind(id).first();
+      return json({ error: 'Someone else changed this show. Merging…', rev: r.rev, show: JSON.parse(r.data) }, 409);
+    }
+    const res = await env.DB.prepare('UPDATE shows SET name=?,data=?,updated=?,rev=rev+1 WHERE id=? AND rev=?').bind(clean(s.name, 200), JSON.stringify(s), updated, id, acc.row.rev).run();
+    if (!res.meta.changes) { const r = await env.DB.prepare('SELECT data,rev FROM shows WHERE id=?').bind(id).first(); return json({ error: 'Someone else changed this show. Merging…', rev: r.rev, show: JSON.parse(r.data) }, 409); }
+    if (sh && sh.mode === 'turns') await env.DB.prepare('UPDATE show_shares SET lock_at=? WHERE show_id=? AND lock_user=?').bind(Date.now(), id, u.id).run();
+    return json({ ok: true, updated, rev: acc.row.rev + 1 });
+  }
+  if (!sub && m === 'DELETE') {
+    if (!acc.row) return json({ ok: true });
+    if (acc.owner) {
+      await env.DB.prepare('DELETE FROM show_members WHERE show_id=?').bind(id).run();
+      await env.DB.prepare('DELETE FROM show_shares WHERE show_id=?').bind(id).run();
+      await env.DB.prepare('DELETE FROM shows WHERE id=?').bind(id).run();
+      return json({ ok: true, deleted: true });
+    }
+    await env.DB.prepare('DELETE FROM show_members WHERE show_id=? AND user_id=?').bind(id, u.id).run();
+    return json({ ok: true, left: true });
+  }
+  if (!acc.row) bad('Save the show first, then share it.', 404);
+  if (sub === 'share' && m === 'POST') {
+    if (!acc.owner) bad('Only the person who started the show can share it.', 403);
+    const b = await body(req); const mode = b.mode === 'turns' ? 'turns' : 'live';
+    const ex = await env.DB.prepare('SELECT code FROM show_shares WHERE show_id=?').bind(id).first();
+    if (ex) await env.DB.prepare('UPDATE show_shares SET mode=?,lock_user=NULL,lock_at=0 WHERE show_id=?').bind(mode, id).run();
+    else {
+      let code = ''; for (let i = 0; i < 8 && !code; i++) { const c = newCode(); if (!(await env.DB.prepare('SELECT 1 FROM show_shares WHERE code=? UNION SELECT 1 FROM classes WHERE code=?').bind(c, c).first())) code = c; }
+      if (!code) bad('Could not make a share code. Try again.', 500);
+      await env.DB.prepare('INSERT INTO show_shares (show_id,code,mode,created) VALUES (?,?,?,?)').bind(id, code, mode, Date.now()).run();
+      await env.DB.prepare('INSERT OR IGNORE INTO show_members (show_id,user_id,joined,seen) VALUES (?,?,?,?)').bind(id, u.id, Date.now(), Date.now()).run();
+    }
+    return json({ ok: true, share: await shareInfo(env, id, u) });
+  }
+  if (sub === 'share' && m === 'DELETE') {
+    if (!acc.owner) bad('Only the person who started the show can stop sharing.', 403);
+    await env.DB.prepare('DELETE FROM show_members WHERE show_id=?').bind(id).run();
+    await env.DB.prepare('DELETE FROM show_shares WHERE show_id=?').bind(id).run();
+    return json({ ok: true });
+  }
+  if (sub === 'members' && seg[3] && m === 'DELETE') {
+    const uid = seg[3]; if (!isId(uid)) bad('Bad member id.');
+    if (!acc.owner && uid !== u.id) bad('Only the person who started the show can remove people.', 403);
+    if (uid === acc.row.user_id) bad('The person who started the show can’t be removed. Stop sharing instead.');
+    await env.DB.prepare('DELETE FROM show_members WHERE show_id=? AND user_id=?').bind(id, uid).run();
+    await env.DB.prepare('UPDATE show_shares SET lock_user=NULL WHERE show_id=? AND lock_user=?').bind(id, uid).run();
+    return json({ ok: true });
+  }
+  if (sub === 'lock' && m === 'POST') {
+    const b = await body(req), now = Date.now();
+    const sh = await env.DB.prepare('SELECT lock_user,lock_at FROM show_shares WHERE show_id=?').bind(id).first(); if (!sh) bad('This show isn’t shared.');
+    if (b.take) {
+      const free = !sh.lock_user || sh.lock_user === u.id || now - sh.lock_at >= LOCK_MS;
+      if (!free) { const info = await shareInfo(env, id, u); bad(`${info.lock ? info.lock.name : 'Someone'} has the turn right now.`, 409); }
+      await env.DB.prepare('UPDATE show_shares SET lock_user=?,lock_at=? WHERE show_id=?').bind(u.id, now, id).run();
+    } else await env.DB.prepare('UPDATE show_shares SET lock_user=NULL WHERE show_id=? AND lock_user=?').bind(id, u.id).run();
+    return json({ ok: true, share: await shareInfo(env, id, u) });
   }
   bad('Not found.', 404);
 }
