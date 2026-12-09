@@ -69,7 +69,15 @@ button.fg{cursor:pointer}button.fg:hover b{text-decoration:underline}
 .gb small{display:block;color:var(--mut);font-size:12px;font-weight:500}
 .fb{white-space:pre-wrap;background:var(--paper);border-left:4px solid var(--blue);padding:10px 12px;border-radius:6px;margin:6px 0}
 .note-i{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
-.note-i b{min-width:9em}.note-i span{flex:1 1 14em}
+.note-i b{min-width:9em}
+.rubed{flex:1 1 100%;border-top:1px solid var(--rule);margin-top:8px;padding-top:10px}
+.rrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) 5.5em 36px;gap:6px;margin-bottom:6px}
+.rrow input{min-height:40px;width:100%}
+.rrow .x{border:0;background:none;font-size:20px;color:var(--mut);cursor:pointer}.rrow .x:hover{color:var(--acc)}
+table.rub td{vertical-align:middle}table.rub small{display:block;color:var(--mut);font-size:13px;white-space:normal}
+table.rub input{min-height:38px}
+.rubq{display:inline-flex;gap:4px;margin-left:6px}.rubq button{border:1px solid var(--rule);background:var(--bg);border-radius:6px;min-height:30px;padding:0 7px;font:600 12px Barlow,sans-serif;color:var(--blue);cursor:pointer}
+@media(max-width:600px){.rrow{grid-template-columns:minmax(0,1fr) 5em 36px}.rrow .rd{grid-column:1/-1;grid-row:2}}.note-i span{flex:1 1 14em}
 .pgrid.on{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
 .dndp{background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:12px;max-height:82vh;overflow-y:auto;position:sticky;top:56px}
 .dndp h3{margin:0 0 8px;font-size:16px}
@@ -206,7 +214,7 @@ dialog::backdrop{background:#0b1230aa}
     <button data-x="open">Open a show file or import a CSV…</button>
    </div></details>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
-   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><label style="padding:4px 12px;font-size:13px">Your name (teachers see this)<span style="display:flex;gap:6px;margin-top:4px"><input id="myName" maxlength="80" autocomplete="name" style="flex:1;min-height:38px"><button class="btn sm" id="myNameSave" style="all:revert;min-height:38px;padding:0 10px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--bg);font:600 14px Barlow,sans-serif;cursor:pointer">Save</button></span></label><button id="signoutBtn">Sign out</button></div></details>
+   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="acctClasses"><b>My classes &amp; grading</b></button><label style="padding:4px 12px;font-size:13px">Your name (teachers see this)<span style="display:flex;gap:6px;margin-top:4px"><input id="myName" maxlength="80" autocomplete="name" style="flex:1;min-height:38px"><button class="btn sm" id="myNameSave" style="all:revert;min-height:38px;padding:0 10px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--bg);font:600 14px Barlow,sans-serif;cursor:pointer">Save</button></span></label><button id="signoutBtn">Sign out</button></div></details>
   </div>
  </div>
  <div class="revbar" id="revBar" hidden></div>
@@ -243,7 +251,7 @@ dialog::backdrop{background:#0b1230aa}
 </div></dialog>
 <dialog id="signin"><div class="dlg">
  <h2>Sign in to Theatre Lighting Design &amp; Paperwork Lab</h2>
- <p class="note" style="margin:0 0 14px">Your shows save to your account, so they're there on any computer.</p>
+ <p class="note" style="margin:0 0 14px">Your shows save to your account, so they're there on any computer. After you sign in, your classes are in the menu under your name.</p>
  <div id="gwrap"><div id="gbtn"></div><p class="note" id="gnote" hidden style="text-align:center">If your school blocks Google sign-in, use an email code instead.</p></div>
  <div class="or" id="orline">or get a code by email</div>
  <div id="ewrap">
@@ -267,7 +275,7 @@ const KINDS={ers:'Ellipsoidal',fres:'Fresnel',par:'PAR',led:'LED',mover:'Moving 
 const PKINDS={electric:'Electric',foh:'Front of house',boxboom:'Box boom',boom:'Boom',ladder:'Ladder',floor:'Floor',other:'Other'};
 const COLS=[['pos','Position',9],['unit','U#',3.6],['type','Type',10.5],['purpose','Purpose',11],['aim','Aim°',4],['color','Color',6.2],['gobo','Gobo',8],['ch','Ch',3.8],['circuit','Circuit',5.4],['univ','Univ',3.6],['addr','Dim/Addr',5],['watt','Watts',4.8],['acc','Accessory',7.5],['notes','Notes',10]];
 const LISTS={pos:'dl-pos',type:'dl-type',color:'dl-color',gobo:'dl-gobo',acc:'dl-acc'};
-const TABS=[['sheet','Worksheet'],['dnd','Drag & design'],['magic','Magic sheet'],['class','Class'],['hang','Positions & dimmers'],['venue','Venue'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types']];
+const TABS=[['sheet','Worksheet'],['dnd','Drag & design'],['magic','Magic sheet'],['hang','Positions & dimmers'],['venue','Venue'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types']];
 function blankRow(o){return Object.assign({id:rid(),pos:'',unit:'',type:'',watt:'',purpose:'',aim:'',px:'',color:'',gobo:'',ch:'',univ:'1',addr:'',circuit:'',acc:'',notes:''},o)}
 function blankShow(name){return {id:rid(),name:name||'Untitled show',designer:'',asst:'',me:'',venue:'',venueId:'',dates:'',dimCap:2400,volts:120,types:clone(DEFTYPES),hang:[],rows:[],plan:normPlan(),magic:normMagic(),inv:{},invLimit:false,updated:Date.now()}}
 function mkPos(name,kind,prefix,n,d0){return {id:rid(),name,kind,notes:'',circuits:Array.from({length:n},(_,i)=>({c:prefix+(i+1),d:d0?String(d0+i):''}))}}
@@ -661,7 +669,13 @@ function openShow(s){rev=null;show=s;hist=[];sel=null;q='';delArm=null;hDel=null
 function jump(id){tab='sheet';q='';header();renderTab();const tr=view.querySelector(`tr[data-id="${id}"]`);if(!tr)return;sel=id;tr.classList.add('sel','flash');tr.scrollIntoView({block:'center'});tr.querySelector('input').focus({preventScroll:true});drawPlot()}
 function newRow(o){const r=blankRow(o);show.rows.push(r);return r}
 // ---------- class: turn-in and teacher review ----------
-let rev=null,clsList=null,clsCur=null,clsArm=null;
+let rev=null,clsList=null,clsCur=null,clsArm=null,rubEdit=null;
+const rubMax=r=>Math.round((r||[]).reduce((s,c)=>s+(+c.p||0),0)*10)/10;
+const RUB_TPL=[{t:'Light plot',d:'Every instrument is on the right position with unit numbers in order; channels and colors are shown.',p:20},{t:'Instrument schedule & channel hookup',d:'Every instrument has a type, purpose, color, channel and circuit or dimmer. The paperwork is complete and consistent.',p:20},{t:'Systems & color choices',d:'Front, side and top or back systems cover every area; gel choices fit the show and are explained.',p:20},{t:'Circuiting & patch',d:'The Check tab shows no errors: no dimmer conflicts, overloads or missing channels.',p:15},{t:'Magic sheet',d:'Systems are grouped clearly by area with direction and color; a board operator could use it.',p:15},{t:'Presentation',d:'Labels, title block and printouts are neat and readable.',p:10}];
+function rubEditor(){return `<div class="rubed"><div class="note" style="margin-bottom:6px">Criterion · what earns full points · points</div>${rubEdit.rows.map((c,i)=>`<div class="rrow"><input id="rt${i}" data-rf="t" data-ri="${i}" value="${esc(c.t)}" placeholder="Criterion, e.g. Light plot" aria-label="Criterion"><input class="rd" id="rd${i}" data-rf="d" data-ri="${i}" value="${esc(c.d)}" placeholder="What earns full points" aria-label="Description"><input id="rp${i}" data-rf="p" data-ri="${i}" value="${esc(c.p)}" inputmode="decimal" aria-label="Points" style="text-align:right"><button class="x" data-rdel="${i}" aria-label="Remove criterion">×</button></div>`).join('')||'<p class="note">No criteria yet.</p>'}
+ <p class="tool" style="margin:8px 0 0"><button class="btn sm" id="rubAdd">Add criterion</button>${rubEdit.rows.length?'':'<button class="btn sm" id="rubTpl">Start from the lighting design template</button>'}<span class="note">Total: <b id="rubTotal">${rubMax(rubEdit.rows)}</b> points</span><button class="btn sm pri" id="rubSave">Save rubric</button><button class="btn sm" id="rubCancel">Cancel</button></p></div>`}
+function rubView(r,scores,showScores){if(!r||!r.length)return '';const tot=showScores?Math.round(r.reduce((s,c,i)=>s+(+((scores||[])[i]||{}).pts||0),0)*10)/10:0;
+ return `<table class="rub" style="margin:8px 0"><thead><tr><th>${showScores?'Rubric':'How this is graded'}</th><th class="n">${showScores?'Score':'Points'}</th>${showScores?'<th>Comment</th>':''}</tr></thead><tbody>${r.map((c,i)=>{const sc=(scores||[])[i]||{};return `<tr><td><b>${esc(c.t)}</b>${c.d?`<small>${esc(c.d)}</small>`:''}</td><td class="n">${showScores?`${sc.pts==null?'—':esc(sc.pts)} / ${esc(c.p)}`:esc(c.p)}</td>${showScores?`<td>${esc(sc.comment||'')}</td>`:''}</tr>`}).join('')}<tr class="g"><td><b>Total</b></td><td class="n"><b>${showScores?tot+' / ':''}${rubMax(r)}</b></td>${showScores?'<td></td>':''}</tr></tbody></table>`}
 const fmtD=t=>t?new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
 const fmtDue=d=>{if(!d)return '';const x=new Date(d+'T12:00');return isNaN(x)?d:x.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})};
 const stuName=uid=>{const st=clsCur&&clsCur.students&&clsCur.students.find(x=>x.id===uid);return st?(st.name||st.email):''};
@@ -674,7 +688,7 @@ function subCell(sub){if(!sub)return '<span class="note">—</span>';const m=sub
  return `<button class="gbtn ${st}" data-rev="${esc(sub.id)}">${esc(label)}<small>${esc(fmtD(sub.submitted))}${m.errors?' · '+m.errors+' err':''}</small></button>`}
 const noteList=(notes,withShow)=>(notes||[]).map(n=>`<div class="note-i"><b>${esc(n.label||'General')}</b><span>${esc(n.text)}</span>${withShow&&n.row&&show.rows.some(r=>r.id===n.row)?`<button class="btn sm" data-jump="${esc(n.row)}">Show me</button>`:''}</div>`).join('');
 function renderClass(){
- const H='<h2 class="v">Class</h2>';
+ const H='<h2 class="v">Classes</h2>';
  if(!API){view.innerHTML=H+`<p class="lead">Classes, turn-in and grading live on the website, ${inClaude?'not in this preview':'which this copy can’t reach'}.</p>`;return}
  if(!acct.user){view.innerHTML=H+`<p class="lead">Join your teacher’s class to turn in work and get feedback, or create a class to collect and grade your students’ work.</p><button class="btn pri" data-signin="1">Sign in to continue</button>`;return}
  if(rev)return renderReview();
@@ -694,36 +708,41 @@ function renderTeach(){const c=clsCur,A=c.assignments,subs=c.submissions,general
   <p class="tool" style="margin:10px 0 0"><button class="btn sm" id="codeCopy">Copy code</button><button class="btn sm" id="codeNew">${clsArm==='code'?'Click again: the old code stops working':'New code'}</button><button class="btn sm" id="clsArch">${c.archived?'Reopen class':'Close class'}</button><button class="btn sm dng" id="clsDel">${clsArm==='del'?'Click again to delete everything':'Delete class'}</button></p>
   ${c.archived?'<p class="note">Closed: students can’t join or turn in work. You can still review and grade.</p>':''}</div>
  <div class="panel"><h3 style="margin-top:0">Add an assignment</h3><div class="fgrid"><label>Title<input id="asTitle" placeholder="e.g. Front light system plot"></label><label>Due<input id="asDue" type="date"></label></div><label style="margin-top:8px">Instructions<textarea id="asInst" rows="2" style="width:100%;padding:8px"></textarea></label><p class="tool" style="margin:8px 0 0"><button class="btn pri" id="asAdd">Add assignment</button></p></div></div>
- ${A.length?`<h3>Assignments<span>${A.length}</span></h3><div class="list">${A.map(a=>{const n=subs.filter(s=>s.assignment_id===a.id).length;return `<div class="item"><div><div class="t">${esc(a.title)}</div><div class="s">${a.due?'Due '+esc(fmtDue(a.due))+' · ':''}${n} of ${c.students.length} turned in</div>${a.instructions?`<div class="s" style="white-space:pre-wrap">${esc(a.instructions)}</div>`:''}</div><div class="b"><button class="btn sm dng" data-asdel="${esc(a.id)}">${clsArm==='as:'+a.id?'Click again to delete it and its turn-ins':'Delete'}</button></div></div>`}).join('')}</div>`:''}
+ ${A.length?`<h3>Assignments<span>${A.length}</span></h3><div class="list">${A.map(a=>{const n=subs.filter(s=>s.assignment_id===a.id).length;return `<div class="item"><div><div class="t">${esc(a.title)}</div><div class="s">${a.due?'Due '+esc(fmtDue(a.due))+' · ':''}${n} of ${c.students.length} turned in</div>${a.instructions?`<div class="s" style="white-space:pre-wrap">${esc(a.instructions)}</div>`:''}</div><div class="b"><button class="btn sm" data-rub="${esc(a.id)}">${a.rubric&&a.rubric.length?`Rubric · ${a.rubric.length} criteria · ${rubMax(a.rubric)} pts`:'Add a rubric'}</button><button class="btn sm dng" data-asdel="${esc(a.id)}">${clsArm==='as:'+a.id?'Click again to delete it and its turn-ins':'Delete'}</button></div>${rubEdit&&rubEdit.aid===a.id?rubEditor():''}</div>`}).join('')}</div>`:''}
  <h3>Gradebook<span>${c.students.length} student${c.students.length===1?'':'s'}</span>${subs.length?'<button class="btn sm" id="gbCopy" style="margin-left:auto">Copy grades for a spreadsheet</button>':''}</h3>
  ${c.students.length?(cols.length?`<div class="scroll"><table class="gb"><thead><tr><th>Student</th>${cols.map(x=>`<th class="c">${esc(x.t)}</th>`).join('')}<th></th></tr></thead><tbody>${c.students.map(st=>`<tr><td><b>${esc(st.name||st.email.split('@')[0])}</b><small>${esc(st.email)}</small></td>${cols.map(x=>`<td class="c">${subCell(find(st.id,x.id))}</td>`).join('')}<td><button class="btn sm dng" data-unenroll="${esc(st.id)}">${clsArm==='rm:'+st.id?'Click again to remove':'Remove'}</button></td></tr>`).join('')}</tbody></table></div>`:`<p class="note">${c.students.length} student${c.students.length===1?' has':'s have'} joined. Add an assignment, or students can turn in work without one.</p><div class="list">${c.students.map(st=>`<div class="item"><span><b>${esc(st.name||st.email)}</b> <span class="note">${esc(st.email)}</span></span><button class="btn sm dng" data-unenroll="${esc(st.id)}">${clsArm==='rm:'+st.id?'Click again to remove':'Remove'}</button></div>`).join('')}</div>`):`<p class="empty">No students yet. Share the code <b>${esc(c.code)}</b> with your class.</p>`}
  <p class="note">Red buttons are waiting for your review. Feedback stays private until you choose <b>Return to student</b>.</p>`}
 function renderStudent(){const c=clsCur,A=c.assignments,mine=aid=>c.submissions.find(s=>s.assignment_id===aid),cur=show.name||'Untitled show';
- const card=(aid,title,due,inst)=>{const s=mine(aid),k='ti:'+(aid||'_');return `<div class="panel"><h3 style="margin-top:0">${esc(title)}${due?`<span>Due ${esc(fmtDue(due))}</span>`:''}</h3>${inst?`<p style="white-space:pre-wrap;margin:0 0 8px">${esc(inst)}</p>`:''}
+ const card=(aid,title,due,inst,rub)=>{const s=mine(aid),k='ti:'+(aid||'_');return `<div class="panel"><h3 style="margin-top:0">${esc(title)}${due?`<span>Due ${esc(fmtDue(due))}</span>`:''}</h3>${inst?`<p style="white-space:pre-wrap;margin:0 0 8px">${esc(inst)}</p>`:''}
   <p class="note" style="margin:0 0 8px">${s?`Turned in “${esc(s.title)}” ${esc(fmtD(s.submitted))}${s.versions>1?' (version '+s.versions+')':''}.${s.returned?' <b>Returned with feedback.</b>':' Waiting for your teacher.'}`:'Not turned in yet.'}</p>
-  ${s&&s.returned?`${s.grade?`<p style="margin:0">Grade: <b style="font-size:20px">${esc(s.grade)}</b></p>`:''}${s.feedback?`<div class="fb">${esc(s.feedback)}</div>`:''}${noteList(s.notes,true)}`:''}
+  ${s&&s.returned?`${s.grade?`<p style="margin:0">Grade: <b style="font-size:20px">${esc(s.grade)}</b></p>`:''}${rubView(rub,s.scores,true)}${s.feedback?`<div class="fb">${esc(s.feedback)}</div>`:''}${noteList(s.notes,true)}`:rubView(rub)}
   <p class="tool" style="margin:10px 0 0">${c.archived?'<span class="note">This class is closed.</span>':`<button class="btn pri" data-turnin="${esc(aid||'_')}">${clsArm===k?`Click again to ${s?'replace your turn-in with':'turn in'} “${esc(cur)}”`:`${s?'Turn in again':'Turn in'}: “${esc(cur)}”`}</button>`}${s?`<button class="btn" data-rev="${esc(s.id)}">View what I turned in</button>`:''}</p></div>`};
  view.innerHTML=`<p class="tool"><button class="btn sm" id="clsBack">← All classes</button></p><h2 class="v">${esc(c.name)}</h2><p class="lead">Teacher: ${esc(c.teacher)}. Turning in sends a copy of the show that’s open right now (“${esc(cur)}”), and you can keep working on yours afterward. Open the right show first from Show &amp; types.</p>
- ${A.map(a=>card(a.id,a.title,a.due,a.instructions)).join('')}${!A.length||c.submissions.some(s=>!s.assignment_id)?card('',A.length?'Other work':'Turn in work','',''):''}
+ ${A.map(a=>card(a.id,a.title,a.due,a.instructions,a.rubric)).join('')}${!A.length||c.submissions.some(s=>!s.assignment_id)?card('',A.length?'Other work':'Turn in work','',''):''}
  <p class="tool"><button class="btn sm dng" id="clsLeave">${clsArm==='leave'?'Click again to leave this class':'Leave class'}</button></p>`}
 function renderReview(){const s=rev.sub,is=check(),er=is.filter(i=>i.lvl==='error').length;
- if(!rev.teacher){view.innerHTML=`<h2 class="v">What you turned in</h2><p class="lead">This is the copy your teacher sees. Look through any tab; nothing here can be changed. Choose <b>Back to my work</b> at the top to return to your own show.</p>${s.returned?`${s.grade?`<p>Grade: <b style="font-size:20px">${esc(s.grade)}</b></p>`:''}${s.feedback?`<div class="fb">${esc(s.feedback)}</div>`:''}${noteList(s.notes,true)}`:'<p class="note">No feedback yet.</p>'}`;return}
+ if(!rev.teacher){view.innerHTML=`<h2 class="v">What you turned in</h2><p class="lead">This is the copy your teacher sees. Look through any tab; nothing here can be changed. Choose <b>Back to my work</b> at the top to return to your own show.</p>${s.returned?`${s.grade?`<p>Grade: <b style="font-size:20px">${esc(s.grade)}</b></p>`:''}${rubView(revRubric(),s.scores,true)}${s.feedback?`<div class="fb">${esc(s.feedback)}</div>`:''}${noteList(s.notes,true)}`:'<p class="note">No feedback yet.</p>'}`;return}
  const opts=byPos().map(r=>`<option value="${r.id}"${rev.noteRow===r.id?' selected':''}>${esc(lab(r)+(r.type?' · '+r.type:'')+(r.ch?' · ch '+r.ch:''))}</option>`).join('');
  const sibs=clsCur?clsCur.submissions.filter(x=>x.assignment_id===s.assignment_id).sort((a,b)=>nat(stuName(a.user_id),stuName(b.user_id))):[],ix=sibs.findIndex(x=>x.id===s.id);
  view.innerHTML=`<h2 class="v">Review: ${esc(s.student)}</h2><p class="lead">Look through every tab (plot, paperwork, magic sheet, Check), then grade here. Clicking an instrument on the plot picks it for a note. ${s.email?esc(s.email)+' · ':''}${is.length?`Check tab: <b>${er} error${er===1?'':'s'}, ${is.length-er} warning${is.length-er===1?'':'s'}</b>`:'Check tab: no problems'} · ${show.rows.length} instruments</p>
- <div class="panel"><div class="fgrid"><label>Grade<input id="rvGrade" value="${esc(rev.grade)}" placeholder="e.g. A-, 92/100, Complete" maxlength="40"></label></div>
+ <div class="panel">${revRubric().length?rubScore():''}<div class="fgrid"><label>Grade<input id="rvGrade" value="${esc(rev.grade)}" placeholder="e.g. A-, 92/100, Complete" maxlength="40"></label></div>
  <label style="margin-top:10px">Feedback for the student<textarea id="rvFb" rows="5" style="width:100%;padding:8px">${esc(rev.feedback)}</textarea></label>
  <h3>Notes on instruments<span>${rev.notes.length}</span></h3>${rev.notes.map((n,i)=>`<div class="note-i"><b>${esc(n.label||'General')}</b><span>${esc(n.text)}</span>${n.row?`<button class="btn sm" data-jump="${esc(n.row)}">Show</button>`:''}<button class="btn sm dng" data-rvdel="${i}">Remove</button></div>`).join('')}
  <div class="tool" style="margin-top:8px"><select id="rvRow" aria-label="Instrument" style="flex:1 1 14em"><option value="">General note</option>${opts}</select><input id="rvText" placeholder="Note, e.g. This should be R33, not R02" style="flex:2 1 18em"><button class="btn" id="rvAdd">Add note</button></div>
  <p class="tool" style="margin:14px 0 0"><button class="btn pri" id="rvReturn">${s.returned?'Save changes (student sees them)':'Return to student'}</button><button class="btn" id="rvDraft">${s.returned?'Take back (hide from student)':'Save draft'}</button>${ix>0?`<button class="btn" data-rev="${esc(sibs[ix-1].id)}">← Previous student</button>`:''}${ix>=0&&ix<sibs.length-1?`<button class="btn" data-rev="${esc(sibs[ix+1].id)}">Next student →</button>`:''}</p>
  <p class="note">${s.returned?'Returned to the student':'Not returned yet'}${s.reviewed?' · last saved '+esc(fmtD(s.reviewed)):''}</p></div>`}
+const revRubric=()=>{const a=clsCur&&rev&&clsCur.assignments.find(x=>x.id===rev.sub.assignment_id);return a&&a.rubric||[]};
+const rubTot=()=>Math.round(revRubric().reduce((s,c,i)=>s+(+((rev.scores[i]||{}).pts)||0),0)*10)/10;
+function rubScore(){const r=revRubric();return `<h3 style="margin-top:0">Rubric<span><b id="rvTot">${rubTot()}</b> / ${rubMax(r)} points</span></h3><div class="scroll"><table class="rub"><thead><tr><th>Criterion</th><th>Points</th><th>Comment</th></tr></thead><tbody>${r.map((c,i)=>{const sc=rev.scores[i]||{};return `<tr><td><b>${esc(c.t)}</b>${c.d?`<small>${esc(c.d)}</small>`:''}</td><td style="white-space:nowrap"><input id="sc${i}" data-sc="${i}" value="${sc.pts==null?'':esc(sc.pts)}" inputmode="decimal" style="width:4.5em;text-align:right" aria-label="Points for ${esc(c.t)}"> / ${esc(c.p)}<span class="rubq"><button data-scq="${i}:1">Full</button><button data-scq="${i}:0.5">Half</button><button data-scq="${i}:0">0</button></span></td><td><input id="scc${i}" data-scc="${i}" value="${esc(sc.comment||'')}" placeholder="Optional comment" style="width:100%;min-width:12em"></td></tr>`}).join('')}</tbody></table></div><p class="note" style="margin:6px 0 12px">The grade fills in from the rubric total; you can change it.</p>`}
+function rubSync(){const r=revRubric(),t=rubTot(),g=$('#rvGrade');$('#rvTot').textContent=t;if(g&&(rev.autoGrade||!g.value.trim())&&rev.scores.some(x=>x&&x.pts!=null)){g.value=`${t}/${rubMax(r)}`;rev.grade=g.value;rev.autoGrade=true}}
 async function openRev(id){try{const d=await api('GET','/submissions/'+encodeURIComponent(id));if(!d.show){status('That turn-in has no show data');return}
   const prev=rev?rev.prev:{show,hist,sel};
-  rev={prev,sub:d.submission,teacher:!!(clsCur&&clsCur.teacher_view),grade:d.submission.grade||'',feedback:d.submission.feedback||'',notes:(d.submission.notes||[]).slice(),noteRow:''};
+  rev={prev,sub:d.submission,teacher:!!(clsCur&&clsCur.teacher_view),grade:d.submission.grade||'',feedback:d.submission.feedback||'',notes:(d.submission.notes||[]).slice(),scores:(d.submission.scores||[]).map(x=>Object.assign({},x)),autoGrade:false,noteRow:''};
   show=normalize(d.show);hist=[];sel=null;tab='class';renderAll();window.scrollTo(0,0)}catch(e){status('Couldn’t open that turn-in: '+e.message)}}
 function closeRev(){if(!rev)return;const p=rev.prev;rev=null;show=p.show;hist=p.hist;sel=p.sel;tab='class';renderAll();if(clsCur)loadClass(clsCur.id)}
 async function saveRev(returned){const s=rev.sub;rev.grade=$('#rvGrade').value.trim();rev.feedback=$('#rvFb').value;
- try{await api('PUT','/submissions/'+encodeURIComponent(s.id)+'/review',{grade:rev.grade,feedback:rev.feedback,notes:rev.notes,returned});
+ const R=revRubric(),scores=R.map((c,i)=>({c:c.t,pts:(rev.scores[i]||{}).pts??null,comment:(rev.scores[i]||{}).comment||''}));
+ try{await api('PUT','/submissions/'+encodeURIComponent(s.id)+'/review',{grade:rev.grade,feedback:rev.feedback,notes:rev.notes,scores,returned});s.scores=scores;
   Object.assign(s,{returned,grade:rev.grade,feedback:rev.feedback,notes:rev.notes.slice(),reviewed:Date.now()});
   const cs=clsCur&&clsCur.submissions.find(x=>x.id===s.id);if(cs)Object.assign(cs,{returned,grade:s.grade,feedback:s.feedback,notes:s.notes,reviewed:s.reviewed});
   status(returned?'Feedback returned to '+s.student:'Saved as a draft. '+s.student+' can’t see it yet.');renderReview()}catch(e){status('Not saved: '+e.message)}}
@@ -752,6 +771,13 @@ async function clsAct(t){
  if(id==='revBack'){closeRev();return true}
  if(id==='rvAdd'){const text=$('#rvText').value.trim();if(!text){$('#rvText').focus();return true}const row=$('#rvRow').value,r=show.rows.find(x=>x.id===row);rev.grade=$('#rvGrade').value;rev.feedback=$('#rvFb').value;rev.notes.push({row:row||'',label:r?lab(r):'General',text});rev.noteRow='';renderReview();$('#rvText').focus();return true}
  if(t.dataset.rvdel){rev.grade=$('#rvGrade').value;rev.feedback=$('#rvFb').value;rev.notes.splice(+t.dataset.rvdel,1);renderReview();return true}
+ if(t.dataset.rub){const a=clsCur.assignments.find(x=>x.id===t.dataset.rub);rubEdit=rubEdit&&rubEdit.aid===a.id?null:{aid:a.id,rows:(a.rubric||[]).map(c=>Object.assign({},c))};renderTeach();return true}
+ if(id==='rubAdd'){rubEdit.rows.push({t:'',d:'',p:10});renderTeach();const el=document.getElementById('rt'+(rubEdit.rows.length-1));if(el)el.focus();return true}
+ if(id==='rubTpl'){rubEdit.rows=RUB_TPL.map(c=>Object.assign({},c));renderTeach();return true}
+ if(t.dataset.rdel){rubEdit.rows.splice(+t.dataset.rdel,1);renderTeach();return true}
+ if(id==='rubCancel'){rubEdit=null;renderTeach();return true}
+ if(id==='rubSave'){const rows=rubEdit.rows.filter(c=>c.t.trim()).map(c=>({t:c.t.trim(),d:c.d.trim(),p:Math.max(0,+c.p||0)}));try{await api('PUT',`/classes/${clsCur.id}/assignments/${rubEdit.aid}`,{rubric:rows});status(rows.length?`Rubric saved: ${rows.length} criteria, ${rubMax(rows)} points`:'Rubric removed');rubEdit=null;loadClass(clsCur.id)}catch(e){status('Not saved: '+e.message)}return true}
+ if(t.dataset.scq){const [i,f]=t.dataset.scq.split(':'),c=revRubric()[+i];if(!c)return true;const v=Math.round(c.p*(+f)*10)/10;rev.scores[+i]=Object.assign(rev.scores[+i]||{},{pts:v});$('#sc'+i).value=v;rubSync();return true}
  if(id==='rvReturn'){saveRev(true);return true}
  if(id==='rvDraft'){saveRev(!rev.sub.returned?false:false);return true}
  return false}
@@ -949,6 +975,7 @@ document.addEventListener('click',async e=>{
  if(t.id==='sampShow'){openShow(sample());status('Sample loaded; it saves as a new show when you change it');return}
  if(t.id==='delShow'){if(delArm!==show.id){delArm=show.id;renderShow();return}delArm=null;const id=show.id;delete lib[id];local();pend.add(id);push();openShow(newest()||sample());tab='show';renderAll();status('Show deleted');return}
  if(t.dataset.x){$('#menu').open=false;doX(t.dataset.x);return}
+ if(t.id==='acctClasses'){$('#acctMenu').open=false;tab='class';header();renderTab();$('#tabs').scrollIntoView({block:'start'});return}
  if(t.id==='myNameSave'){const n=$('#myName').value.trim();try{const d=await api('PUT','/me',{name:n});acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(x){}acctUI();$('#acctMenu').open=false;status(n?'Name saved: '+n:'Name cleared')}catch(err){status(err.message)}return}
  if(await clsAct(t))return;
  if(t.dataset.pm){setPM(t.dataset.pm);return}
@@ -1007,6 +1034,11 @@ document.addEventListener('change',e=>{
  if(t.id==='fileIn')readFile(t.files[0]);
 });
 document.addEventListener('input',e=>{
+ const tg=e.target;
+ if(tg.dataset&&tg.dataset.rf!=null&&rubEdit){const r=rubEdit.rows[+tg.dataset.ri];if(r){r[tg.dataset.rf]=tg.dataset.rf==='p'?tg.value.replace(/[^\d.]/g,''):tg.value;const tt=$('#rubTotal');if(tt)tt.textContent=rubMax(rubEdit.rows)}return}
+ if(tg.dataset&&tg.dataset.sc!=null&&rev){const i=+tg.dataset.sc,c=revRubric()[i],v=tg.value.trim();let n=v===''?null:Math.max(0,+v);if(n!=null&&isNaN(n))n=null;if(n!=null&&c&&n>c.p)n=c.p;rev.scores[i]=Object.assign(rev.scores[i]||{},{pts:n});rubSync();return}
+ if(tg.dataset&&tg.dataset.scc!=null&&rev){const i=+tg.dataset.scc;rev.scores[i]=Object.assign(rev.scores[i]||{},{comment:tg.value});return}
+ if(tg.id==='rvGrade'&&rev){rev.autoGrade=false;rev.grade=tg.value}
  if(e.target.id==='q'){q=e.target.value;fillBody()}
  if(e.target.id==='vq'){vq=e.target.value;clearTimeout(vSearchT);vSearchT=setTimeout(loadVenues,300)}});
 document.addEventListener('keydown',e=>{

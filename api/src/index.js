@@ -313,9 +313,12 @@ const MAX_SUB_BYTES = 1_900_000;
 const isId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(v);
 const parseJ = (t, d) => { try { return JSON.parse(t); } catch { return d; } };
 async function freshCode(env) { for (let i = 0; i < 8; i++) { const c = newCode(); if (!(await env.DB.prepare('SELECT 1 FROM classes WHERE code=?').bind(c).first())) return c; } bad('Could not make a class code. Try again.', 500); }
+function cleanRubric(v) {
+  return Array.isArray(v) ? v.slice(0, 30).map(c => ({ t: clean(c && c.t, 120), d: cleanML(c && c.d, 600), p: Math.max(0, Math.min(1000, Math.round((Number(c && c.p) || 0) * 10) / 10)) })).filter(c => c.t) : [];
+}
 function subSummary(r, teacher) {
   const o = { id: r.id, assignment_id: r.assignment_id, user_id: r.user_id, title: r.title, submitted: r.submitted, versions: r.versions, meta: parseJ(r.meta, {}), returned: !!r.returned, reviewed: r.reviewed };
-  if (teacher || r.returned) { o.grade = r.grade; o.feedback = r.feedback; o.notes = parseJ(r.notes, []); }
+  if (teacher || r.returned) { o.grade = r.grade; o.feedback = r.feedback; o.notes = parseJ(r.notes, []); o.scores = parseJ(r.scores, []); }
   return o;
 }
 async function classRoutes(req, env, url, seg, m) {
@@ -337,8 +340,9 @@ async function classRoutes(req, env, url, seg, m) {
       const b = await body(req);
       const notes = Array.isArray(b.notes) ? b.notes.slice(0, 200).map(n => ({ row: clean(n && n.row, 40), label: clean(n && n.label, 80), text: cleanML(n && n.text, 1000) })).filter(n => n.text) : [];
       const returned = b.returned === undefined ? sub.returned : (b.returned ? 1 : 0);
-      await env.DB.prepare('UPDATE submissions SET grade=?,feedback=?,notes=?,returned=?,reviewed=? WHERE id=?')
-        .bind(clean(b.grade, 40), cleanML(b.feedback, 8000), JSON.stringify(notes), returned, Date.now(), id).run();
+      const scores = Array.isArray(b.scores) ? b.scores.slice(0, 30).map(x => ({ c: clean(x && x.c, 120), pts: x && x.pts !== '' && x.pts != null && isFinite(+x.pts) ? Math.max(0, Math.min(1000, +x.pts)) : null, comment: cleanML(x && x.comment, 1000) })) : [];
+      await env.DB.prepare('UPDATE submissions SET grade=?,feedback=?,notes=?,scores=?,returned=?,reviewed=? WHERE id=?')
+        .bind(clean(b.grade, 40), cleanML(b.feedback, 8000), JSON.stringify(notes), JSON.stringify(scores), returned, Date.now(), id).run();
       return json({ ok: true, returned: !!returned });
     }
     bad('Not found.', 404);
@@ -374,15 +378,15 @@ async function classRoutes(req, env, url, seg, m) {
   if (!teacher && !(await enrolled(cls.id, u.id))) bad('Class not found.', 404);
 
   if (seg.length === 2 && m === 'GET') {
-    const as = (await env.DB.prepare('SELECT id,title,due,instructions,created FROM assignments WHERE class_id=? ORDER BY created').bind(cls.id).all()).results;
+    const as = (await env.DB.prepare('SELECT id,title,due,instructions,rubric,created FROM assignments WHERE class_id=? ORDER BY created').bind(cls.id).all()).results.map(a => ({ ...a, rubric: parseJ(a.rubric, []) }));
     const tch = await env.DB.prepare('SELECT name,email FROM users WHERE id=?').bind(cls.teacher_id).first();
     const base = { id: cls.id, name: cls.name, archived: !!cls.archived, teacher: tch ? (tch.name || tch.email) : '', assignments: as };
     if (teacher) {
       const st = (await env.DB.prepare('SELECT u.id,u.name,u.email,e.joined FROM enrollments e JOIN users u ON u.id=e.user_id WHERE e.class_id=? ORDER BY u.name COLLATE NOCASE, u.email').bind(cls.id).all()).results;
-      const subs = (await env.DB.prepare('SELECT id,assignment_id,user_id,title,meta,submitted,versions,grade,feedback,notes,returned,reviewed FROM submissions WHERE class_id=?').bind(cls.id).all()).results;
+      const subs = (await env.DB.prepare('SELECT id,assignment_id,user_id,title,meta,submitted,versions,grade,feedback,notes,scores,returned,reviewed FROM submissions WHERE class_id=?').bind(cls.id).all()).results;
       return json({ class: { ...base, code: cls.code, teacher_view: true, students: st, submissions: subs.map(r => subSummary(r, true)) } });
     }
-    const subs = (await env.DB.prepare('SELECT id,assignment_id,user_id,title,meta,submitted,versions,grade,feedback,notes,returned,reviewed FROM submissions WHERE class_id=? AND user_id=?').bind(cls.id, u.id).all()).results;
+    const subs = (await env.DB.prepare('SELECT id,assignment_id,user_id,title,meta,submitted,versions,grade,feedback,notes,scores,returned,reviewed FROM submissions WHERE class_id=? AND user_id=?').bind(cls.id, u.id).all()).results;
     return json({ class: { ...base, teacher_view: false, submissions: subs.map(r => subSummary(r, false)) } });
   }
   if (seg.length === 2 && m === 'PUT') {
@@ -414,13 +418,13 @@ async function classRoutes(req, env, url, seg, m) {
     if (seg.length === 3 && m === 'POST') {
       const b = await body(req); const title = clean(b.title, 120); if (!title) bad('Give the assignment a title.');
       const n = await env.DB.prepare('SELECT COUNT(*) n FROM assignments WHERE class_id=?').bind(cls.id).first(); if (n.n >= 100) bad('A class can have up to 100 assignments.', 409);
-      const id = rid(12); await env.DB.prepare('INSERT INTO assignments (id,class_id,title,due,instructions,created) VALUES (?,?,?,?,?,?)').bind(id, cls.id, title, clean(b.due, 20), cleanML(b.instructions, 4000), Date.now()).run();
+      const id = rid(12); await env.DB.prepare('INSERT INTO assignments (id,class_id,title,due,instructions,rubric,created) VALUES (?,?,?,?,?,?,?)').bind(id, cls.id, title, clean(b.due, 20), cleanML(b.instructions, 4000), JSON.stringify(cleanRubric(b.rubric)), Date.now()).run();
       return json({ ok: true, id });
     }
     const aid = seg[3]; if (!isId(aid)) bad('Bad assignment id.');
     const a = await env.DB.prepare('SELECT * FROM assignments WHERE id=? AND class_id=?').bind(aid, cls.id).first(); if (!a) bad('Assignment not found.', 404);
     if (m === 'PUT') { const b = await body(req); const title = b.title !== undefined ? clean(b.title, 120) : a.title; if (!title) bad('Give the assignment a title.');
-      await env.DB.prepare('UPDATE assignments SET title=?,due=?,instructions=? WHERE id=?').bind(title, b.due !== undefined ? clean(b.due, 20) : a.due, b.instructions !== undefined ? cleanML(b.instructions, 4000) : a.instructions, aid).run(); return json({ ok: true }); }
+      await env.DB.prepare('UPDATE assignments SET title=?,due=?,instructions=?,rubric=? WHERE id=?').bind(title, b.due !== undefined ? clean(b.due, 20) : a.due, b.instructions !== undefined ? cleanML(b.instructions, 4000) : a.instructions, b.rubric !== undefined ? JSON.stringify(cleanRubric(b.rubric)) : a.rubric, aid).run(); return json({ ok: true }); }
     if (m === 'DELETE') { await env.DB.prepare('DELETE FROM submissions WHERE class_id=? AND assignment_id=?').bind(cls.id, aid).run(); await env.DB.prepare('DELETE FROM assignments WHERE id=?').bind(aid).run(); return json({ ok: true }); }
   }
   if (seg.length === 3 && seg[2] === 'submissions' && m === 'POST') {
