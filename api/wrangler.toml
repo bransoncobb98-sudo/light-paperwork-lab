@@ -1,7 +1,7 @@
 name = "lightlab-api"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
-workers_dev = true
+workers_dev = false
 
 # The API answers at this address. Cloudflare creates the DNS record on deploy.
 routes = [{ pattern = "lightlab-api.mchstheatre.com", custom_domain = true }]
