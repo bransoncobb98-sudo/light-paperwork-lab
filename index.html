@@ -52,6 +52,7 @@ button.fg{cursor:pointer}button.fg:hover b{text-decoration:underline}
 .seg button+button{border-left:1px solid var(--blue)}
 .seg button[aria-pressed=true]{background:var(--blue);color:var(--bg)}
 .plot.slide [data-id]{cursor:ew-resize}
+.pctl .ck{min-height:36px;font-size:14px;font-weight:500}
 .pscroll{max-height:460px;overflow-y:auto;margin-top:6px}
 .plot{position:relative;min-height:140px}.plot svg{position:absolute;inset:0;width:100%;height:100%}
 .plot [data-id]{cursor:grab;touch-action:none}
@@ -168,7 +169,7 @@ dialog::backdrop{background:#0b1230aa}
 </div></header>
 <section class="plotband band"><div class="wrap">
  <div class="plothead"><h2>Light plot preview</h2><p>Symbols are filled with their gel color, circles show the channel. Click an instrument to edit it.</p>
- <div class="pctl"><span class="note">Drag to</span><div class="seg" role="group" aria-label="What dragging does"><button data-pm="aim" aria-pressed="true">Aim</button><button data-pm="slide" aria-pressed="false">Slide</button></div><button class="btn sm" id="evenBtn" hidden>Even spacing</button><button class="btn sm" data-x="plot">Print light plot</button></div></div>
+ <div class="pctl"><span class="note">Drag to</span><div class="seg" role="group" aria-label="What dragging does"><button data-pm="aim" aria-pressed="true">Aim</button><button data-pm="slide" aria-pressed="false">Slide</button></div><label class="ck rn" id="renumWrap" hidden><input type="checkbox" id="renum" checked>Renumber units when I slide past another</label><button class="btn sm" id="evenBtn" hidden>Even spacing</button><button class="btn sm" data-x="plot">Print light plot</button></div></div>
  <div class="pscroll"><div class="plot" id="plot"><svg id="psvg" aria-label="Light plot preview"></svg></div></div>
 </div></section>
 <nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
@@ -607,6 +608,7 @@ document.addEventListener('change',e=>{
  if(t.dataset.cf){const p=show.hang[+t.dataset.h],c=p.circuits[+t.dataset.ci],f=t.dataset.cf,v=t.value.trim();const users=plugged(p,c);
   commit(()=>{if(f==='c')users.forEach(r=>r.circuit=v);c[f]=v;if(f==='d')users.forEach(r=>{if(conv(r))r.addr=v})},true);return}
  if(t.id==='sort'){sortBy=t.value;fillBody();return}
+ if(t.id==='renum'){renum=t.checked;try{localStorage.setItem('lpw.renum',renum?'1':'0')}catch(x){}return}
  if(t.id==='fileIn')readFile(t.files[0]);
 });
 document.addEventListener('input',e=>{
@@ -625,7 +627,10 @@ document.addEventListener('focusin',e=>{const tr=e.target.closest&&e.target.clos
 // ---------- aiming on the plot ----------
 let aimDrag=null,aimJust=false,plotMode='aim';
 try{if(localStorage.getItem('lpw.pm')==='slide')plotMode='slide'}catch(e){}
-function setPM(m){plotMode=m;try{localStorage.setItem('lpw.pm',m)}catch(e){}document.querySelectorAll('[data-pm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pm===m));plot.classList.toggle('slide',m==='slide')}
+let renum=true;try{if(localStorage.getItem('lpw.renum')==='0')renum=false}catch(e){}
+$('#renum').checked=renum;
+function pipeFracs(pos){const rs=show.rows.filter(x=>low(P(x))===low(pos)).sort((a,b)=>nat(a.unit,b.unit));return rs.map((x,i)=>{const f=parseFloat(x.px);return {r:x,f:isNaN(f)?(i+.5)/rs.length:Math.min(1,Math.max(0,f))}})}
+function setPM(m){plotMode=m;$('#renumWrap').hidden=m!=='slide';try{localStorage.setItem('lpw.pm',m)}catch(e){}document.querySelectorAll('[data-pm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pm===m));plot.classList.toggle('slide',m==='slide')}
 setPM(plotMode);
 const svgPt=e=>{const b=svg.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
 svg.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-id]');if(!g||e.button>0)return;
@@ -642,7 +647,15 @@ function aimEnd(e){const d=aimDrag;aimDrag=null;plot.classList.remove('aiming');
  aimJust=true;setTimeout(()=>{aimJust=false},400);
  if(!d.moved){jump(d.id);return}
  const r=show.rows.find(x=>x.id===d.id);
- if(r&&d.mode==='slide'&&d.f!=null){sel=r.id;commit(()=>{r.px=d.f.toFixed(4)},true);status(lab(r)+' moved along '+(r.pos||'the pipe'));return}
+ if(r&&d.mode==='slide'&&d.f!=null){sel=r.id;let moved=[];
+  commit(()=>{
+   if(!renum){r.px=d.f.toFixed(4);return}
+   const fr=pipeFracs(P(r));fr.forEach(o=>{if(o.r===r)o.f=d.f});
+   const units=fr.map(o=>o.r.unit),ord=[...fr].sort((a,b)=>a.f-b.f),sorted=[...units].sort(nat);
+   fr.forEach(o=>{o.r.px=o.f.toFixed(4)});
+   ord.forEach((o,i)=>{if(o.r.unit!==sorted[i]){moved.push(o.r);o.r.unit=sorted[i]}})},true);
+  if(moved.length){if(tab==='sheet')fillBody();status(`Renumbered ${r.pos||'the pipe'}: ${moved.length} unit${moved.length===1?'':'s'} changed`)}
+  else status(lab(r)+' moved along '+(r.pos||'the pipe'));return}
  if(!r||d.a==null){drawPlot();return}
  sel=r.id;commit(()=>{r.aim=String(d.a)},true);const inp=document.getElementById(r.id+'-aim');if(inp)inp.value=r.aim;status(lab(r)+' aimed '+d.a+'°')}
 svg.addEventListener('pointerup',aimEnd);svg.addEventListener('pointercancel',aimEnd);
