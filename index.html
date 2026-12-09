@@ -251,6 +251,8 @@ dialog::backdrop{background:#0b1230aa}
   <label class="ck"><input type="radio" name="psz" value="D-one">Arch D as one sheet (plotter)</label>
   <label class="ck"><input type="radio" name="psz" value="E-one">Arch E as one sheet (plotter)</label>
  </div>
+ <label class="ck" style="margin-top:8px;border-top:1px solid var(--rule);padding-top:8px"><input type="checkbox" id="psUsitt">USITT style: black and white, standard instrument labels, legend and title block</label>
+ <p class="note" id="psUsittNote" hidden>Follows USITT lighting graphics practice: channel in a circle, unit number in the body, color in front of the lens, circuit in a hexagon, dimmer in a square, units numbered from stage left, trim heights, centerline. Fill in Producing organization, Drafted by, Revision and Scale under Show &amp; types, and trim heights under Positions &amp; dimmers. Arch D or E reads best.</p>
  <p class="note" id="psCount"></p>
  <p class="note">Print at 100% (Actual size) with Margins set to None.</p>
  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn" id="psCancel">Cancel</button><button class="btn pri" id="psGo">Print</button></div>
@@ -308,10 +310,10 @@ function normPlan(pl){pl=pl&&typeof pl==='object'?pl:{};const num=(v,d)=>isFinit
   shapes:Array.isArray(pl.shapes)?pl.shapes.filter(h=>h&&['line','rect','circle','free','text'].includes(h.t)).slice(0,3000):[],pos}}
 function normalize(s){
  s.types=Array.isArray(s.types)&&s.types.length?s.types.filter(t=>t&&t.n).map(t=>({n:String(t.n),w:+t.w||0,fp:+t.fp||1,f:+t.f||0,k:KINDS[t.k]?t.k:'other'})):clone(DEFTYPES);
- s.hang=Array.isArray(s.hang)?s.hang.filter(p=>p&&p.name).map(p=>({id:p.id||rid(),name:String(p.name),kind:PKINDS[p.kind]?p.kind:'other',notes:String(p.notes||''),circuits:Array.isArray(p.circuits)?p.circuits.map(c=>({c:String((c&&c.c)??''),d:String((c&&c.d)??'')})):[]})):[];
+ s.hang=Array.isArray(s.hang)?s.hang.filter(p=>p&&p.name).map(p=>({id:p.id||rid(),name:String(p.name),kind:PKINDS[p.kind]?p.kind:'other',notes:String(p.notes||''),trim:String(p.trim||''),circuits:Array.isArray(p.circuits)?p.circuits.map(c=>({c:String((c&&c.c)??''),d:String((c&&c.d)??'')})):[]})):[];
  const keys=['pos','unit','type','watt','purpose','aim','px','color','gobo','ch','univ','addr','circuit','acc','notes'];
  s.rows=(Array.isArray(s.rows)?s.rows:[]).map(r=>{const o=blankRow({id:r&&r.id||rid()});keys.forEach(k=>{if(r&&r[k]!=null)o[k]=String(r[k])});return o});
- ['name','designer','asst','me','venue','venueId','dates'].forEach(k=>s[k]=String(s[k]??''));
+ ['name','designer','asst','me','venue','venueId','dates','org','drafter','rev','scale'].forEach(k=>s[k]=String(s[k]??''));
  s.plan=normPlan(s.plan);s.magic=normMagic(s.magic);s.inv=normInv(s.inv);s.style=normStyle(s.style);s.invLimit=!!s.invLimit;s.dimCap=+s.dimCap||2400;s.volts=+s.volts||120;s.updated=+s.updated||Date.now();if(!s.id)s.id=rid();
  return s}
 function sample(){
@@ -613,7 +615,7 @@ function renderHang(){
  view.innerHTML=`<h2 class="v">Positions &amp; dimmers</h2><p class="lead">Set up each hanging position with its circuits and the dimmer each circuit feeds. On the worksheet, picking a circuit fills in the dimmer. ${show.venueId?`These came from the venue <b>${esc(show.venue)}</b>; changes here only affect this show.`:'Pick a venue from the Venue tab to load a real theatre’s positions.'}</p>
  <div class="tool"><button class="btn pri" id="hadd">Add a position</button>${missing.length?`<button class="btn" id="hpull">Add ${missing.length} position${missing.length===1?'':'s'} used on the worksheet</button>`:''}<button class="btn" data-t="venue">Choose a venue…</button></div>
  ${show.hang.length?show.hang.map((p,i)=>{const used=p.circuits.filter(c=>plugged(p,c).length).length,on=show.rows.filter(r=>low(r.pos)===low(p.name)).length;return `<section class="pcard" id="pc-${p.id}">
-  <div class="phead"><label class="nm">Position<input id="h${p.id}-name" data-h="${i}" data-hf="name" value="${esc(p.name)}"></label><label>Kind<select id="h${p.id}-kind" data-h="${i}" data-hf="kind">${Object.entries(PKINDS).map(([k,l])=>`<option value="${k}"${p.kind===k?' selected':''}>${l}</option>`).join('')}</select></label><label class="nt">Notes<input id="h${p.id}-notes" data-h="${i}" data-hf="notes" value="${esc(p.notes)}" placeholder="Trim height, pipe length, plugging boxes…"></label>
+  <div class="phead"><label class="nm">Position<input id="h${p.id}-name" data-h="${i}" data-hf="name" value="${esc(p.name)}"></label><label>Kind<select id="h${p.id}-kind" data-h="${i}" data-hf="kind">${Object.entries(PKINDS).map(([k,l])=>`<option value="${k}"${p.kind===k?' selected':''}>${l}</option>`).join('')}</select></label><label style="width:7.5em">Trim height<input id="h${p.id}-trim" data-h="${i}" data-hf="trim" value="${esc(p.trim||'')}" placeholder="e.g. 22&#39;-0&quot;" style="width:100%"></label><label class="nt">Notes<input id="h${p.id}-notes" data-h="${i}" data-hf="notes" value="${esc(p.notes)}" placeholder="Pipe length, plugging boxes…"></label>
   <span class="tool" style="margin:0"><button class="btn sm" data-hmove="${i}:-1"${i?'':' disabled'}>Move up</button><button class="btn sm" data-hmove="${i}:1"${i<show.hang.length-1?'':' disabled'}>Move down</button><button class="btn sm dng" data-hdel="${i}">${hDel===p.id?'Click again to remove':'Remove'}</button></span></div>
   <p class="psum">${p.circuits.length} circuit${p.circuits.length===1?'':'s'}${dimRange(p)?' · dimmers '+dimRange(p):''} · ${used} in use · ${on} instrument${on===1?'':'s'} hung here</p>
   <div class="cgrid">${p.circuits.map((c,j)=>{const u=plugged(p,c);return `<div class="cc${u.length?' on':''}"><input class="ci" id="c${p.id}-${j}" data-h="${i}" data-ci="${j}" data-cf="c" value="${esc(c.c)}" aria-label="Circuit name"><button class="x" data-cdel="${i}:${j}" aria-label="Remove circuit ${esc(c.c)}">×</button><span class="dl">Dim<input id="d${p.id}-${j}" data-h="${i}" data-ci="${j}" data-cf="d" value="${esc(c.d)}" inputmode="numeric" aria-label="Dimmer for ${esc(c.c)}"></span><span></span><span class="u">${u.length?esc(u.map(r=>'#'+r.unit+(r.ch?' ch '+r.ch:'')).join(', ')):'free'}</span></div>`}).join('')||'<p class="note" style="grid-column:1/-1;margin:0">No circuits yet. Add a run of them below.</p>'}</div>
@@ -650,7 +652,7 @@ async function loadVenues(){
  if(tab==='venue')keepFocus(renderVenue)}
 function keepFocus(fn){const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart;fn();if(id){const e=document.getElementById(id);if(e){e.focus();try{if(ss!=null)e.setSelectionRange(ss,ss)}catch(x){}}}}
 async function getVenue(id){if(!vCache[id])vCache[id]=(await api('GET','/venues/'+encodeURIComponent(id))).venue.data;return vCache[id]}
-const venueFromShow=extra=>Object.assign({dimCap:show.dimCap,volts:show.volts,inventory:Object.keys(show.inv).map(k=>{const t=show.types.find(x=>low(x.n)===k)||{n:k,k:'other',w:0,fp:1,f:0};return {n:t.n,k:t.k,w:t.w,fp:t.fp,f:t.f,qty:show.inv[k]}}),hang:show.hang.map(p=>({name:p.name,kind:p.kind,notes:p.notes,circuits:p.circuits}))},extra);
+const venueFromShow=extra=>Object.assign({dimCap:show.dimCap,volts:show.volts,inventory:Object.keys(show.inv).map(k=>{const t=show.types.find(x=>low(x.n)===k)||{n:k,k:'other',w:0,fp:1,f:0};return {n:t.n,k:t.k,w:t.w,fp:t.fp,f:t.f,qty:show.inv[k]}}),hang:show.hang.map(p=>({name:p.name,kind:p.kind,notes:p.notes,trim:p.trim||'',circuits:p.circuits}))},extra);
 
 // ---------- tabs ----------
 function renderTab(){
@@ -675,7 +677,7 @@ function renderShow(){
  const list=mine().sort((a,b)=>(b.updated||0)-(a.updated||0));
  const where=mode()==='account'?`Saved to your account (${esc(acct.user.email)}).`:mode()==='claude'?'Saved to your Claude account.':API?'Saved on this device only. Sign in to keep them in your account.':'Saved on this device.';
  view.innerHTML=`<h2 class="v">Show &amp; types</h2><p class="lead">Title block details, the fixture types this show uses, and your saved shows.</p>
- <div class="panel"><div class="fgrid">${F('name','Show title')}${F('designer','Lighting designer')}${F('asst','Assistant LD')}${F('me','Master electrician')}${F('venue','Venue')}${F('dates','Dates')}<label>Dimmer capacity (W)<input id="s-dimCap" data-s="dimCap" inputmode="numeric" value="${show.dimCap}"></label><label>Voltage<input id="s-volts" data-s="volts" inputmode="numeric" value="${show.volts}"></label></div></div>
+ <div class="panel"><div class="fgrid">${F('name','Show title')}${F('designer','Lighting designer')}${F('asst','Assistant LD')}${F('me','Master electrician')}${F('venue','Venue')}${F('dates','Dates')}${F('org','Producing organization')}${F('drafter','Drafted by')}${F('rev','Revision')}${F('scale','Scale (e.g. 1/2&quot; = 1&#39;-0&quot;)')}<label>Dimmer capacity (W)<input id="s-dimCap" data-s="dimCap" inputmode="numeric" value="${show.dimCap}"></label><label>Voltage<input id="s-volts" data-s="volts" inputmode="numeric" value="${show.volts}"></label></div></div>
  <h3>Fixture types<span>addresses required = DMX channels the fixture uses; frame = gel frame size in inches (0 for no gel)</span></h3>
  <div class="scroll"><table class="types"><thead><tr><th>Type name</th><th>Kind</th><th class="n">Watts</th><th class="n">Addresses required</th><th class="n">Frame</th><th></th></tr></thead><tbody>${show.types.map((t,i)=>`<tr><td><input id="t${i}-n" data-ti="${i}" data-tf="n" value="${esc(t.n)}" style="width:100%"></td><td><select id="t${i}-k" data-ti="${i}" data-tf="k">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}"${t.k===k?' selected':''}>${l}</option>`).join('')}</select></td>${['w','fp','f'].map(f=>`<td class="n"><input id="t${i}-${f}" data-ti="${i}" data-tf="${f}" value="${t[f]}" inputmode="decimal" style="width:5.5em;text-align:right"></td>`).join('')}<td><button class="btn" data-tdel="${i}">Remove</button></td></tr>`).join('')}</tbody></table></div>
  <p><button class="btn" id="tadd">Add a fixture type</button></p><p class="note">LED and moving light footprints here are generic; check the fixture's manual for the mode you use. Renaming a type updates every instrument using it.</p>
@@ -1003,8 +1005,8 @@ document.addEventListener('click',async e=>{
  if(t.dataset.pal)return;
  if(t.id==='lblCancel'){$('#lblDlg').close();return}
  if(t.id==='psCancel'){$('#plotDlg').close();return}
- if(t.id==='psGo'){const v=(document.querySelector('input[name=psz]:checked')||{}).value||'letter';$('#plotDlg').close();if(v==='letter'){doX('plotletter');return}
-  const [sz,mode]=v.split('-'),html=mode==='tile'?tiledHTML(sz):posterHTML(sz),nm=fname(` plot ${SIZES[sz].n}${mode==='tile'?' tiled':''}.html`);
+ if(t.id==='psGo'){const v=(document.querySelector('input[name=psz]:checked')||{}).value||'letter';$('#plotDlg').close();const U=$('#psUsitt').checked;if(v==='letter'&&!U){doX('plotletter');return}
+  const [sz,mode]=v==='letter'?['letter','one']:v.split('-'),html=mode==='tile'?tiledHTML(sz,U):posterHTML(sz,U),nm=fname(` plot ${SIZES[sz].n}${U?' USITT':''}${mode==='tile'?' tiled':''}.html`);
   if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('t.html',html.replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),500))<\/script></body>'))),'_blank');if(w){status(`${SIZES[sz].n} plot opened in a new tab. Print at 100% with no margins.`);return}}dlSave(nm,html);return}
  if(t.id==='lblGo'){const o=lblOpts(),html=labelsHTML(o);$('#lblDlg').close();if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('l.html',html.replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script></body>'))),'_blank');if(w){status('Labels opened in a new tab. Print at 100% with no margins.');return}}dlSave(fname(' hang labels.html'),html);return}
  if(t.id==='mAuto'){if(mArm!=='auto'){mArm='auto';renderMagic();return}mArm=null;commit(()=>{show.magic.pos={}},true);renderMagic();status('Magic sheet rearranged');return}
@@ -1046,6 +1048,7 @@ document.addEventListener('change',e=>{
  if(t.id==='sort'){sortBy=t.value;fillBody();return}
  if(t.id==='planIn'){uploadPlan(t.files[0]);return}
  if(t.name==='psz'){plotDlgCount();return}
+ if(t.id==='psUsitt'){$('#psUsittNote').hidden=!t.checked;return}
  if(t.id==='lc-pipe'||t.id==='lc-border'){const k=t.id.slice(3),c=t.value;if(HEX.test(c)){commit(()=>{show.style[k]=c},true);lcUI();if(tab==='magic')renderMagic()}return}
  if(t.closest&&t.closest('#lblDlg')){lblCount();return}
  if((t.id==='m-label'||t.id==='m-dir')&&mSel){const k=mSel,v=t.value.trim();commit(()=>{const c=show.magic.cfg[k]=show.magic.cfg[k]||{};if(t.id==='m-label')c.label=v;else c.dir=v},true);keepFocus(renderMagic);return}
@@ -1202,7 +1205,69 @@ const PLOT_CSS='*{box-sizing:border-box}.plotpage{display:flex;flex-direction:co
 const SIZES={letter:{n:'Letter',w:11,h:8.5},D:{n:'Arch D',w:36,h:24},E:{n:'Arch E',w:48,h:36}};
 function tileGeom(sz){const W=SIZES[sz].w,H=SIZES[sz].h,opt=[{o:'portrait',pw:8.5,ph:11},{o:'landscape',pw:11,ph:8.5}].map(g=>{const cw=g.pw-1,ch=g.ph-1;return Object.assign(g,{cw,ch,cols:Math.ceil(W/cw),rows:Math.ceil(H/ch)})});
  opt.forEach(g=>g.n=g.cols*g.rows);return opt.sort((a,b)=>a.n-b.n)[0]}
-function posterSVG(sz){
+// ---------- USITT-style light plot (RP-2 / Lighting Documentation RP conventions) ----------
+// Black instruments with white bodies, unit number in the body, channel in a circle behind the unit,
+// color in front of the lens, circuit in a hexagon, dimmer/address in a square, template noted "T".
+const UF='Helvetica,Arial,sans-serif';
+const uT=(x,y,size,txt,o)=>`<text x="${x}" y="${y}" style="font:${o&&o.w||500} ${size}px ${UF};fill:${o&&o.f||'#000'};stroke:${o&&o.halo?'#fff':'none'};stroke-width:3px;paint-order:stroke"${o&&o.a?` text-anchor="${o.a}"`:''}>${txt}</text>`;
+function uSym(r,x,y,z,a){const s=sym(Object.assign({},r,{color:''}),x,y,z).replace(/url\(#ledg\)/g,'#fff').replace(/var\(--bg\)/g,'#fff').replace(/var\(--ink\)/g,'#000').replace(/stroke-width="1\.4"/g,'stroke-width="2"').replace(/stroke-width="1\.6"/g,'stroke-width="2.2"');return `<g transform="rotate(${a} ${x} ${y})">${s}</g>`}
+function uHex(cx,cy,txt){const w=Math.max(18,String(txt).length*5.4+10),h=7;return `<path d="M${cx-w/2} ${cy}L${cx-w/2+5} ${cy-h}H${cx+w/2-5}L${cx+w/2} ${cy}L${cx+w/2-5} ${cy+h}H${cx-w/2+5}Z" fill="#fff" stroke="#000" stroke-width="1"/>`+uT(cx,cy+3.2,8.5,esc(txt),{a:'middle'})}
+function uBox(cx,cy,txt){const w=Math.max(16,String(txt).length*5.4+8);return `<rect x="${cx-w/2}" y="${cy-7}" width="${w}" height="14" fill="#fff" stroke="#000" stroke-width="1"/>`+uT(cx,cy+3.2,8.5,esc(txt),{a:'middle'})}
+function uInst(r,x,y,z,nx,ny,ux,uy,sp){
+ const a=aimOf(r),t=T(r);let s=`<g data-u="${r.id}"><title>${tipOf(r,a)}</title>`+uSym(r,x,y,z,a);
+ s+=uT(x,y+3.4,Math.max(7,Math.min(10,z*.72)),esc(String(r.unit).slice(0,4)),{w:700,a:'middle',halo:1});
+ if(sp>=14){const d=z+15,cx=x+nx*d,cy=y+ny*d;s+=`<circle cx="${cx}" cy="${cy}" r="9.5" fill="#fff" stroke="#000" stroke-width="1.2"/>`+(r.ch!==''?uT(cx,cy+3.4,9.5,esc(String(r.ch).slice(0,3)),{w:700,a:'middle'}):'')}
+ let d=z+13;const at=k=>[x-nx*k,y-ny*k];
+ if(r.color&&conv(r)){const [cx,cy]=at(d);s+=uT(cx,cy+3,9,esc(r.color.slice(0,12)),{a:'middle',halo:1});d+=12}
+ if(r.gobo){const [cx,cy]=at(d);s+=uT(cx,cy+3,8,'T: '+esc(r.gobo.replace(/\s*\(sample\)/,'').slice(0,14)),{a:'middle',halo:1});d+=12}
+ const hasC=!!r.circuit,hasD=r.addr!=='';if(hasC||hasD){d+=4;const [cx,cy]=at(d);
+  if(hasC&&hasD){const o=Math.max(14,r.circuit.length*2.8+8);s+=uHex(cx-ux*o,cy-uy*o,r.circuit)+uBox(cx+ux*(Math.max(12,fA(r).length*2.8+6)),cy+uy*(Math.max(12,fA(r).length*2.8+6)),fA(r))}
+  else s+=hasC?uHex(cx,cy,r.circuit):uBox(cx,cy,fA(r))}
+ return s+'</g>'}
+function uPosLabel(p,x,y,anc,hp){let s=uT(x,y,15,esc(p.length>24?p.slice(0,23)+'…':p),{w:700,a:anc,halo:1});if(hp&&hp.trim)s+=uT(x,y+15,11,'Trim '+esc(hp.trim),{a:anc,halo:1});return s}
+function uList(W){const pos=positions(),rh=150,gx=175,right=W-25,H=Math.max(200,pos.length*rh+60);
+ let s=`<rect width="${W}" height="${H}" fill="#fff"/>`;const cl=(gx+right)/2;
+ s+=`<line x1="${cl}" y1="8" x2="${cl}" y2="${H-8}" stroke="#000" stroke-width="1" stroke-dasharray="22 5 4 5"/>`+uT(cl+6,22,12,'CL',{w:700})+uT(gx,22,10,'STAGE RIGHT',{f:'#444'})+uT(right,22,10,'STAGE LEFT',{a:'end',f:'#444'})+uT(cl,H-10,10,'AUDIENCE',{a:'middle',f:'#444'});
+ pos.forEach((p,pi)=>{const py=40+pi*rh+52,hp=hangOf(p),rs=show.rows.filter(r=>low(P(r))===low(p)).sort((a,b)=>nat(a.unit,b.unit)),sp=(right-gx)/Math.max(rs.length,1),z=Math.max(6,Math.min(13,sp*.3));
+  s+=uPosLabel(p,gx-16,py+5,'end',hp)+`<line x1="${gx}" y1="${py}" x2="${right}" y2="${py}" stroke="#000" stroke-width="2.6" stroke-linecap="round"/>`;
+  rs.forEach((r,i)=>{const f=fracOf(r,i,rs.length),x=right-f*(right-gx);s+=uInst(r,x,py,z,0,-1,1,0,sp)})});
+ return [s,W,H]}
+function uPlan(){const pl=show.plan,W=1200,H=pl.H,pos=positions(),n=pos.length;
+ let s=`<defs><filter id="ugs"><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="${W}" height="${H}" fill="#fff"/>`;
+ if(pl.img)s+=`<image href="${esc(pl.img)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${Math.min(.4,pl.op)}" filter="url(#ugs)"/>`;
+ s+=`<g>${pl.shapes.map((h,i)=>shapeSVG(Object.assign({},h,{c:'#8a8f99',w:Math.min(+h.w||2,2)}),i)).join('')}</g>`;
+ if(!pl.shapes.some(h=>h.label==='CL'))s+=`<line x1="600" y1="6" x2="600" y2="${H-6}" stroke="#000" stroke-width="1" stroke-dasharray="22 5 4 5"/>`+uT(606,20,12,'CL',{w:700});
+ pos.forEach((p,pi)=>{const c=pipeAt(p,pi,n),dx=c.x2-c.x1,dy=c.y2-c.y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;let nx=uy,ny=-ux;if(ny>0||(Math.abs(ny)<.01&&nx>0)){nx=-nx;ny=-ny}
+  const rs=show.rows.filter(r=>low(P(r))===low(p)).sort((a,b)=>nat(a.unit,b.unit)),sp=L/Math.max(rs.length,1),z=Math.max(6,Math.min(13,sp*.3)),vert=Math.abs(ux)<.35,hp=hangOf(p);
+  s+=uPosLabel(p,vert?c.x1:c.x1-ux*16,vert?c.y1+(uy>0?-26:24):c.y1+5,vert?'middle':(ux>=0?'end':'start'),hp)+`<line x1="${c.x1}" y1="${c.y1}" x2="${c.x2}" y2="${c.y2}" stroke="#000" stroke-width="2.6" stroke-linecap="round"/>`;
+  rs.forEach((r,i)=>{const f=fracOf(r,i,rs.length);s+=uInst(r,c.x1+dx*f,c.y1+dy*f,z,nx,ny,ux,uy,sp)})});
+ return [s,W,H]}
+function usittPoster(sz){
+ const Wi=SIZES[sz].w,Hi=SIZES[sz].h,W=Wi*100,H=Hi*100,big=Hi>=24,S=big?1:.42,M=big?60:28,band=big?(Hi>=36?470:420):200,tbW=big?(Hi>=36?1150:1000):410;
+ const ax=M+14,ay=M+14,aw=W-2*ax,ah=H-2*ay-band-14;
+ let inner,iw,ih;if(show.plan.on){[inner,iw,ih]=uPlan()}else{let [m,w0,h]=uList(1100);const w=Math.max(1100,Math.round(h*aw/ah));[inner,iw,ih]=uList(w)}
+ const F=(x,y,size,txt,o)=>uT(x,y,size*S,txt,o);
+ const tx=W-ax-tbW,ty=H-ay-band,today=new Date().toLocaleDateString();
+ const tf=[['Production',show.name],['Producing organization',show.org],['Venue',show.venue],['Lighting designer',show.designer],['Drafted by',show.drafter||show.designer],['Assistant LD',show.asst],['Master electrician',show.me],['Scale',show.scale||(show.plan.on?'Not to scale':'Schematic, not to scale')],['Date',show.dates?today+' · '+show.dates:today],['Revision',show.rev||'—'],['Drawing','Light plot · sheet 1 of 1']].filter(x=>x[1]);
+ const rowsN=Math.ceil(tf.length/2),lh=(band-70*S)/rowsN;
+ let tb=`<rect x="${tx}" y="${ty}" width="${tbW}" height="${band}" fill="#fff" stroke="#000" stroke-width="${big?6:3}"/><line x1="${tx}" y1="${ty+70*S}" x2="${tx+tbW}" y2="${ty+70*S}" stroke="#000" stroke-width="${big?3:1.5}"/>`+F(tx+20*S,ty+50*S,40,'LIGHT PLOT',{w:700})+F(tx+tbW-20*S,ty+48*S,22,esc(SIZES[sz].n),{a:'end'});
+ tf.forEach((r,i)=>{const col=i%2,rr=Math.floor(i/2),x=tx+20*S+col*tbW/2,y=ty+70*S+lh*rr+lh*.42;tb+=F(x,y,16,esc(r[0].toUpperCase()),{f:'#444'})+F(x,y+lh*.4,r[0]==='Production'?28:21,esc(String(r[1]).slice(0,38)),{w:r[0]==='Production'?700:500})});
+ const kx=ax,kw=tx-24*S-ax,used={};show.rows.forEach(r=>{const k=r.type||'(no type)';(used[k]=used[k]||{n:0,r}).n++});
+ const ents=Object.entries(used).sort((a,b)=>nat(a[0],b[0]));
+ const diagW=big?560:230,lw=kw-diagW-20*S,kc=Math.max(1,Math.floor(lw/(big?640:170))),kcw=lw/kc,klh=Math.min(56*S,(band-150*S)/Math.max(1,Math.ceil(ents.length/kc)));
+ let key=`<rect x="${kx}" y="${ty}" width="${kw}" height="${band}" fill="#fff" stroke="#000" stroke-width="${big?3:1.5}"/>`+F(kx+20*S,ty+44*S,30,'INSTRUMENT KEY',{w:700})+F(kx+kw-20*S,ty+44*S,15,'Legend symbols are not to be hung.',{a:'end',f:'#444'});
+ ents.forEach(([k,v],i)=>{const c=i%kc,r=Math.floor(i/kc),x=kx+20*S+c*kcw,y=ty+80*S+r*klh+klh/2,t=T(v.r),deg=(k.match(/(\d+)\s*°/)||[])[1];
+  key+=`<g transform="translate(${x+18*S} ${y}) scale(${S*(big?1.5:1.1)})">${uSym(Object.assign({},v.r,{aim:''}),0,0,12,0)}</g>`+F(x+(big?48:40)*S,y-2*S,big?19:17,esc(k),{w:700})+F(x+(big?48:40)*S,y+(big?20:17)*S,big?15:13,esc([deg?deg+'° beam':'',t.w?t.w+' W':'',t.fp>1?t.fp+' DMX addresses':'','qty '+v.n].filter(Boolean).join(' · ')),{f:'#333'})});
+ const ly=ty+band-40*S;key+=`<line x1="${kx+20*S}" y1="${ly}" x2="${kx+90*S}" y2="${ly}" stroke="#000" stroke-width="${S*1.5}" stroke-dasharray="${22*S} ${5*S} ${4*S} ${5*S}"/>`+F(kx+98*S,ly+5*S,15,'Centerline (CL)')+`<line x1="${kx+250*S}" y1="${ly}" x2="${kx+320*S}" y2="${ly}" stroke="#000" stroke-width="${S*3}"/>`+F(kx+328*S,ly+5*S,15,'Hanging position')+F(kx+500*S,ly+5*S,15,'Color: R = Rosco · L = Lee · G = GAM · A = Apollo   Scenery shown in gray.',{f:'#333'});
+ const dx0=kx+kw-diagW,dcx=dx0+diagW*.42,dcy=ty+band*.52,ds=big?2.6:1.15;
+ key+=`<line x1="${dx0-10*S}" y1="${ty+60*S}" x2="${dx0-10*S}" y2="${ty+band-60*S}" stroke="#ccc"/>`+F(dx0,ty+80*S,17,'HOW INSTRUMENTS ARE LABELED',{w:700})+`<g transform="translate(${dcx} ${dcy}) scale(${ds})">${uInst({id:'x',unit:'7',ch:'21',color:'R33',gobo:'Leaf',circuit:'1E-4',addr:'22',univ:'1',type:show.types[0]?show.types[0].n:'',aim:'',purpose:''},0,0,12,0,-1,1,0,40)}</g>`;
+ const lab=(yy,t)=>F(dcx+60*ds,dcy+yy*ds+4*S,14,t,{f:'#333'})+`<line x1="${dcx+14*ds}" y1="${dcy+yy*ds}" x2="${dcx+56*ds}" y2="${dcy+yy*ds}" stroke="#999" stroke-width="${S}"/>`;
+ key+=lab(-27,'Channel (circle)')+lab(0,'Unit number')+lab(25,'Color in front of lens')+lab(37,'Template (T)')+lab(53,big?'Circuit (hexagon) · Dimmer/DMX (square)':'Circuit · Dimmer');
+ const note=F(ax,H-M+(big?-12:-6),big?14:7,'This drawing shows design intent. Verify dimensions, rigging and electrical loads on site.',{f:'#555'});
+ return `<g id="poster"><rect width="${W}" height="${H}" fill="#fff"/><rect x="${M}" y="${M}" width="${W-2*M}" height="${H-2*M}" fill="none" stroke="#000" stroke-width="${big?6:3}"/>
+ <svg x="${ax}" y="${ay}" width="${aw}" height="${ah}" viewBox="0 0 ${iw} ${ih}" preserveAspectRatio="xMidYMid meet" overflow="hidden">${inner}</svg>${key}${tb}${note}</g>`}
+
+function posterSVG(sz,u){if(u)return usittPoster(sz);
  const Wi=SIZES[sz].w,Hi=SIZES[sz].h,W=Wi*100,H=Hi*100,bc=show.style.border,band=Hi>=36?430:380,tbW=Hi>=36?1150:1000;
  const ax=70,ay=70,aw=W-140,ah=H-140-band-30;
  let inner,iw,ih;
@@ -1222,8 +1287,8 @@ function posterSVG(sz){
  return `<g id="poster"><rect width="${W}" height="${H}" fill="#fff"/><rect x="40" y="40" width="${W-80}" height="${H-80}" fill="none" stroke="${bc}" stroke-width="6"/>
  <svg x="${ax}" y="${ay}" width="${aw}" height="${ah}" viewBox="0 0 ${iw} ${ih}" preserveAspectRatio="xMidYMid meet" overflow="hidden">${DEFS}${inner.replace(/<defs>.*?<\/defs>/,'')}</svg>${key}${tb}</g>`}
 const POSTER_CSS='html,body{margin:0;padding:0}body{font-family:Helvetica,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{page-break-after:always;break-after:page;display:block}.pg:last-child{page-break-after:auto;break-after:auto}@media screen{body{background:#ccc}.pg{margin:14px auto;background:#fff;box-shadow:0 2px 8px #0003}}';
-function posterHTML(sz){const s=SIZES[sz];return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} light plot ${s.n}</title><style>@page{size:${s.w}in ${s.h}in;margin:0}${PRINT_VARS}${POSTER_CSS}</style></head><body><svg class="pg" width="${s.w}in" height="${s.h}in" viewBox="0 0 ${s.w*100} ${s.h*100}" xmlns="http://www.w3.org/2000/svg">${posterSVG(sz)}</svg></body></html>`}
-function tiledHTML(sz){const s=SIZES[sz],g=tileGeom(sz),W=s.w*100,H=s.h*100,PW=g.pw*100,PH=g.ph*100,CW=g.cw*100,CH=g.ch*100,M=50,B=25,L='ABCDEFGHIJKLMNOP';
+function posterHTML(sz,u){const s=SIZES[sz];return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} light plot ${s.n}${u?' USITT':''}</title><style>@page{size:${s.w}in ${s.h}in;margin:0}${PRINT_VARS}${POSTER_CSS}</style></head><body><svg class="pg" width="${s.w}in" height="${s.h}in" viewBox="0 0 ${s.w*100} ${s.h*100}" xmlns="http://www.w3.org/2000/svg">${posterSVG(sz,u)}</svg></body></html>`}
+function tiledHTML(sz,u){const s=SIZES[sz],g=tileGeom(sz),W=s.w*100,H=s.h*100,PW=g.pw*100,PH=g.ph*100,CW=g.cw*100,CH=g.ch*100,M=50,B=25,L='ABCDEFGHIJKLMNOP';
  const T=(x,y,size,txt,o)=>`<text x="${x}" y="${y}" style="font:${o&&o.w||500} ${size}px Helvetica,Arial,sans-serif;fill:${o&&o.f||'#111733'};stroke:none"${o&&o.a?` text-anchor="${o.a}"`:''}>${txt}</text>`;
  const mapS=Math.min((PW-100)/(g.cols*CW),(PH-480)/(g.rows*CH));
  const wrap=(t,n)=>{const out=[];let l='';t.split(' ').forEach(w=>{if((l+' '+w).trim().length>n){out.push(l.trim());l=w}else l+=' '+w});if(l.trim())out.push(l.trim());return out};
@@ -1240,7 +1305,7 @@ function tiledHTML(sz){const s=SIZES[sz],g=tileGeom(sz),W=s.w*100,H=s.h*100,PW=g
   ${mk(M,M)}${mk(M+CW,M)}${mk(M,M+CH)}${mk(M+CW,M+CH)}
   ${T(M+CW/2,32,22,esc(`${L[r]}${c+1}`),{w:700,a:'middle',f:'#c8005a'})}${T(PW-20,32,13,esc(`row ${L[r]} of ${L[g.rows-1]} · column ${c+1} of ${g.cols} · ${s.n}`),{a:'end',f:'#4b547a'})}${T(20,32,13,esc(show.name||''),{f:'#4b547a'})}
   ${c>0?T(14,PH/2,13,'✂ trim',{f:'#c8005a'}):''}${right?T(M+CW+B/2,M+vh+20,11,'overlap',{f:'#2236a8',a:'middle'}):''}</svg>`}
- return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} light plot ${s.n} tiled</title><style>@page{size:${g.pw}in ${g.ph}in;margin:0}${PRINT_VARS}${POSTER_CSS}</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${posterSVG(sz)}</defs></svg>${map}${pages}</body></html>`}
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} light plot ${s.n} tiled</title><style>@page{size:${g.pw}in ${g.ph}in;margin:0}${PRINT_VARS}${POSTER_CSS}</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${posterSVG(sz,u)}</defs></svg>${map}${pages}</body></html>`}
 function openPlotDlg(){const d=$('#plotDlg');plotDlgCount();try{d.showModal()}catch(e){d.setAttribute('open','')}}
 function plotDlgCount(){const v=(document.querySelector('input[name=psz]:checked')||{}).value||'letter',[sz,mode]=v.split('-');let t='';
  if(sz==='letter')t='One landscape letter page with the key and title block.';else if(mode==='tile'){const g=tileGeom(sz);t=`${g.n+1} letter pages: a map page plus ${g.n} sheets (${g.rows} × ${g.cols}, ${g.o}). Tape them together to make ${SIZES[sz].h}″ × ${SIZES[sz].w}″.`}else t=`One ${SIZES[sz].h}″ × ${SIZES[sz].w}″ sheet for a large-format printer or plotter.`;$('#psCount').textContent=t}

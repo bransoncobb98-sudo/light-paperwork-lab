@@ -271,7 +271,7 @@ async function venueBody(req) {
   if (!b || typeof b !== 'object') bad('Venue data missing.');
   const name = clean(b.name, 120); if (!name) bad('Give the venue a name.');
   const hang = Array.isArray(b.hang) ? b.hang.slice(0, 80).map(p => ({
-    name: clean(p && p.name, 60), kind: clean(p && p.kind, 20), notes: clean(p && p.notes, 300),
+    name: clean(p && p.name, 60), kind: clean(p && p.kind, 20), notes: clean(p && p.notes, 300), trim: clean(p && p.trim, 20),
     circuits: Array.isArray(p && p.circuits) ? p.circuits.slice(0, 400).map(c => ({ c: clean(c && c.c, 20), d: clean(c && c.d, 10) })).filter(c => c.c || c.d) : [],
   })).filter(p => p.name) : [];
   if (!hang.length) bad('A venue needs at least one hang position.');
