@@ -149,6 +149,9 @@ td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
 .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.g td{border-top:2px solid var(--rule)}
 table.sheet{min-width:1390px;table-layout:fixed}
+.sheetbox{max-height:calc(100vh - 64px);overflow:auto;border:1px solid var(--rule);border-radius:8px;overscroll-behavior:contain}
+.sheet thead th{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:0;box-shadow:inset 0 -2px 0 var(--blue)}
+.shell.side .sheetbox{max-height:calc(100vh - 24px)}
 .sheet td{padding:0;border-right:1px solid var(--rule);vertical-align:middle}
 .sheet input{width:100%;border:0;border-radius:0;background:transparent;min-height:40px;padding:0 8px}
 .sheet input:focus{background:var(--field);outline:2px solid var(--acc);outline-offset:-2px}
@@ -671,7 +674,7 @@ function fillBody(){const rs=sheetRows();$('#sbody').innerHTML=rs.map(rowHTML).j
 function renderSheet(){
  view.innerHTML=`<div class="tool"><input id="q" type="search" placeholder="Search everything" value="${esc(q)}" aria-label="Search"><select id="sort" aria-label="Sort"><option value="pos">Sort by position & unit</option><option value="ch">Sort by channel</option><option value="addr">Sort by dimmer/address</option><option value="purpose">Sort by purpose</option><option value="grp">Sort by group</option><option value="entry">Order entered</option></select><button class="btn pri" id="addOne">Add instrument</button><button class="btn" id="addMany">Add several…</button><button class="btn" id="addrChk">Check addresses</button><label class="ck" style="min-height:44px"><input type="checkbox" id="thruChk"${addrThru?' checked':''}>Show addresses through</label></div><div id="addrPanel"></div>
  <div class="panel" id="multi" hidden><div class="fgrid"><label>Position<input id="m-pos" list="dl-pos"></label><label>Type<input id="m-type" list="dl-type"></label><label>How many<input id="m-n" inputmode="numeric" value="6"></label><label>First unit #<input id="m-u" inputmode="numeric" value="1"></label><label>First channel<input id="m-ch" inputmode="numeric"></label><label>Color<input id="m-c" list="dl-color"></label><label>First DMX address<input id="m-a" inputmode="numeric" placeholder="from circuits"></label><label class="ck"><input type="checkbox" id="m-plug" checked>Plug into the next free circuits</label><button class="btn pri" id="m-go">Add these</button></div><p class="note">Channels count up by one. With “next free circuits” on, each light takes the next unused circuit on that position and its dimmer. A DMX address (for LEDs and movers) counts up by each fixture's footprint instead.</p></div>
- <div class="scroll"><table class="sheet"><colgroup>${COLS.map(c=>`<col style="width:${c[2]}em">`).join('')}<col style="width:7.5em"></colgroup><thead><tr>${COLS.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody id="sbody"></tbody></table></div><p class="empty" id="sempty" hidden></p>
+ <div class="scroll sheetbox" id="sheetbox"><table class="sheet"><colgroup>${COLS.map(c=>`<col style="width:${c[2]}em">`).join('')}<col style="width:7.5em"></colgroup><thead><tr>${COLS.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody id="sbody"></tbody></table></div><p class="empty" id="sempty" hidden></p>
  <p class="note">Enter moves down the column, Shift+Enter moves up. Pick a circuit and its dimmer fills in from Positions &amp; dimmers. LEDs and movers take a DMX address instead. Leave Watts blank to use the type's wattage.</p>`;
  $('#sort').value=sortBy;fillBody();if(addrFlags)addrCheck()}
 
