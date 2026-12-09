@@ -4,7 +4,7 @@
 const DAY = 86400000;
 const SESSION_DAYS = 60;
 const CODE_MINUTES = 15;
-const MAX_SHOW_BYTES = 1_000_000;
+const MAX_SHOW_BYTES = 1_900_000;
 const MAX_VENUE_BYTES = 400_000;
 const MAX_SHOWS = 300;
 
@@ -81,7 +81,7 @@ async function route(req, env) {
       return json({ show: JSON.parse(r.data) });
     }
     if (m === 'PUT') {
-      const text = await req.text(); if (text.length > MAX_SHOW_BYTES) bad('This show is too large to save (over 1 MB).', 413);
+      const text = await req.text(); if (text.length > MAX_SHOW_BYTES) bad('This show is too large to save (over 1.9 MB). Try a smaller ground plan image.', 413);
       let s; try { s = JSON.parse(text).show; } catch { bad('Show data is not valid JSON.'); }
       if (!s || typeof s !== 'object' || !Array.isArray(s.rows)) bad('Show data is missing its instruments.');
       if (!row) {

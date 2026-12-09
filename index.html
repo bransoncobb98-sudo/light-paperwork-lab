@@ -53,6 +53,20 @@ button.fg{cursor:pointer}button.fg:hover b{text-decoration:underline}
 .seg button[aria-pressed=true]{background:var(--blue);color:var(--bg)}
 .plot.slide [data-id]{cursor:ew-resize}
 .pctl .ck{min-height:36px;font-size:14px;font-weight:500}
+.ptools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px}
+.ptools .ck{min-height:36px;font-size:14px}.ptools input[type=range]{min-height:0;width:120px;padding:0}
+.dtools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.dcs{display:inline-flex;gap:6px}
+.dc{width:28px;height:28px;border-radius:50%;border:2px solid #fff;outline:1px solid var(--rule);cursor:pointer;padding:0}
+.dc[aria-pressed=true]{outline:3px solid var(--acc)}
+.pscroll:has(.planmode){max-height:82vh}
+.plot.planmode{--ink:#111733;--bg:#fff;--paper:#fff;--blue:#2236a8;--mut:#4b547a;--acc:#c8005a;outline:1px solid var(--rule)}
+.plot .shapes{pointer-events:none}
+.plot.erase .shapes .hit{pointer-events:stroke;cursor:not-allowed}
+.plot.erase .shapes text{pointer-events:all;cursor:not-allowed}
+.plot.draw{cursor:crosshair}.plot.draw [data-id]{cursor:crosshair}
+.plot .ph{fill:#fff;stroke:var(--acc);stroke-width:2.5;cursor:grab}.plot .phit{cursor:move}
+.ptext{position:absolute;z-index:5;font:16px Barlow,sans-serif;min-height:36px;width:16em;max-width:70%}
 .pscroll{max-height:460px;overflow-y:auto;margin-top:6px}
 .plot{position:relative;min-height:140px}.plot svg{position:absolute;inset:0;width:100%;height:100%}
 .plot [data-id]{cursor:grab;touch-action:none}
@@ -169,8 +183,17 @@ dialog::backdrop{background:#0b1230aa}
 </div></header>
 <section class="plotband band"><div class="wrap">
  <div class="plothead"><h2>Light plot preview</h2><p>Symbols are filled with their gel color, circles show the channel. Click an instrument to edit it.</p>
- <div class="pctl"><span class="note">Drag to</span><div class="seg" role="group" aria-label="What dragging does"><button data-pm="aim" aria-pressed="true">Aim</button><button data-pm="slide" aria-pressed="false">Slide</button></div><label class="ck rn" id="renumWrap" hidden><input type="checkbox" id="renum" checked>Renumber units when I slide past another</label><button class="btn sm" id="evenBtn" hidden>Even spacing</button><button class="btn sm" data-x="plot">Print light plot</button></div></div>
+ <div class="pctl"><div class="seg" role="group" aria-label="Plot view"><button data-pv="list" aria-pressed="true">List</button><button data-pv="plan" aria-pressed="false">Ground plan</button></div><span class="note">Drag to</span><div class="seg" role="group" aria-label="What dragging does"><button data-pm="aim" aria-pressed="true">Aim</button><button data-pm="slide" aria-pressed="false">Slide</button><button data-pm="pipes" class="pm-plan" aria-pressed="false" hidden>Move pipes</button><button data-pm="draw" class="pm-plan" aria-pressed="false" hidden>Draw</button></div><label class="ck rn" id="renumWrap" hidden><input type="checkbox" id="renum" checked>Renumber units when I slide past another</label><button class="btn sm" id="evenBtn" hidden>Even spacing</button><button class="btn sm" data-x="plot">Print light plot</button></div></div>
+ <div class="ptools" id="ptools" hidden>
+  <button class="btn sm" id="planUp">Upload ground plan (image or PDF)…</button><label class="ck" id="planOpW" hidden>Fade<input type="range" id="planOp" min="0.15" max="1" step="0.05" aria-label="Ground plan fade"></label><button class="btn sm dng" id="planRm" hidden>Remove image</button>
+  <span class="note" id="pipeHint" hidden>Drag a pipe to move it. Drag its end dots to stretch or angle it (hold Shift for any angle). <button class="btn sm" id="pipeReset">Reset pipe layout</button></span>
+  <span class="dtools" id="dtools" hidden><span class="seg" role="group" aria-label="Drawing tool"><button data-dt="line">Line</button><button data-dt="rect">Rectangle</button><button data-dt="circle">Circle</button><button data-dt="free">Freehand</button><button data-dt="text">Text</button><button data-dt="erase">Erase</button></span>
+   <span class="dcs" role="group" aria-label="Color"><button class="dc" data-dc="#111733" style="background:#111733" aria-label="Black"></button><button class="dc" data-dc="#2236a8" style="background:#2236a8" aria-label="Blue"></button><button class="dc" data-dc="#c8005a" style="background:#c8005a" aria-label="Magenta"></button><button class="dc" data-dc="#1d7a46" style="background:#1d7a46" aria-label="Green"></button><button class="dc" data-dc="#9aa0b8" style="background:#9aa0b8" aria-label="Gray"></button></span>
+   <span class="seg" role="group" aria-label="Line weight"><button data-dw="2">Thin</button><button data-dw="5">Thick</button></span>
+   <button class="btn sm" id="dCL">Add centerline</button><button class="btn sm" id="dPL">Add plaster line</button><button class="btn sm dng" id="dClear">Clear drawing</button></span>
+ </div>
  <div class="pscroll"><div class="plot" id="plot"><svg id="psvg" aria-label="Light plot preview"></svg></div></div>
+ <input type="file" id="planIn" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf" hidden>
 </div></section>
 <nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
 <main class="band"><div class="wrap" id="view"></div></main>
@@ -204,15 +227,19 @@ const COLS=[['pos','Position',9],['unit','U#',3.6],['type','Type',10.5],['purpos
 const LISTS={pos:'dl-pos',type:'dl-type',color:'dl-color',gobo:'dl-gobo',acc:'dl-acc'};
 const TABS=[['sheet','Worksheet'],['hang','Positions & dimmers'],['venue','Venue'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types']];
 function blankRow(o){return Object.assign({id:rid(),pos:'',unit:'',type:'',watt:'',purpose:'',aim:'',px:'',color:'',gobo:'',ch:'',univ:'1',addr:'',circuit:'',acc:'',notes:''},o)}
-function blankShow(name){return {id:rid(),name:name||'Untitled show',designer:'',asst:'',me:'',venue:'',venueId:'',dates:'',dimCap:2400,volts:120,types:clone(DEFTYPES),hang:[],rows:[],updated:Date.now()}}
+function blankShow(name){return {id:rid(),name:name||'Untitled show',designer:'',asst:'',me:'',venue:'',venueId:'',dates:'',dimCap:2400,volts:120,types:clone(DEFTYPES),hang:[],rows:[],plan:normPlan(),updated:Date.now()}}
 function mkPos(name,kind,prefix,n,d0){return {id:rid(),name,kind,notes:'',circuits:Array.from({length:n},(_,i)=>({c:prefix+(i+1),d:d0?String(d0+i):''}))}}
+function normPlan(pl){pl=pl&&typeof pl==='object'?pl:{};const num=(v,d)=>isFinite(+v)?+v:d;
+ const pos={};if(pl.pos&&typeof pl.pos==='object')for(const k in pl.pos){const c=pl.pos[k];if(c&&typeof c==='object')pos[String(k)]={x1:num(c.x1,180),y1:num(c.y1,100),x2:num(c.x2,1150),y2:num(c.y2,100)}}
+ return {on:!!pl.on,img:typeof pl.img==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(pl.img)?pl.img:'',iw:+pl.iw||0,ih:+pl.ih||0,op:Math.min(1,Math.max(.15,num(pl.op,.55))),H:Math.min(2400,Math.max(300,num(pl.H,800))),
+  shapes:Array.isArray(pl.shapes)?pl.shapes.filter(h=>h&&['line','rect','circle','free','text'].includes(h.t)).slice(0,3000):[],pos}}
 function normalize(s){
  s.types=Array.isArray(s.types)&&s.types.length?s.types.filter(t=>t&&t.n).map(t=>({n:String(t.n),w:+t.w||0,fp:+t.fp||1,f:+t.f||0,k:KINDS[t.k]?t.k:'other'})):clone(DEFTYPES);
  s.hang=Array.isArray(s.hang)?s.hang.filter(p=>p&&p.name).map(p=>({id:p.id||rid(),name:String(p.name),kind:PKINDS[p.kind]?p.kind:'other',notes:String(p.notes||''),circuits:Array.isArray(p.circuits)?p.circuits.map(c=>({c:String((c&&c.c)??''),d:String((c&&c.d)??'')})):[]})):[];
  const keys=['pos','unit','type','watt','purpose','aim','px','color','gobo','ch','univ','addr','circuit','acc','notes'];
  s.rows=(Array.isArray(s.rows)?s.rows:[]).map(r=>{const o=blankRow({id:r&&r.id||rid()});keys.forEach(k=>{if(r&&r[k]!=null)o[k]=String(r[k])});return o});
  ['name','designer','asst','me','venue','venueId','dates'].forEach(k=>s[k]=String(s[k]??''));
- s.dimCap=+s.dimCap||2400;s.volts=+s.volts||120;s.updated=+s.updated||Date.now();if(!s.id)s.id=rid();
+ s.plan=normPlan(s.plan);s.dimCap=+s.dimCap||2400;s.volts=+s.volts||120;s.updated=+s.updated||Date.now();if(!s.id)s.id=rid();
  return s}
 function sample(){
  const s=blankShow('Our Town');Object.assign(s,{sample:true,designer:'Sample designer',me:'Sample electrician',venue:'School auditorium (sample)',dates:'Spring production'});
@@ -322,8 +349,8 @@ async function push(){
  if(failed){status(mode()==='account'?'Couldn’t reach your account; kept on this device, retrying…':'Not saved to your account yet; kept on this device');clearTimeout(retryT);if(mode()!=='local')retryT=setTimeout(push,20000)}
  else status((md==='claude'?'Saved to your account ':'Saved to '+(acct.user.name||acct.user.email)+'’s account ')+hhmm());
  if(again){again=false;push()}}
-function commit(fn,keep){hist.push(JSON.stringify(show));if(hist.length>80)hist.shift();fn();dirty=true;if(show.sample)show.sample=false;save();refresh(keep)}
-function undo(){if(!hist.length)return;show=normalize(JSON.parse(hist.pop()));lib[show.id]=show;save();renderAll()}
+function commit(fn,keep){hist.push(JSON.stringify(show,(k,v)=>k==='img'&&v?'@img':v));if(hist.length>80)hist.shift();fn();dirty=true;if(show.sample)show.sample=false;save();refresh(keep)}
+function undo(){if(!hist.length)return;const cur=show.plan&&show.plan.img,o=JSON.parse(hist.pop());if(o.plan&&o.plan.img==='@img')o.plan.img=cur;show=normalize(o);lib[show.id]=show;save();renderAll()}
 
 // ---------- account ----------
 async function api(m,p,b){
@@ -401,7 +428,42 @@ function sym(r,x,y,z){
  if(k==='led')return `<rect x="${x-z*.9}" y="${y-z*.65}" width="${z*1.8}" height="${z*1.3}" rx="3" ${st}/>`;
  if(k==='mover')return `<path d="M${x-z} ${y-z*.9}v${z*.9}a${z} ${z} 0 0 0 ${z*2} 0v${-z*.9}" fill="none" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="${z*.7}" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/><circle cx="${x}" cy="${y+z*.15}" r="${z*.3}" fill="var(--ink)"/>`;
  return `<rect x="${x-z*.7}" y="${y-z*.7}" width="${z*1.4}" height="${z*1.4}" ${st}/>`}
-function drawPlot(){const W=plot.clientWidth||800,[m,H,gx,right]=plotMarkup(W,false);svg.dataset.gx=gx;svg.dataset.right=right;const ev=$('#evenBtn');if(ev)ev.hidden=!show.rows.some(r=>r.px!=='');plot.style.height=H+'px';svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=m}
+function drawPlot(){const ev=$('#evenBtn');if(ev)ev.hidden=!show.rows.some(r=>r.px!=='');planUI();const W=plot.clientWidth||800;
+ if(show.plan.on){const [m,PW,PH]=planMarkup(false);plot.classList.add('planmode');plot.style.height=Math.round(W*PH/PW)+'px';svg.setAttribute('viewBox',`0 0 ${PW} ${PH}`);svg.innerHTML=m;return}
+ plot.classList.remove('planmode');const [m,H]=plotMarkup(W,false);plot.style.height=H+'px';svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=m}
+const DEFS='<defs><linearGradient id="ledg" x1="0" x2="1"><stop offset="0" stop-color="#ff5c8a"/><stop offset=".5" stop-color="#ffd25c"/><stop offset="1" stop-color="#5cc8ff"/></linearGradient></defs>';
+const tipOf=(r,a)=>esc(lab(r)+' · '+(r.type||'no type')+' · ch '+(r.ch||'—')+(r.circuit?' · circuit '+r.circuit:'')+(r.color?' · '+r.color:'')+(r.purpose?' · '+r.purpose:'')+(r.aim!==''?' · aimed '+a+'°':''));
+const fracOf=(r,i,n)=>{const f=parseFloat(r.px);return isNaN(f)?(i+.5)/n:Math.min(1,Math.max(0,f))};
+function pipeAt(p,pi,n){const c=show.plan.pos[low(p)];if(c)return c;const y=Math.round(60+(pi+.5)*(show.plan.H-80)/Math.max(n,1));return {x1:190,y1:y,x2:1150,y2:y}}
+const okC=c=>/^#[0-9a-f]{3,8}$/i.test(c)?c:'#111733';
+function shapeSVG(h,i,hit){const c=okC(h.c),w=Math.min(12,Math.max(1,+h.w||2)),n=v=>Math.round((+v||0)*10)/10,da=h.dash?' stroke-dasharray="18 6 4 6"':'';
+ const st=hit?`stroke="transparent" stroke-width="16" fill="none" class="hit" data-shape="${i}"`:`stroke="${c}" stroke-width="${w}" fill="none"${da} stroke-linecap="round" stroke-linejoin="round"`;
+ if(h.t==='line')return `<line x1="${n(h.x1)}" y1="${n(h.y1)}" x2="${n(h.x2)}" y2="${n(h.y2)}" ${st}/>`+(h.label&&!hit?`<text x="${n(h.x2)+8}" y="${n(h.y2)-6}" style="fill:${c};font-weight:700;font-size:15px">${esc(h.label)}</text>`:'');
+ if(h.t==='rect')return `<rect x="${n(Math.min(h.x1,h.x2))}" y="${n(Math.min(h.y1,h.y2))}" width="${n(Math.abs(h.x2-h.x1))}" height="${n(Math.abs(h.y2-h.y1))}" ${st}/>`;
+ if(h.t==='circle')return `<ellipse cx="${n((+h.x1+ +h.x2)/2)}" cy="${n((+h.y1+ +h.y2)/2)}" rx="${n(Math.abs(h.x2-h.x1)/2)}" ry="${n(Math.abs(h.y2-h.y1)/2)}" ${st}/>`;
+ if(h.t==='free')return `<polyline points="${(Array.isArray(h.pts)?h.pts:[]).map(p=>n(p[0])+','+n(p[1])).join(' ')}" ${st}/>`;
+ if(h.t==='text')return hit?`<text x="${n(h.x1)}" y="${n(h.y1)}" data-shape="${i}" style="fill:transparent;stroke:none;font-size:${Math.min(60,+h.s||16)}px">${esc(h.text)}</text>`:`<text x="${n(h.x1)}" y="${n(h.y1)}" style="fill:${c};font-size:${Math.min(60,+h.s||16)}px;font-weight:600">${esc(h.text)}</text>`;
+ return ''}
+function planMarkup(pr){
+ const pl=show.plan,W=1200,H=pl.H,pos=positions(),n=pos.length,ctl=!pr&&plotMode==='pipes',erase=!pr&&plotMode==='draw'&&drawTool==='erase';
+ let s=DEFS+`<rect width="${W}" height="${H}" fill="#fff"/>`,top='';
+ if(pl.img)s+=`<image href="${esc(pl.img)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${pl.op}"/>`;
+ else{s+='<g stroke="#e8ebf6" stroke-width="1">';for(let x=50;x<W;x+=50)s+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}"/>`;for(let y=50;y<H;y+=50)s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}"/>`;s+='</g>'}
+ s+=`<g class="shapes">${pl.shapes.map((h,i)=>shapeSVG(h,i)).join('')}${erase?pl.shapes.map((h,i)=>shapeSVG(h,i,true)).join(''):''}</g>`;
+ if(!n)s+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" class="pl">Add positions or instruments and their pipes appear here</text>`;
+ pos.forEach((p,pi)=>{const c=pipeAt(p,pi,n),dx=c.x2-c.x1,dy=c.y2-c.y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;let nx=uy,ny=-ux;if(ny>0||(Math.abs(ny)<.01&&nx>0)){nx=-nx;ny=-ny}
+  const rs=show.rows.filter(r=>low(P(r))===low(p)).sort((a,b)=>nat(a.unit,b.unit)),sp=L/Math.max(rs.length,1),z=Math.max(5,Math.min(14,sp*.34)),vert=Math.abs(ux)<.35;
+  const lx=vert?c.x1:c.x1-ux*16,ly=vert?c.y1+(uy>0?-16:26):c.y1+5,anc=vert?'middle':(ux>=0?'end':'start');
+  s+=`<text class="pl" x="${lx}" y="${ly}" text-anchor="${anc}">${esc(p.length>22?p.slice(0,21)+'…':p)}</text><line x1="${c.x1}" y1="${c.y1}" x2="${c.x2}" y2="${c.y2}" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/>`;
+  rs.forEach((r,i)=>{const f=fracOf(r,i,rs.length),x=c.x1+dx*f,y=c.y1+dy*f,on=!pr&&r.id===sel,a=aimOf(r);
+   s+=`<g data-id="${r.id}" data-cx="${x}" data-cy="${y}" data-x1="${c.x1}" data-y1="${c.y1}" data-x2="${c.x2}" data-y2="${c.y2}" class="${on?'on':''}"><title>${tipOf(r,a)}</title><circle cx="${x}" cy="${y}" r="${Math.max(z*1.7,13)}" fill="transparent"/>`;
+   if(on)s+=`<circle cx="${x}" cy="${y}" r="${z*1.7}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
+   s+=`<g class="sy" transform="rotate(${a} ${x} ${y})"><line class="beam" x1="${x}" y1="${y+z*1.1}" x2="${x}" y2="${y+z*3.4}" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 5"/>${sym(r,x,y,z)}</g>`;
+   if(sp>=18){const cr=sp>=26?10:7,cx=x+nx*30,cy=y+ny*30;s+=r.ch!==''?`<circle cx="${cx}" cy="${cy}" r="${cr}" fill="#fff" stroke="var(--blue)" stroke-width="1.4"/><text class="chn" x="${cx}" y="${cy+4}" text-anchor="middle" ${sp<26?'style="font-size:9px"':''}>${esc(String(r.ch).slice(0,3))}</text>`:`<circle cx="${cx}" cy="${cy}" r="${cr}" fill="none" stroke="var(--acc)" stroke-dasharray="3 2" stroke-width="1.4"/>`}
+   if(sp>=22)s+=`<text x="${x-nx*30}" y="${y-ny*30+4}" text-anchor="middle">${esc(String(r.unit).slice(0,4))}</text>`;
+   s+='</g>'});
+  if(ctl)top+=`<line class="phit" data-pi="${pi}" x1="${c.x1}" y1="${c.y1}" x2="${c.x2}" y2="${c.y2}" stroke="transparent" stroke-width="20" stroke-linecap="round"/><circle class="ph" data-pi="${pi}" data-end="1" cx="${c.x1}" cy="${c.y1}" r="9"/><circle class="ph" data-pi="${pi}" data-end="2" cx="${c.x2}" cy="${c.y2}" r="9"/>`});
+ return [s+top,W,H]}
 function plotMarkup(W,pr){
  const pos=positions(),nar=!pr&&W<560,rh=nar?104:86;
  const H=Math.max(140,pos.length*rh+12);
@@ -415,7 +477,7 @@ function plotMarkup(W,pr){
   s+=`<line x1="${gx}" x2="${right}" y1="${py}" y2="${py}" stroke="var(--blue)" stroke-width="2.4" stroke-linecap="round"/>`;
   if(!rs.length)s+=`<text class="fr" x="${(gx+right)/2}" y="${py+20}" text-anchor="middle">No instruments hung here yet</text>`;
   rs.forEach((r,i)=>{const f=parseFloat(r.px),x=isNaN(f)?gx+sp*(i+.5):gx+Math.min(1,Math.max(0,f))*(right-gx),on=!pr&&r.id===sel;
-   const a=aimOf(r);s+=`<g data-id="${r.id}" data-cx="${x}" data-cy="${py+3}" class="${on?'on':''}"><title>${esc(lab(r)+' · '+(r.type||'no type')+' · ch '+(r.ch||'—')+(r.circuit?' · circuit '+r.circuit:'')+(r.color?' · '+r.color:'')+(r.purpose?' · '+r.purpose:'')+(r.aim!==''?' · aimed '+a+'°':''))}</title><rect x="${x-sp/2}" y="${py-40}" width="${sp}" height="78" fill="transparent"/>`;
+   const a=aimOf(r);s+=`<g data-id="${r.id}" data-cx="${x}" data-cy="${py+3}" data-x1="${gx}" data-y1="${py+3}" data-x2="${right}" data-y2="${py+3}" class="${on?'on':''}"><title>${esc(lab(r)+' · '+(r.type||'no type')+' · ch '+(r.ch||'—')+(r.circuit?' · circuit '+r.circuit:'')+(r.color?' · '+r.color:'')+(r.purpose?' · '+r.purpose:'')+(r.aim!==''?' · aimed '+a+'°':''))}</title><rect x="${x-sp/2}" y="${py-40}" width="${sp}" height="78" fill="transparent"/>`;
    if(on)s+=`<circle cx="${x}" cy="${py+2}" r="${z*1.7}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
    s+=`<g class="sy" transform="rotate(${a} ${x} ${py+3})"><line class="beam" x1="${x}" y1="${py+3+z*1.1}" x2="${x}" y2="${py+3+z*3.4}" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 5"/>${sym(r,x,py+3,z)}</g>`;
    if(sp>=18){const cr=sp>=26?10:7;s+=r.ch!==''?`<circle cx="${x}" cy="${py-30}" r="${cr}" fill="var(--bg)" stroke="var(--blue)" stroke-width="1.4"/><text class="chn" x="${x}" y="${py-26}" text-anchor="middle" ${sp<26?'style="font-size:9px"':''}>${esc(String(r.ch).slice(0,3))}</text>`:`<circle cx="${x}" cy="${py-30}" r="${cr}" fill="none" stroke="var(--acc)" stroke-dasharray="3 2" stroke-width="1.4"/>`}
@@ -591,6 +653,16 @@ document.addEventListener('click',async e=>{
  if(t.id==='delShow'){if(delArm!==show.id){delArm=show.id;renderShow();return}delArm=null;const id=show.id;delete lib[id];local();pend.add(id);push();openShow(newest()||sample());tab='show';renderAll();status('Show deleted');return}
  if(t.dataset.x){$('#menu').open=false;doX(t.dataset.x);return}
  if(t.dataset.pm){setPM(t.dataset.pm);return}
+ if(t.dataset.pv){const on=t.dataset.pv==='plan';if(on!==show.plan.on)commit(()=>{show.plan.on=on},true);if(on&&!show.plan.img&&!show.plan.shapes.length)status('Upload a ground plan, or choose Draw to sketch one. Move pipes places the pipes.');return}
+ if(t.dataset.dt){drawTool=t.dataset.dt;setPM('draw');return}
+ if(t.dataset.dc){drawColor=t.dataset.dc;planUI();return}
+ if(t.dataset.dw){drawW=+t.dataset.dw;planUI();return}
+ if(t.id==='planUp'){$('#planIn').value='';$('#planIn').click();return}
+ if(t.id==='planRm'){if(planArm!=='rm'){planArm='rm';planUI();return}planArm=null;commit(()=>{Object.assign(show.plan,{img:'',iw:0,ih:0})},true);status('Ground plan image removed');return}
+ if(t.id==='dClear'){if(planArm!=='clear'){planArm='clear';planUI();return}planArm=null;commit(()=>{show.plan.shapes=[]},true);status('Drawing cleared');return}
+ if(t.id==='dCL'){const H=show.plan.H;commit(()=>show.plan.shapes.push({t:'line',x1:600,y1:10,x2:600,y2:H-10,c:drawColor,w:2,dash:1,label:'CL'}),true);return}
+ if(t.id==='dPL'){const y=Math.round(show.plan.H*.7);commit(()=>show.plan.shapes.push({t:'line',x1:40,y1:y,x2:1150,y2:y,c:drawColor,w:2,dash:1,label:'PL'}),true);return}
+ if(t.id==='pipeReset'){commit(()=>{show.plan.pos={}},true);status('Pipes back to the default layout');return}
  if(t.id==='evenBtn'){commit(()=>show.rows.forEach(r=>{r.px=''}),true);status('Back to even spacing');return}
 });
 document.addEventListener('change',e=>{
@@ -604,10 +676,12 @@ document.addEventListener('change',e=>{
   if(k==='circuit')tr.querySelector('[data-k=addr]').value=r.addr;return}
  if(t.dataset.s){const k=t.dataset.s,v=(k==='dimCap'||k==='volts')?(Math.max(1,+t.value)||show[k]):t.value.trim();commit(()=>{show[k]=v},true);return}
  if(t.dataset.tf){const ty=show.types[+t.dataset.ti],f=t.dataset.tf;let v=t.value.trim();if(f!=='n'&&f!=='k')v=Math.max(0,+v||0);if(f==='n'&&!v)return renderShow();commit(()=>{if(f==='n')show.rows.forEach(r=>{if(r.type===ty.n)r.type=v});ty[f]=v},true);return}
- if(t.dataset.hf){const p=show.hang[+t.dataset.h],f=t.dataset.hf,v=t.value.trim();if(f==='name'){if(!v||hangOf(v)&&hangOf(v)!==p){t.value=p.name;status(v?'Another position already has that name':'A position needs a name');return}commit(()=>{show.rows.forEach(r=>{if(low(r.pos)===low(p.name))r.pos=v});p.name=v},true);const g=$('#g'+t.dataset.h+'-p');if(g&&!p.circuits.length)g.value=prefixFor(v)}else commit(()=>{p[f]=v},true);return}
+ if(t.dataset.hf){const p=show.hang[+t.dataset.h],f=t.dataset.hf,v=t.value.trim();if(f==='name'){if(!v||hangOf(v)&&hangOf(v)!==p){t.value=p.name;status(v?'Another position already has that name':'A position needs a name');return}commit(()=>{show.rows.forEach(r=>{if(low(r.pos)===low(p.name))r.pos=v});const pp=show.plan.pos,ok=low(p.name);if(pp[ok]){pp[low(v)]=pp[ok];delete pp[ok]}p.name=v},true);const g=$('#g'+t.dataset.h+'-p');if(g&&!p.circuits.length)g.value=prefixFor(v)}else commit(()=>{p[f]=v},true);return}
  if(t.dataset.cf){const p=show.hang[+t.dataset.h],c=p.circuits[+t.dataset.ci],f=t.dataset.cf,v=t.value.trim();const users=plugged(p,c);
   commit(()=>{if(f==='c')users.forEach(r=>r.circuit=v);c[f]=v;if(f==='d')users.forEach(r=>{if(conv(r))r.addr=v})},true);return}
  if(t.id==='sort'){sortBy=t.value;fillBody();return}
+ if(t.id==='planIn'){uploadPlan(t.files[0]);return}
+ if(t.id==='planOp'){const v=+t.value;commit(()=>{show.plan.op=v},true);return}
  if(t.id==='renum'){renum=t.checked;try{localStorage.setItem('lpw.renum',renum?'1':'0')}catch(x){}return}
  if(t.id==='fileIn')readFile(t.files[0]);
 });
@@ -624,25 +698,69 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('focusin',e=>{const tr=e.target.closest&&e.target.closest('.sheet tr[data-id]');if(tr&&tr.dataset.id!==sel){sel=tr.dataset.id;view.querySelectorAll('.sheet tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');drawPlot()}});
 
-// ---------- aiming on the plot ----------
-let aimDrag=null,aimJust=false,plotMode='aim';
-try{if(localStorage.getItem('lpw.pm')==='slide')plotMode='slide'}catch(e){}
+// ---------- plot interaction: aim, slide, move pipes, draw ----------
+let aimDrag=null,aimJust=false,plotMode='aim',drawTool='line',drawColor='#111733',drawW=2,pdrag=null,ddraw=null,planArm=null;
+try{const m=localStorage.getItem('lpw.pm');if(['slide','pipes','draw'].includes(m))plotMode=m}catch(e){}
 let renum=true;try{if(localStorage.getItem('lpw.renum')==='0')renum=false}catch(e){}
 $('#renum').checked=renum;
-function pipeFracs(pos){const rs=show.rows.filter(x=>low(P(x))===low(pos)).sort((a,b)=>nat(a.unit,b.unit));return rs.map((x,i)=>{const f=parseFloat(x.px);return {r:x,f:isNaN(f)?(i+.5)/rs.length:Math.min(1,Math.max(0,f))}})}
-function setPM(m){plotMode=m;$('#renumWrap').hidden=m!=='slide';try{localStorage.setItem('lpw.pm',m)}catch(e){}document.querySelectorAll('[data-pm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pm===m));plot.classList.toggle('slide',m==='slide')}
-setPM(plotMode);
-const svgPt=e=>{const b=svg.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
-svg.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-id]');if(!g||e.button>0)return;
- const [px,py]=svgPt(e);aimDrag={id:g.dataset.id,g,cx:+g.dataset.cx,cy:+g.dataset.cy,sx:px,sy:py,moved:false,a:null,f:null,mode:plotMode};try{svg.setPointerCapture(e.pointerId)}catch(x){}});
-svg.addEventListener('pointermove',e=>{if(!aimDrag)return;const [px,py]=svgPt(e),d=aimDrag;
- if(!d.moved){if(Math.hypot(px-d.sx,py-d.sy)<6)return;d.moved=true;d.g.classList.add('drag');plot.classList.add('aiming')}
+function pipeFracs(pos){const rs=show.rows.filter(x=>low(P(x))===low(pos)).sort((a,b)=>nat(a.unit,b.unit));return rs.map((x,i)=>({r:x,f:fracOf(x,i,rs.length)}))}
+function setPM(m){if(!show.plan.on&&(m==='pipes'||m==='draw'))m='aim';plotMode=m;try{localStorage.setItem('lpw.pm',m)}catch(e){}
+ document.querySelectorAll('[data-pm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pm===m));
+ $('#renumWrap').hidden=m!=='slide';['slide','pipes','draw'].forEach(k=>plot.classList.toggle(k,m===k));plot.classList.toggle('erase',m==='draw'&&drawTool==='erase');
+ $('#dtools').hidden=m!=='draw';$('#pipeHint').hidden=m!=='pipes';drawPlot()}
+function planUI(){const pl=show.plan,on=pl.on;
+ document.querySelectorAll('[data-pv]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.pv==='plan')===on));
+ document.querySelectorAll('.pm-plan').forEach(b=>b.hidden=!on);$('#ptools').hidden=!on;
+ $('#planRm').hidden=!pl.img;$('#planRm').textContent=planArm==='rm'?'Click again to remove':'Remove image';$('#planOpW').hidden=!pl.img;$('#planOp').value=pl.op;
+ $('#dClear').textContent=planArm==='clear'?'Click again to clear':'Clear drawing';
+ document.querySelectorAll('[data-dt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dt===drawTool));
+ document.querySelectorAll('[data-dc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dc===drawColor));
+ document.querySelectorAll('[data-dw]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.dw===drawW));
+ if(!on&&(plotMode==='pipes'||plotMode==='draw')){plotMode='aim';setTimeout(()=>setPM('aim'))}}
+const toPlot=e=>{const m=svg.getScreenCTM();if(!m)return {x:0,y:0};const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return {x:p.x,y:p.y}};
+const snapG=v=>Math.round(v/5)*5;
+svg.addEventListener('pointerdown',e=>{if(e.button>0)return;const p=toPlot(e);
+ if(show.plan.on&&plotMode==='pipes'){const h=e.target.closest('[data-pi]');if(!h)return;const pos=positions(),pi=+h.dataset.pi,name=pos[pi];if(name==null)return;const key=low(name);
+  pdrag={key,end:+(h.dataset.end||0),start:p,had:!!show.plan.pos[key],orig:Object.assign({},pipeAt(name,pi,pos.length)),moved:false};try{svg.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();return}
+ if(show.plan.on&&plotMode==='draw'){
+  if(drawTool==='erase'){const sh=e.target.closest('[data-shape]');if(sh){const i=+sh.dataset.shape;commit(()=>show.plan.shapes.splice(i,1),true);status('Erased')}return}
+  ddraw={t:drawTool,x1:p.x,y1:p.y,x2:p.x,y2:p.y,pts:[[p.x,p.y]],c:drawColor,w:drawW};try{svg.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();return}
+ const g=e.target.closest('g[data-id]');if(!g)return;
+ aimDrag={id:g.dataset.id,g,cx:+g.dataset.cx,cy:+g.dataset.cy,sx:p.x,sy:p.y,moved:false,a:null,f:null,mode:plotMode};try{svg.setPointerCapture(e.pointerId)}catch(x){}});
+svg.addEventListener('pointermove',e=>{
+ if(pdrag){const p=toPlot(e),d=pdrag,W=1200,H=show.plan.H;if(!d.moved){if(Math.hypot(p.x-d.start.x,p.y-d.start.y)<3)return;d.moved=true}
+  e.preventDefault();const o=d.orig,c=Object.assign({},o),cl=(v,m)=>Math.min(m,Math.max(0,v));
+  if(!d.end){const dx=snapG(p.x-d.start.x),dy=snapG(p.y-d.start.y);c.x1=cl(o.x1+dx,W);c.x2=cl(o.x2+dx,W);c.y1=cl(o.y1+dy,H);c.y2=cl(o.y2+dy,H)}
+  else{const a=d.end===1?['x1','y1','x2','y2']:['x2','y2','x1','y1'];let x=cl(snapG(p.x),W),y=cl(snapG(p.y),H);
+   if(!e.shiftKey){const ang=Math.abs(Math.atan2(y-c[a[3]],x-c[a[2]])*180/Math.PI);if(ang<6||ang>174)y=c[a[3]];else if(Math.abs(ang-90)<6)x=c[a[2]]}
+   if(Math.hypot(x-c[a[2]],y-c[a[3]])>=20){c[a[0]]=x;c[a[1]]=y}}
+  show.plan.pos[d.key]=c;drawPlot();return}
+ if(ddraw){const p=toPlot(e),d=ddraw;if(d.t==='text')return;e.preventDefault();
+  if(d.t==='free'){const l=d.pts[d.pts.length-1];if(Math.hypot(p.x-l[0],p.y-l[1])>3)d.pts.push([p.x,p.y])}
+  else{d.x2=p.x;d.y2=p.y;if(d.t==='line'&&!e.shiftKey){const ang=Math.abs(Math.atan2(d.y2-d.y1,d.x2-d.x1)*180/Math.PI);if(ang<5||ang>175)d.y2=d.y1;else if(Math.abs(ang-90)<5)d.x2=d.x1}}
+  let pv=svg.querySelector('#dprev');if(!pv){pv=document.createElementNS('http://www.w3.org/2000/svg','g');pv.id='dprev';svg.appendChild(pv)}pv.innerHTML=shapeSVG(d,-1);return}
+ if(!aimDrag)return;const p=toPlot(e),d=aimDrag;
+ if(!d.moved){if(Math.hypot(p.x-d.sx,p.y-d.sy)<6)return;d.moved=true;d.g.classList.add('drag');plot.classList.add('aiming')}
  e.preventDefault();
- if(d.mode==='slide'){const gx=+svg.dataset.gx,rt=+svg.dataset.right;let f=(d.cx+(px-d.sx)-gx)/(rt-gx);f=Math.min(1,Math.max(0,f));if(!e.shiftKey)f=Math.round(f*200)/200;d.f=f;d.g.setAttribute('transform',`translate(${gx+f*(rt-gx)-d.cx} 0)`);return}
- let a=Math.atan2(py-d.cy,px-d.cx)*180/Math.PI-90;a=((Math.round(a/(e.shiftKey?1:5))*(e.shiftKey?1:5))%360+360)%360;d.a=a;
+ if(d.mode==='slide'){const x1=+d.g.dataset.x1,y1=+d.g.dataset.y1,x2=+d.g.dataset.x2,y2=+d.g.dataset.y2,dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy||1,qx=p.x+d.cx-d.sx,qy=p.y+d.cy-d.sy;
+  let f=((qx-x1)*dx+(qy-y1)*dy)/L2;f=Math.min(1,Math.max(0,f));if(!e.shiftKey)f=Math.round(f*200)/200;d.f=f;d.g.setAttribute('transform',`translate(${x1+f*dx-d.cx} ${y1+f*dy-d.cy})`);return}
+ let a=Math.atan2(p.y-d.cy,p.x-d.cx)*180/Math.PI-90;a=((Math.round(a/(e.shiftKey?1:5))*(e.shiftKey?1:5))%360+360)%360;d.a=a;
  d.g.querySelector('.sy').setAttribute('transform',`rotate(${a} ${d.cx} ${d.cy})`);
  let tip=svg.querySelector('#aimtip');if(!tip){tip=document.createElementNS('http://www.w3.org/2000/svg','text');tip.id='aimtip';tip.setAttribute('class','chn');tip.setAttribute('style','font-size:13px;stroke:var(--paper);stroke-width:4px');svg.appendChild(tip)}
  tip.setAttribute('x',d.cx+22);tip.setAttribute('y',d.cy-8);tip.textContent=a+'°'});
+function planEnd(e){
+ if(pdrag){const d=pdrag;pdrag=null;const fin=show.plan.pos[d.key];if(d.had)show.plan.pos[d.key]=d.orig;else delete show.plan.pos[d.key];
+  if(d.moved&&fin){const r=o=>({x1:Math.round(o.x1),y1:Math.round(o.y1),x2:Math.round(o.x2),y2:Math.round(o.y2)});commit(()=>{show.plan.pos[d.key]=r(fin)},true);status('Pipe moved')}else drawPlot();return true}
+ if(ddraw){const d=ddraw;ddraw=null;const pv=svg.querySelector('#dprev');if(pv)pv.remove();
+  if(d.t==='text'){textAt({x:d.x1,y:d.y1});return true}
+  const R=v=>Math.round(v*10)/10;let sh=null;
+  if(d.t==='free'){if(d.pts.length>2)sh={t:'free',pts:d.pts.map(q=>[R(q[0]),R(q[1])]),c:d.c,w:d.w}}
+  else if(Math.hypot(d.x2-d.x1,d.y2-d.y1)>4)sh={t:d.t,x1:R(d.x1),y1:R(d.y1),x2:R(d.x2),y2:R(d.y2),c:d.c,w:d.w};
+  if(sh)commit(()=>show.plan.shapes.push(sh),true);return true}
+ return false}
+function textAt(p){const k=plot.clientWidth/1200,el=document.createElement('input');el.className='ptext';el.placeholder='Type a label, then Enter';el.style.left=Math.min(p.x*k,plot.clientWidth-160)+'px';el.style.top=Math.max(0,p.y*k-22)+'px';plot.appendChild(el);
+ let done=false;const fin=ok=>{if(done)return;done=true;const v=el.value.trim();el.remove();if(ok&&v)commit(()=>show.plan.shapes.push({t:'text',x1:Math.round(p.x),y1:Math.round(p.y),text:v.slice(0,120),c:drawColor,s:drawW>2?26:17}),true)};
+ el.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')fin(true);if(ev.key==='Escape')fin(false)});el.addEventListener('blur',()=>fin(true));setTimeout(()=>el.focus(),0)}
 function aimEnd(e){const d=aimDrag;aimDrag=null;plot.classList.remove('aiming');if(!d)return;const tip=svg.querySelector('#aimtip');if(tip)tip.remove();
  aimJust=true;setTimeout(()=>{aimJust=false},400);
  if(!d.moved){jump(d.id);return}
@@ -658,7 +776,23 @@ function aimEnd(e){const d=aimDrag;aimDrag=null;plot.classList.remove('aiming');
   else status(lab(r)+' moved along '+(r.pos||'the pipe'));return}
  if(!r||d.a==null){drawPlot();return}
  sel=r.id;commit(()=>{r.aim=String(d.a)},true);const inp=document.getElementById(r.id+'-aim');if(inp)inp.value=r.aim;status(lab(r)+' aimed '+d.a+'°')}
-svg.addEventListener('pointerup',aimEnd);svg.addEventListener('pointercancel',aimEnd);
+setPM(plotMode);
+svg.addEventListener('pointerup',e=>{if(!planEnd(e))aimEnd(e)});svg.addEventListener('pointercancel',e=>{if(!planEnd(e))aimEnd(e)});
+
+// ---------- ground plan upload ----------
+const PDFJS=(()=>{try{return localStorage.getItem('lpw.pdfjs')||''}catch(e){return ''}})()||'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const loadScript=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Couldn’t load the PDF reader. Try saving the plan as a PNG or JPG instead.'));document.head.appendChild(s)});
+async function pdfCanvas(file){await loadScript(PDFJS+'pdf.min.js');await loadScript(PDFJS+'pdf.worker.min.js');const lib=window.pdfjsLib;if(!lib)throw new Error('The PDF reader didn’t start.');lib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
+ const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,pg=await doc.getPage(1),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:2000/Math.max(v1.width,v1.height)});
+ const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:x,viewport:vp}).promise;return cv}
+async function imgCanvas(file){const url=URL.createObjectURL(file),im=new Image();try{await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('That image couldn’t be read. Use a PNG, JPG or PDF.'));im.src=url})}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}
+ const sc=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*sc);cv.height=Math.round(im.naturalHeight*sc);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);return cv}
+async function uploadPlan(file){if(!file)return;status('Reading '+file.name+'…');
+ try{let cv=/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)?await pdfCanvas(file):await imgCanvas(file);
+  let q=.8,out='';for(let i=0;i<8;i++){out=cv.toDataURL('image/jpeg',q);if(out.length<=750000)break;if(q>.55)q-=.1;else{const c2=document.createElement('canvas');c2.width=Math.round(cv.width*.8);c2.height=Math.round(cv.height*.8);c2.getContext('2d').drawImage(cv,0,0,c2.width,c2.height);cv=c2}}
+  const oldH=show.plan.H,H=Math.round(Math.min(2400,Math.max(300,1200*cv.height/cv.width))),k=H/oldH;
+  commit(()=>{const pl=show.plan;Object.values(pl.pos).forEach(c=>{c.y1=Math.round(c.y1*k);c.y2=Math.round(c.y2*k)});pl.shapes.forEach(h=>{if(h.y1!=null)h.y1=h.y1*k;if(h.y2!=null)h.y2=h.y2*k;if(Array.isArray(h.pts))h.pts=h.pts.map(q=>[q[0],q[1]*k])});Object.assign(pl,{img:out,iw:cv.width,ih:cv.height,H,on:true})},true);
+  setTimeout(()=>status('Ground plan added. Choose Move pipes to line the pipes up with it.'),1200)}catch(err){status(err.message||'Couldn’t read that file')}}
 
 // ---------- export & import ----------
 const csvCell=v=>/[",\n]/.test(v=String(v??''))?'"'+v.replace(/"/g,'""')+'"':v;
@@ -666,11 +800,11 @@ const csv=(sep=',')=>[COLS.map(c=>c[1])].concat(byPos().map(r=>COLS.map(([k])=>k
 const fname=ext=>(String(show.name||'show').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'show')+' lighting'+ext;
 const PRINT_VARS=':root{--bg:#fff;--paper:#fff;--ink:#111733;--mut:#4b547a;--blue:#2236a8;--acc:#c8005a}svg text{font:500 12px Helvetica,Arial,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}svg .pl{font:600 15px Helvetica,Arial,sans-serif;fill:var(--blue)}svg .chn{font-weight:700;font-size:11px;stroke:none}svg .fr{fill:var(--mut);font-size:11px}svg .beam{display:none}';
 function plotPage(){
- const W=1100,[m,H]=plotMarkup(W,true),used={};show.rows.forEach(r=>{const k=r.type||'(no type)';(used[k]=used[k]||{n:0,r}).n++});
+ const [m,W,H]=show.plan.on?planMarkup(true):(()=>{const [mm,hh]=plotMarkup(1100,true);return [mm,1100,hh]})(),used={};show.rows.forEach(r=>{const k=r.type||'(no type)';(used[k]=used[k]||{n:0,r}).n++});
  const key=Object.entries(used).sort((a,b)=>nat(a[0],b[0])).map(([k,v])=>`<div class="ki"><svg viewBox="0 0 40 40" width="30" height="30">${sym(Object.assign({},v.r,{color:''}),20,20,12)}</svg><span><b>${esc(k)}</b> × ${v.n}${T(v.r).w?' · '+T(v.r).w+' W':''}</span></div>`).join('');
  const tb=[['Show',show.name],['Venue',show.venue],['Lighting designer',show.designer],['Assistant LD',show.asst],['Master electrician',show.me],['Dates',show.dates]].filter(x=>x[1]).map(([k,v])=>`<div><small>${k}</small>${esc(v)}</div>`).join('');
  return `<section class="plotpage"><div class="plotsvg"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ledg" x1="0" x2="1"><stop offset="0" stop-color="#ff5c8a"/><stop offset=".5" stop-color="#ffd25c"/><stop offset="1" stop-color="#5cc8ff"/></linearGradient></defs>${m.replace(/<defs>.*?<\/defs>/,'')}</svg></div>
- <div class="pfoot"><div class="key"><h3>Instrument key</h3><div class="kg">${key||'<span>No instruments</span>'}<div class="ki"><svg viewBox="0 0 40 40" width="30" height="30"><circle cx="20" cy="20" r="11" fill="#fff" stroke="#2236a8" stroke-width="1.6"/><text class="chn" x="20" y="24" text-anchor="middle">12</text></svg><span>Channel number</span></div><div class="ki"><svg viewBox="0 0 40 40" width="30" height="30"><text x="20" y="25" text-anchor="middle" style="font-size:14px">3</text></svg><span>Unit number</span></div></div><p class="nb">Symbols are filled with their gel color and turned toward where they're aimed. Not to scale.</p></div>
+ <div class="pfoot"><div class="key"><h3>Instrument key</h3><div class="kg">${key||'<span>No instruments</span>'}<div class="ki"><svg viewBox="0 0 40 40" width="30" height="30"><circle cx="20" cy="20" r="11" fill="#fff" stroke="#2236a8" stroke-width="1.6"/><text class="chn" x="20" y="24" text-anchor="middle">12</text></svg><span>Channel number</span></div><div class="ki"><svg viewBox="0 0 40 40" width="30" height="30"><text x="20" y="25" text-anchor="middle" style="font-size:14px">3</text></svg><span>Unit number</span></div></div><p class="nb">Symbols are filled with their gel color and turned toward where they're aimed.${show.plan.on?'':' Not to scale.'}</p></div>
  <div class="tblock"><div class="tt">Light plot</div>${tb}<div><small>Instruments</small>${show.rows.length} · drawn ${new Date().toLocaleDateString()}</div></div></div></section>`}
 const PLOT_CSS='*{box-sizing:border-box}.plotpage{display:flex;flex-direction:column;height:7.3in;break-after:page;overflow:hidden}.plotsvg{flex:1;min-height:0;border:1.5px solid #2236a8;padding:8px}.plotsvg svg{width:100%;height:100%}.pfoot{display:flex;gap:16px;margin-top:8px;align-items:stretch}.key{flex:1;border:1px solid #99a;padding:6px 10px}.key h3{margin:0 0 4px;font-size:11pt}.kg{display:flex;flex-wrap:wrap;gap:4px 16px}.ki{display:flex;align-items:center;gap:6px;font-size:9.5pt}.nb{margin:4px 0 0;font-size:8.5pt;color:#555}.tblock{width:3.1in;border:2px solid #2236a8;display:grid;grid-template-columns:1fr 1fr;font-size:9.5pt}.tblock>div{padding:3px 6px;border-bottom:1px solid #ccd}.tblock small{display:block;color:#555;font-size:7.5pt}.tblock .tt{grid-column:1/3;background:#2236a8;color:#fff;font-weight:700;font-size:12pt}';
 function plotHTML(){return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} light plot</title><style>@page{size:letter landscape;margin:.35in}body{margin:0;font:11pt Helvetica,Arial,sans-serif;color:#111}${PRINT_VARS}${PLOT_CSS}@media screen{body{margin:20px}.plotpage{height:calc(100vh - 40px)}}</style></head><body>${plotPage()}</body></html>`}
