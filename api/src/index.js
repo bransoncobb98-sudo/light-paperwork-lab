@@ -277,6 +277,11 @@ async function venueBody(req) {
     name, city: clean(b.city, 80), state: clean(b.state, 40), notes: clean(b.notes, 1000),
     dimCap: Math.max(0, Math.min(100000, Number(b.dimCap) || 0)), volts: Math.max(0, Math.min(1000, Number(b.volts) || 0)),
     console: clean(b.console, 80), hang,
+    inventory: Array.isArray(b.inventory) ? b.inventory.slice(0, 200).map(i => ({
+      n: clean(i && i.n, 80), k: clean(i && i.k, 20), w: Math.max(0, Math.min(100000, Number(i && i.w) || 0)),
+      fp: Math.max(1, Math.min(512, Math.round(Number(i && i.fp) || 1))), f: Math.max(0, Math.min(30, Number(i && i.f) || 0)),
+      qty: Math.max(0, Math.min(9999, Math.round(Number(i && i.qty) || 0))),
+    })).filter(i => i.n) : [],
   };
 }
 const searchText = v => [v.name, v.city, v.state, v.console].join(' ').toLowerCase();
