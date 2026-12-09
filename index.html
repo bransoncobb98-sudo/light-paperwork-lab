@@ -186,6 +186,7 @@ dialog::backdrop{background:#0b1230aa}
     <small>Download</small>
     <button data-x="plot">Print light plot</button>
     <button data-x="magic">Print magic sheet</button>
+    <button data-x="labels">Print hang labels (Avery 5160)…</button>
     <button data-x="report">Printable paperwork</button>
     <button data-x="csv">Worksheet spreadsheet (.csv)</button>
     <button data-x="json">Show file backup (.json)</button>
@@ -218,6 +219,17 @@ dialog::backdrop{background:#0b1230aa}
 <main class="band"><div class="wrap" id="view"></div></main>
 <div id="lists" hidden></div>
 <input type="file" id="fileIn" accept=".json,.csv,application/json,text/csv" hidden>
+<dialog id="lblDlg"><div class="dlg">
+ <h2>Hang labels</h2>
+ <p class="note" style="margin:0 0 12px">Prints on Avery 5160 (or 8160, 18160) address labels: 30 per letter sheet, 2⅝″ × 1″. Stick one on the pipe where each instrument hangs.</p>
+ <div id="lblPipes" class="list" style="gap:4px;max-height:200px;overflow:auto"></div>
+ <div class="fgrid" style="margin-top:12px"><label>Start at label<input id="lblStart" type="number" min="1" max="30" value="1" inputmode="numeric"></label><label>Copies of each<input id="lblCopies" type="number" min="1" max="5" value="1" inputmode="numeric"></label></div>
+ <label class="ck"><input type="checkbox" id="lblPurpose" checked>Show purpose and gobo</label>
+ <label class="ck"><input type="checkbox" id="lblOutline">Print label outlines (test on plain paper first)</label>
+ <p class="note" id="lblCount"></p>
+ <p class="note">In the print dialog, set Scale to 100% (Actual size) and Margins to None, or the labels will drift.</p>
+ <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn" id="lblCancel">Cancel</button><button class="btn pri" id="lblGo">Print labels</button></div>
+</div></dialog>
 <dialog id="signin"><div class="dlg">
  <h2>Sign in to Theatre Lighting Design &amp; Paperwork Lab</h2>
  <p class="note" style="margin:0 0 14px">Your shows save to your account, so they're there on any computer.</p>
@@ -603,7 +615,7 @@ function renderTab(){
  if(tab==='sheet')return renderSheet();
  if(tab==='hang')return renderHang();
  if(tab==='venue'){renderVenue();if(vRes==null)loadVenues();return}
- if(tab==='sched')view.innerHTML=H('Instrument schedule','Every instrument, grouped by hanging position and sorted by unit number. Hang and focus from this.')+schedHTML();
+ if(tab==='sched')view.innerHTML=H('Instrument schedule','Every instrument, grouped by hanging position and sorted by unit number. Hang and focus from this.')+'<p class="tool"><button class="btn" data-x="labels">Print hang labels (Avery 5160)</button></p>'+schedHTML();
  if(tab==='hook')view.innerHTML=H('Channel hookup','Sorted by channel, so the programmer and board op can see what each channel controls.')+hookHTML();
  if(tab==='patch')view.innerHTML=H('Patch','Sorted by dimmer or DMX address. A blank in the first column means instruments share a dimmer.')+patchHTML()+`<h2 class="v" style="margin-top:36px">Circuits by position</h2><p class="lead">What is plugged into every circuit, and what is still free.</p>`+circHTML();
  if(tab==='color')view.innerHTML=H('Color &amp; gobos','The cut list for the gel room and the patterns to pull.')+colorHTML();
@@ -695,6 +707,27 @@ function renderMagic(){
  <div class="scroll"><div style="min-width:820px">${magicSheetHTML(false,mSel)}</div></div>
  <label style="margin-top:14px">Notes printed on the sheet (groups, reminders)<textarea id="m-notes" rows="3" style="width:100%;padding:8px">${esc(M.notes)}</textarea></label>
  ${blocks.length?'':'<p class="empty" style="margin-top:12px">No systems yet. Give instruments a channel and a purpose ending in an area, like Front warm DSL, and they appear here.</p>'}`}
+// ---------- Avery 5160 hang labels ----------
+function lblOpts(){const pipes=[...document.querySelectorAll('#lblPipes input:checked')].map(i=>i.value);return {pipes,start:Math.min(30,Math.max(1,parseInt($('#lblStart').value)||1)),copies:Math.min(5,Math.max(1,parseInt($('#lblCopies').value)||1)),purpose:$('#lblPurpose').checked,outline:$('#lblOutline').checked}}
+function lblRows(o){const want=new Set(o.pipes.map(low));const out=[];byPos().forEach(r=>{if(want.has(low(P(r))))for(let i=0;i<o.copies;i++)out.push(r)});return out}
+function lblCount(){const o=lblOpts(),n=lblRows(o).length,sheets=Math.ceil((n+o.start-1)/30);$('#lblCount').textContent=n?`${n} label${n===1?'':'s'} on ${sheets} sheet${sheets===1?'':'s'}.`:'Pick at least one pipe.';$('#lblGo').disabled=!n}
+function openLabels(){if(!show.rows.length){status('Add instruments first, then print their hang labels.');return}
+ $('#lblPipes').innerHTML=positions().map((p,i)=>{const n=show.rows.filter(r=>low(P(r))===low(p)).length;return n?`<label class="ck" style="min-height:36px"><input type="checkbox" value="${esc(p)}" checked id="lp${i}">${esc(p)} <span class="note">(${n})</span></label>`:''}).join('');
+ lblCount();const d=$('#lblDlg');try{d.showModal()}catch(e){d.setAttribute('open','')}}
+function labelsHTML(o){
+ const rows=lblRows(o),cells=Array(o.start-1).fill(null).concat(rows),pages=[];for(let i=0;i<cells.length;i+=30)pages.push(cells.slice(i,i+30));
+ const lab1=r=>{const g=gelOf(r.color),sw=r.color&&conv(r)?`<i style="background:${g?g[2]:'#ddd'}"></i>`:'',pos=r.pos||'?',big=pos.length>16?'font-size:9.5pt':'';
+  const ln2=[r.type,r.color&&conv(r)?r.color:''].filter(Boolean).map(esc).join(' · ');
+  const ln3=[r.ch?'<b>Ch '+esc(r.ch)+'</b>':'',r.circuit?'Circ '+esc(r.circuit):'',r.addr?(conv(r)?'Dim ':'DMX ')+esc(fA(r)):''].filter(Boolean).join(' · ');
+  const ln4=o.purpose?[r.purpose,r.gobo?'Gobo: '+r.gobo:'',r.acc].filter(Boolean).map(esc).join(' · '):'';
+  return `<div class="t"><span style="${big}">${esc(pos)}</span><b class="u">#${esc(r.unit||'?')}</b>${sw}</div><div class="l">${ln2||'&nbsp;'}</div><div class="l">${ln3||'&nbsp;'}</div>${ln4?`<div class="l s">${ln4}</div>`:''}`};
+ const css=`@page{size:8.5in 11in;margin:0}html,body{margin:0;padding:0}body{font-family:Helvetica,Arial,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{position:relative;width:8.5in;height:11in;page-break-after:always;break-after:page;overflow:hidden}.pg:last-child{page-break-after:auto;break-after:auto}
+.lb{position:absolute;width:2.625in;height:1in;box-sizing:border-box;padding:.07in .12in .05in;overflow:hidden;${o.outline?'outline:.5px dashed #999;outline-offset:-.5px;':''}}
+.t{display:flex;align-items:baseline;gap:.06in;font-size:10.5pt;font-weight:700;white-space:nowrap;overflow:hidden}.t span{overflow:hidden;text-overflow:ellipsis}.t .u{font-size:15pt;margin-left:auto}.t i{display:inline-block;width:.2in;height:.2in;border:1px solid #000;border-radius:2px;align-self:center;flex:none}
+.l{font-size:8pt;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.l.s{color:#333;font-size:7.5pt}
+@media screen{body{background:#ddd}.pg{background:#fff;margin:12px auto;box-shadow:0 2px 8px #0003}}`;
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} hang labels</title><style>${css}</style></head><body>${pages.map(pg=>`<div class="pg">${pg.map((r,i)=>{const c=i%3,rw=Math.floor(i/3);return r?`<div class="lb" style="left:${(0.1875+c*2.75).toFixed(4)}in;top:${(0.5+rw).toFixed(4)}in">${lab1(r)}</div>`:''}).join('')}</div>`).join('')}</body></html>`}
 function magicHTML(){return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} magic sheet</title><style>@page{size:letter landscape;margin:.3in}body{margin:0;font-family:Helvetica,Arial,sans-serif}${MAGIC_CSS}.msheet{border:0;width:10in;max-width:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}@media screen{body{margin:20px}}</style></head><body>${magicSheetHTML(true)}</body></html>`}
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-mdrag]');if(!h||e.button>0||!h.closest('#view'))return;const blk=h.closest('.mblk'),sh=$('#msheet');if(!blk||!sh)return;e.preventDefault();
  const r=sh.getBoundingClientRect(),br=blk.getBoundingClientRect();mDrag={key:h.dataset.mdrag,blk,r,ox:e.clientX-br.left,oy:e.clientY-br.top,sx:e.clientX,sy:e.clientY,moved:false,x:null,y:null};try{h.setPointerCapture(e.pointerId)}catch(x){}});
@@ -801,6 +834,8 @@ document.addEventListener('click',async e=>{
  if(t.dataset.x){$('#menu').open=false;doX(t.dataset.x);return}
  if(t.dataset.pm){setPM(t.dataset.pm);return}
  if(t.dataset.pal)return;
+ if(t.id==='lblCancel'){$('#lblDlg').close();return}
+ if(t.id==='lblGo'){const o=lblOpts(),html=labelsHTML(o);$('#lblDlg').close();if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('l.html',html.replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script></body>'))),'_blank');if(w){status('Labels opened in a new tab. Print at 100% with no margins.');return}}dlSave(fname(' hang labels.html'),html);return}
  if(t.id==='mAuto'){if(mArm!=='auto'){mArm='auto';renderMagic();return}mArm=null;commit(()=>{show.magic.pos={}},true);renderMagic();status('Magic sheet rearranged');return}
  if(t.dataset.mshow){const k=t.dataset.mshow;commit(()=>{const c=show.magic.cfg[k]=show.magic.cfg[k]||{};c.hide=false},true);renderMagic();return}
  if(t.id==='m-hide'&&mSel){const k=mSel;mSel=null;commit(()=>{const c=show.magic.cfg[k]=show.magic.cfg[k]||{};c.hide=true},true);renderMagic();return}
@@ -838,6 +873,7 @@ document.addEventListener('change',e=>{
   commit(()=>{if(f==='c')users.forEach(r=>r.circuit=v);c[f]=v;if(f==='d')users.forEach(r=>{if(conv(r))r.addr=v})},true);return}
  if(t.id==='sort'){sortBy=t.value;fillBody();return}
  if(t.id==='planIn'){uploadPlan(t.files[0]);return}
+ if(t.closest&&t.closest('#lblDlg')){lblCount();return}
  if((t.id==='m-label'||t.id==='m-dir')&&mSel){const k=mSel,v=t.value.trim();commit(()=>{const c=show.magic.cfg[k]=show.magic.cfg[k]||{};if(t.id==='m-label')c.label=v;else c.dir=v},true);keepFocus(renderMagic);return}
  if(t.id==='m-notes'){const v=t.value.slice(0,2000);commit(()=>{show.magic.notes=v},true);keepFocus(renderMagic);return}
  if(t.dataset.dk){const r=show.rows.find(x=>x.id===sel);if(!r)return;const k=t.dataset.dk;let v=t.value.trim();if(k==='aim')v=String(aimOf({aim:v}));if(r[k]===v)return;
@@ -988,6 +1024,7 @@ async function dlSave(filename,data){
  if(inClaude){status('Downloads aren’t available in this view. Use Copy instead.');return}
  const u=URL.createObjectURL(blobOf(filename,data)),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);status('Downloaded '+filename)}
 async function doX(x){
+ if(x==='labels'){openLabels();return}
  if(x==='magic'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('m.html',magicHTML().replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),400))<\/script></body>'))),'_blank');if(w){status('Magic sheet opened in a new tab to print');return}}return dlSave(fname(' magic sheet.html'),magicHTML())}
  if(x==='plot'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('p.html',plotHTML().replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script></body>'))),'_blank');if(w){status('Light plot opened in a new tab to print');return}}return dlSave(fname(' plot.html'),plotHTML())}
  if(x==='report'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('r.html',reportHTML().replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script></body>'))),'_blank');if(w){status('Paperwork opened in a new tab to print');return}}return dlSave(fname('.html'),reportHTML())}
