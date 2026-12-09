@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Light Paperwork Lab</title>
+<meta name="claude:search" content="A lighting paperwork program for theatre students. Enter each lighting instrument once in a worksheet and the page builds a light plot preview, instrument schedule, channel hookup, DMX patch, gel cut list, equipment list and an error check, with printable and CSV exports. Styled like a hand-drafted blueprint light plot with gel-colored instrument symbols; similar in purpose to professional lighting paperwork software.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232236a8'/%3E%3Crect x='11' y='5' width='10' height='12' rx='2' fill='%23fbd0a1'/%3E%3Cpath d='M12 17h8l3 9H9z' fill='%23fbd0a1'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday classroom tool, exact like a real electrics shop
+   IDEA a hand-drafted light plot on diazo whiteprint, with its paperwork stacked behind it
+   PICTURE the live light plot: each pipe with its instruments drawn in their gel colour, channel circles above
+   COLOUR whiteprint ground, diazo blue ink and title band, gel magenta accent; dark = blueprint
+   TYPE Architects Daughter (drafting lettering) + Barlow
+   LAYOUT blue title band with key figures; plot band full width; sticky tabs; one paperwork view. Phone: same order, wide tables scroll */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1230);--paper:light-dark(#f1f3fb,#111a42);--ink:light-dark(#111733,#e8ecfb);--mut:light-dark(#4b547a,#a9b3da);--blue:light-dark(#2236a8,#93a6ff);--band:light-dark(#2236a8,#18246b);--rule:light-dark(#cfd5ec,#28336a);--grid:light-dark(#e3e7f6,#16204c);--acc:light-dark(#c8005a,#ff5c9d);--warn:light-dark(#8a5200,#ffc46b);--field:light-dark(#ffffff,#0e1638)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding-inline:max(4vw,16px)}
+.wrap{max-width:1400px;margin:auto}
+header.top{background:var(--band);color:#fff;padding-block:20px 18px}
+.tbar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;justify-content:space-between}
+.app{margin:0;font-weight:600;opacity:.85;font-size:15px}
+h1{font:400 clamp(32px,4.5vw,48px)/1.05 'Architects Daughter',cursive;margin:4px 0 6px;text-wrap:balance}
+.meta{margin:0;opacity:.9}
+.samp{display:inline-block;margin-top:8px;font-size:14px;background:#ffffff24;padding:3px 10px;border-radius:12px}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hb,.menu summary{background:#ffffff1c;color:#fff;border:1px solid #ffffff59;border-radius:8px;min-height:44px;padding:0 14px;font:600 15px Barlow,sans-serif;cursor:pointer;display:flex;align-items:center}
+.hb:disabled{opacity:.45;cursor:default}
+.status{font-size:14px;opacity:.9;max-width:22em}
+.menu{position:relative}.menu summary{list-style:none}.menu summary::-webkit-details-marker{display:none}
+.pop{position:absolute;right:0;top:50px;z-index:30;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:8px;width:min(310px,88vw);box-shadow:0 12px 30px #0004;display:grid;gap:2px}
+.pop button{all:unset;padding:11px 12px;border-radius:6px;cursor:pointer;font-size:15px}
+.pop button:hover,.pop button:focus-visible{background:var(--paper)}
+.pop small{color:var(--mut);padding:6px 12px 2px;font-size:13px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px 18px;margin-top:18px}
+.fg{border:0;border-top:1px solid #ffffff59;padding:8px 0 0;background:none;color:#fff;text-align:left;font:inherit}
+.fg b{display:block;font:600 clamp(24px,3vw,32px)/1.1 Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.fg span{font-size:14px;opacity:.88}
+button.fg{cursor:pointer}button.fg:hover b{text-decoration:underline}
+.plotband{background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;border-bottom:1px solid var(--rule);padding-block:14px 8px}
+.plothead{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline}
+.plothead h2{font:400 22px 'Architects Daughter',cursive;color:var(--blue);margin:0}
+.plothead p{margin:0;color:var(--mut);font-size:14px}
+.pscroll{max-height:460px;overflow-y:auto;margin-top:6px}
+.plot{position:relative;min-height:140px}.plot svg{position:absolute;inset:0;width:100%;height:100%}
+.plot [data-id]{cursor:pointer}
+svg text{font:500 12px Barlow,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
+svg .pl{font:400 15px 'Architects Daughter',cursive;fill:var(--blue)}
+svg .chn{font-weight:700;font-size:11px;stroke:none}
+.tabs{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--rule);display:flex;gap:2px;overflow-x:auto}
+.tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;min-height:48px;padding:0 13px;font:600 15px Barlow,sans-serif;color:var(--mut);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--blue);border-color:var(--acc)}
+.badge{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--acc);color:#fff;font-size:13px;line-height:22px;text-align:center}
+main{padding-block:22px 64px}
+h2.v{font:400 28px/1.1 'Architects Daughter',cursive;color:var(--blue);margin:0 0 4px}
+.lead{color:var(--mut);margin:0 0 16px;max-width:72ch}
+.tool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+input,select{font:16px Barlow,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:6px;min-height:44px;padding:0 10px}
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--blue);background:var(--bg);color:var(--blue);font:600 15px Barlow,sans-serif;cursor:pointer}
+.btn.pri{background:var(--blue);color:var(--bg)}
+.btn.dng{border-color:var(--acc);color:var(--acc)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--mut);padding:8px;border-bottom:2px solid var(--blue);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.g td{border-top:2px solid var(--rule)}
+table.sheet{min-width:1240px;table-layout:fixed}
+.sheet td{padding:0;border-right:1px solid var(--rule);vertical-align:middle}
+.sheet input{width:100%;border:0;border-radius:0;background:transparent;min-height:40px;padding:0 8px}
+.sheet input:focus{background:var(--field);outline:2px solid var(--acc);outline-offset:-2px}
+.sheet tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.cw{display:flex;align-items:center;padding-left:8px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid var(--mut);flex:none;vertical-align:-2px;margin-right:6px}
+.rowact{white-space:nowrap}.rowact button{border:0;background:none;color:var(--mut);font:500 13px Barlow,sans-serif;min-height:40px;padding:0 6px;cursor:pointer}
+.rowact button:hover{color:var(--acc)}
+h3{font:600 18px Barlow,sans-serif;margin:26px 0 4px;display:flex;gap:10px;align-items:baseline}h3 span{font-weight:400;color:var(--mut);font-size:14px}
+.panel{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:14px;margin-bottom:14px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr));gap:10px 14px;align-items:end}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
+.issues{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.issues li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 14px;border-radius:8px;background:var(--paper);border-left:4px solid var(--warn)}
+.issues li.error{border-color:var(--acc)}
+.lvl{font-weight:700;font-size:13px;width:4.6em;color:var(--warn)}.error .lvl{color:var(--acc)}
+.issues p{margin:0;flex:1 1 20em}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.note{font-size:14px;color:var(--mut)}
+.empty{padding:28px;text-align:center;color:var(--mut);border:1px dashed var(--rule);border-radius:10px}
+.showlist{display:grid;gap:6px}.showlist div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--paper);border-radius:8px}
+.cur{font-weight:600;color:var(--blue)}
+@media(prefers-reduced-motion:no-preference){.flash td{animation:fl 1.4s}@keyframes fl{from{background:color-mix(in srgb,var(--acc) 32%,transparent)}}}
+@media(max-width:900px){.cols2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){h1{font-size:32px}table{font-size:14px}th,td{padding:6px 5px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<header class="top band"><div class="wrap">
+ <div class="tbar">
+  <div><p class="app">Light Paperwork Lab</p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample show with two deliberate mistakes for the Check tab. Start your own under Show &amp; types.</span></div>
+  <div class="acts"><span class="status" id="status" aria-live="polite"></span><button class="hb" id="undo" disabled>Undo</button>
+   <details class="menu" id="menu"><summary>Export &amp; import</summary><div class="pop">
+    <small>Download</small>
+    <button data-x="report">Printable paperwork (.html)</button>
+    <button data-x="csv">Worksheet spreadsheet (.csv)</button>
+    <button data-x="json">Show file backup (.json)</button>
+    <small>Copy</small>
+    <button data-x="copy">Copy worksheet for Sheets or Excel</button>
+    <small>Bring in</small>
+    <button data-x="open">Open a show file or import a CSV…</button>
+   </div></details></div>
+ </div>
+ <div class="figs" id="figs"></div>
+</div></header>
+<section class="plotband band"><div class="wrap">
+ <div class="plothead"><h2>Light plot preview</h2><p>Symbols are filled with their gel color, circles show the channel. Click any instrument to edit it.</p></div>
+ <div class="pscroll"><div class="plot" id="plot"><svg id="psvg" aria-label="Light plot preview"></svg></div></div>
+</div></section>
+<nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
+<main class="band"><div class="wrap" id="view"></div></main>
+<div id="lists" hidden></div>
+<input type="file" id="fileIn" accept=".json,.csv,application/json,text/csv" hidden>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Math.random().toString(36).slice(2,10);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const GELS=[['N/C','No color','#ffffff'],['R02','Bastard Amber','#fbd0a1'],['R04','Medium Bastard Amber','#f9b98a'],['R08','Pale Gold','#f8d9a0'],['R09','Pale Amber Gold','#f7c27a'],['R13','Straw Tint','#fbe39a'],['R20','Medium Amber','#f6a23a'],['R26','Light Red','#d1002c'],['R27','Medium Red','#a3001d'],['R33','No Color Pink','#f7c6cc'],['R44','Middle Rose','#ee6fa8'],['R51','Surprise Pink','#d9c6e8'],['R54','Special Lavender','#e4d4ef'],['R60','No Color Blue','#c9e0f5'],['R64','Light Steel Blue','#8fbbe8'],['R68','Sky Blue','#4f8fd8'],['R80','Primary Blue','#1d4bc1'],['R85','Deep Blue','#1b2b8f'],['R89','Moss Green','#4fa35a'],['R312','Canary','#fff06a'],['R3202','Full Blue CTB','#8ab8ef'],['L106','Primary Red','#c8001e'],['L119','Dark Blue','#1e2a8a'],['L136','Pale Lavender','#e8d8ec'],['L147','Apricot','#f6a56a'],['L162','Bastard Amber','#fde1c8'],['L201','Full CT Blue','#9cc3f2'],['L202','Half CT Blue','#c7dcf6'],['L204','Full CT Orange','#f8b76a'],['R119','Light Hamburg Frost','#eef0f2'],['R132','Quarter Hamburg Frost','#f4f5f6']];
+const DEFTYPES=[{n:'Source Four 19°',w:575,fp:1,f:6.25,k:'ers'},{n:'Source Four 26°',w:575,fp:1,f:6.25,k:'ers'},{n:'Source Four 36°',w:575,fp:1,f:6.25,k:'ers'},{n:'Source Four 50°',w:575,fp:1,f:6.25,k:'ers'},{n:'Source Four PAR',w:575,fp:1,f:7.5,k:'par'},{n:'6" Fresnel',w:500,fp:1,f:7.5,k:'fres'},{n:'8" Fresnel',w:1000,fp:1,f:10,k:'fres'},{n:'PAR64',w:1000,fp:1,f:10,k:'par'},{n:'LED wash (8ch)',w:150,fp:8,f:0,k:'led'},{n:'LED cyc (10ch)',w:200,fp:10,f:0,k:'led'},{n:'Moving light (16ch)',w:400,fp:16,f:0,k:'mover'}];
+const KINDS={ers:'Ellipsoidal',fres:'Fresnel',par:'PAR',led:'LED',mover:'Moving light',other:'Other'};
+const COLS=[['pos','Position',9],['unit','U#',3.6],['type','Type',10.5],['purpose','Purpose',11],['color','Color',6.2],['gobo','Gobo',8],['ch','Ch',3.8],['univ','Univ',3.6],['addr','Addr',4.4],['watt','Watts',4.8],['circuit','Circuit',5.4],['acc','Accessory',7.5],['notes','Notes',10]];
+const LISTS={pos:'dl-pos',type:'dl-type',color:'dl-color',gobo:'dl-gobo',acc:'dl-acc'};
+const TABS=[['sheet','Worksheet'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types']];
+function blankRow(o){return Object.assign({id:rid(),pos:'',unit:'',type:'',watt:'',purpose:'',color:'',gobo:'',ch:'',univ:'1',addr:'',circuit:'',acc:'',notes:''},o)}
+function blankShow(name){return {id:rid(),name:name||'Untitled show',designer:'',asst:'',me:'',venue:'',dates:'',dimCap:2400,volts:120,types:clone(DEFTYPES),rows:[],updated:Date.now()}}
+function sample(){
+ const s=blankShow('Our Town');Object.assign(s,{sample:true,designer:'Sample designer',me:'Sample electrician',venue:'School auditorium',dates:'Spring production'});
+ const R=s.rows,add=(pos,unit,type,purpose,color,ch,o)=>R.push(blankRow(Object.assign({pos,unit:String(unit),type,purpose,color,ch:ch==null?'':String(ch)},o||{})));
+ const A=['DSL','DSC','DSR','USL','USC','USR'];
+ A.forEach((x,i)=>add('FOH Cove',i+1,'Source Four 19°','Front warm '+x,'R33',i+1,{circuit:'FOH-'+(i+1)}));
+ add('FOH Cove',7,'Source Four 19°','DSC special','N/C',31,{circuit:'FOH-7'});
+ add('FOH Cove',8,'Source Four 19°','Window pattern','R60',32,{gobo:'Window (sample)',circuit:'FOH-8'});
+ ['R02','R02','R60','R60'].forEach((c,i)=>add('Box Boom SL',i+1,'Source Four 26°',(i<2?'Side warm ':'Side cool ')+(i%2?'US':'DS'),c,11+i,{circuit:'BB-L'+(i+1),acc:'Top hat'}));
+ ['R02','R02','R60','R60'].forEach((c,i)=>add('Box Boom SR',i+1,'Source Four 26°',(i<2?'Side warm ':'Side cool ')+(i%2?'US':'DS'),c,15+i,{circuit:'BB-R'+(i+1),acc:'Top hat'}));
+ ['SL','C','SR'].forEach((x,i)=>add('1st Electric',i+1,'6" Fresnel','Top blue DS'+x,'R80',21+i,{circuit:'1E-'+(i+1),acc:'Barn doors'}));
+ add('1st Electric',4,'Source Four 36°','Leaf breakup SL','R89',41,{gobo:'Leaf breakup (sample)',circuit:'1E-4'});
+ add('1st Electric',5,'Source Four 36°','Leaf breakup SR','R89',41,{gobo:'Leaf breakup (sample)',circuit:'1E-5',notes:'Two-fer with unit 4'});
+ ['SL','C','SR'].forEach((x,i)=>add('1st Electric',6+i,'Source Four PAR','Back warm DS'+x,'L162+R119',7+i,{circuit:'1E-'+(6+i)}));
+ ['SL','C','SR'].forEach((x,i)=>add('2nd Electric',i+1,'6" Fresnel','Top blue US'+x,'R80',24+i,{circuit:'2E-'+(i+1),acc:'Barn doors'}));
+ add('2nd Electric',4,'Moving light (16ch)','Roving special','',51,{univ:'1',addr:'201'});
+ ['SL','C','SR'].forEach((x,i)=>add('2nd Electric',5+i,'Source Four PAR','Back warm US'+x,'L162+R119',i<2?27+i:null,{circuit:'2E-'+(5+i)}));
+ ['SL','SLC','SRC','SR'].forEach((x,i)=>add('Cyc Electric',i+1,'LED cyc (10ch)','Cyc '+x,'',61+i,{addr:String(301+i*10)}));
+ let n=1;R.forEach(r=>{if(!r.addr)r.addr=String(n++)});
+ const f=(p,u)=>R.find(r=>r.pos===p&&r.unit===String(u));
+ f('1st Electric',5).addr=f('1st Electric',4).addr;
+ f('Box Boom SR',4).addr=f('Box Boom SR',3).addr;
+ return s}
+
+let show,lib={},hist=[],tab='sheet',sel=null,sortBy='pos',q='',dirty=false,db=null,uid=null,dl=null,saveT=null,busy=false,again=false,delArm=null;
+const pend=new Set();
+try{const v=JSON.parse(localStorage.getItem('lpw.lib')||'{}');if(v&&typeof v==='object')lib=v}catch(e){}
+{const best=Object.values(lib).filter(x=>x&&x.rows).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];show=best?best:sample()}
+
+function T(r){const k=String(r.type||'').trim().toLowerCase();return show.types.find(t=>t.n.toLowerCase()===k)||{n:r.type,w:0,fp:1,f:0,k:'other',unknown:true}}
+const Wt=r=>+r.watt||+T(r).w||0;
+const FP=r=>Math.max(1,Math.round(+T(r).fp)||1);
+const conv=r=>!['led','mover'].includes(T(r).k);
+const gelCodes=c=>String(c||'').split('+').map(x=>x.trim()).filter(Boolean);
+const gelOf=c=>{const k=(gelCodes(c)[0]||'').toUpperCase().replace(/\s/g,'');return k?GELS.find(g=>g[0].toUpperCase()===k)||null:null};
+const swatch=c=>{if(!c)return 'transparent';const g=gelOf(c);return g?g[2]:'repeating-linear-gradient(45deg,#bbb 0 3px,#fff 3px 6px)'};
+const nat=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:'base'});
+const num=v=>v===''||v==null||isNaN(+v)?Infinity:+v;
+const P=r=>r.pos||'(no position)';
+const U=r=>+r.univ||1;
+const lab=r=>`${r.pos||'?'} #${r.unit||'?'}`;
+const fF=f=>f==6.25?'6¼″':f==7.5?'7½″':f+'″';
+function positions(){const o=[];show.rows.forEach(r=>{if(!o.includes(P(r)))o.push(P(r))});return o}
+function byPos(){const o=positions();return [...show.rows].sort((a,b)=>o.indexOf(P(a))-o.indexOf(P(b))||nat(a.unit,b.unit))}
+function byCh(){const o=positions();return [...show.rows].sort((a,b)=>num(a.ch)-num(b.ch)||nat(a.ch,b.ch)||o.indexOf(P(a))-o.indexOf(P(b))||nat(a.unit,b.unit))}
+function byAddr(){return [...show.rows].sort((a,b)=>(a.addr===''?1:0)-(b.addr===''?1:0)||U(a)-U(b)||num(a.addr)-num(b.addr)||num(a.ch)-num(b.ch))}
+function fA(r){if(r.addr==='')return '';const a=+r.addr,f=FP(r);const s=isNaN(a)?r.addr:f>1?a+'–'+(a+f-1):String(a);return U(r)>1?U(r)+'/'+s:s}
+
+function check(){
+ const out=[],add=(lvl,msg,ids)=>out.push({lvl,msg,ids}),seen={},map={};
+ show.rows.forEach(r=>{
+  if(!r.pos||!r.unit)add('warn',`${lab(r)} needs a position and a unit number.`,[r.id]);
+  else{const k=r.pos.toLowerCase()+'|'+r.unit.toLowerCase();(seen[k]=seen[k]||[]).push(r)}
+  if(!r.type)add('warn',`${lab(r)} has no instrument type.`,[r.id]);
+  else if(T(r).unknown)add('warn',`${lab(r)}: type "${r.type}" isn't in the fixture types list, so its watts, footprint and gel frame are unknown.`,[r.id]);
+  if(r.ch==='')add('warn',`${lab(r)} has no channel, so the board can't control it.`,[r.id]);
+  else if(isNaN(+r.ch)||+r.ch<1)add('error',`${lab(r)}: channel "${r.ch}" isn't a channel number.`,[r.id]);
+  if(r.addr==='')add('warn',`${lab(r)} isn't patched to an address (dimmer).`,[r.id]);
+  else{const a=+r.addr,f=FP(r);if(isNaN(a)||a<1||a+f-1>512)add('error',`${lab(r)}: address ${fA(r)} doesn't fit in 1–512 in universe ${U(r)}.`,[r.id]);else for(let i=a;i<a+f;i++){const k=U(r)+'/'+i;(map[k]=map[k]||[]).push(r)}}
+  if(!conv(r)&&r.color&&(gelOf(r.color)||[])[0]!=='N/C')add('warn',`${lab(r)} is ${T(r).k==='led'?'an LED':'a moving light'}; it mixes its own color and usually doesn't take gel.`,[r.id]);
+ });
+ Object.values(seen).forEach(g=>{if(g.length>1)add('error',`${g[0].pos} unit ${g[0].unit} is used ${g.length} times. Unit numbers on a position should be unique.`,g.map(r=>r.id))});
+ const done=new Set();
+ Object.entries(map).forEach(([k,g])=>{if(g.length<2)return;const ids=g.map(r=>r.id),key=[...ids].sort().join();if(done.has(key))return;done.add(key);const at=k.replace(/^1\//,'');
+  if(g.every(conv)){const chs=[...new Set(g.map(r=>r.ch))];if(chs.length>1)add('error',`Address ${at} drives ${g.map(lab).join(' and ')}, but they're on different channels (${chs.join(', ')}). Lights on one dimmer always move together.`,ids);
+   const w=g.reduce((s,r)=>s+Wt(r),0);if(w>show.dimCap)add('error',`Dimmer ${at} is loaded to ${w} W, over its ${show.dimCap} W limit.`,ids)}
+  else add('error',`Addresses overlap at ${at}: ${g.map(lab).join(', ')}. A multi-channel fixture needs its whole footprint to itself.`,ids)});
+ show.rows.forEach(r=>{if(conv(r)&&r.addr!==''&&!(map[U(r)+'/'+r.addr]||[]).some(x=>x!==r)&&Wt(r)>show.dimCap)add('error',`${lab(r)} draws ${Wt(r)} W, more than one ${show.dimCap} W dimmer can carry.`,[r.id])});
+ return out.sort((a,b)=>(a.lvl==='error'?0:1)-(b.lvl==='error'?0:1))}
+
+function status(t){$('#status').textContent=t}
+function local(){try{localStorage.setItem('lpw.lib',JSON.stringify(lib))}catch(e){}}
+function col(){return db.collection('data/users/'+uid)}
+function save(){show.updated=Date.now();lib[show.id]=show;local();pend.add(show.id);clearTimeout(saveT);saveT=setTimeout(push,700);status('Saving…')}
+async function push(){
+ if(!db){status('Saved on this device '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));return}
+ if(busy){again=true;return}busy=true;
+ for(const id of [...pend]){pend.delete(id);try{if(lib[id])await col().doc(id).set(clone(lib[id]));else await col().doc(id).delete();status('Saved to your account '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}catch(e){status('Not saved to your account yet; kept in this browser')}}
+ busy=false;if(again){again=false;push()}}
+function commit(fn){hist.push(JSON.stringify(show));if(hist.length>80)hist.shift();fn();dirty=true;if(show.sample)show.sample=false;save();refresh()}
+function undo(){if(!hist.length)return;show=JSON.parse(hist.pop());lib[show.id]=show;save();renderAll()}
+
+function figs(){
+ const is=check(),er=is.filter(i=>i.lvl==='error').length;
+ const chs=new Set(show.rows.filter(r=>r.ch!=='').map(r=>r.ch)).size;
+ const used=new Set();show.rows.forEach(r=>{if(r.addr!==''&&!isNaN(+r.addr))for(let i=0;i<FP(r);i++)used.add(U(r)+'/'+(+r.addr+i))});
+ const w=show.rows.reduce((s,r)=>s+Wt(r),0);
+ $('#figs').innerHTML=`<div class="fg"><b>${show.rows.length}</b><span>instruments</span></div><div class="fg"><b>${chs}</b><span>channels used</span></div><div class="fg"><b>${used.size}</b><span>DMX addresses used</span></div><div class="fg"><b>${(w/1000).toFixed(1)} kW</b><span>${Math.round(w/show.volts)} A at ${show.volts} V</span></div><button class="fg" data-go="check"><b>${er} / ${is.length-er}</b><span>errors / warnings</span></button>`;
+ return is}
+function header(){
+ $('#showName').textContent=show.name||'Untitled show';
+ $('#meta').textContent=[show.designer&&'Lighting design: '+show.designer,show.venue,show.dates].filter(Boolean).join('  ·  ');
+ $('#samp').hidden=!show.sample;$('#undo').disabled=!hist.length;
+ const is=figs();
+ $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${l}${k==='check'&&is.length?`<span class="badge">${is.length}</span>`:''}</button>`).join('');
+ const uniq=k=>[...new Set(show.rows.map(r=>r[k]).filter(Boolean))].sort(nat);
+ $('#lists').innerHTML=`<datalist id="dl-pos">${uniq('pos').map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl-type">${show.types.map(t=>`<option value="${esc(t.n)}">`).join('')}</datalist><datalist id="dl-color">${GELS.map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('')}</datalist><datalist id="dl-gobo">${uniq('gobo').map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl-acc">${['Top hat','Half hat','Barn doors','Iris','Color scroller','Donut'].concat(uniq('acc')).filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`}
+
+const plot=$('#plot'),svg=$('#psvg');
+function sym(r,x,y,z){
+ const k=T(r).k,g=gelOf(r.color),fill=k==='led'?'url(#ledg)':g?g[2]:r.color?'#d9d9d9':'var(--bg)',st=`fill="${fill}" stroke="var(--ink)" stroke-width="1.4"`;
+ let s='';
+ if(k==='ers')s=`<rect x="${x-z*.55}" y="${y-z*.95}" width="${z*1.1}" height="${z*1.25}" rx="2" ${st}/><path d="M${x-z*.42} ${y+z*.3}h${z*.84}l${z*.24} ${z*.8}h${-z*1.32}z" ${st}/>`;
+ else if(k==='fres')s=`<rect x="${x-z*.75}" y="${y-z*.8}" width="${z*1.5}" height="${z*1.55}" rx="${z*.45}" ${st}/><path d="M${x-z*.55} ${y+z*.5}q${z*.55} ${z*.35} ${z*1.1} 0" fill="none" stroke="var(--ink)"/>`;
+ else if(k==='par')s=`<circle cx="${x}" cy="${y}" r="${z*.85}" ${st}/><circle cx="${x}" cy="${y}" r="${z*.4}" fill="none" stroke="var(--ink)"/>`;
+ else if(k==='led')s=`<rect x="${x-z*.9}" y="${y-z*.65}" width="${z*1.8}" height="${z*1.3}" rx="3" ${st}/>`;
+ else if(k==='mover')s=`<path d="M${x-z} ${y-z*.9}v${z*.9}a${z} ${z} 0 0 0 ${z*2} 0v${-z*.9}" fill="none" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="${z*.7}" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/><circle cx="${x}" cy="${y+z*.15}" r="${z*.3}" fill="var(--ink)"/>`;
+ else s=`<rect x="${x-z*.7}" y="${y-z*.7}" width="${z*1.4}" height="${z*1.4}" ${st}/>`;
+ return s}
+function drawPlot(){
+ const W=plot.clientWidth||800,pos=positions(),nar=W<560,rh=nar?104:86;
+ const H=Math.max(140,pos.length*rh+12);plot.style.height=H+'px';
+ const gx=nar?14:160,right=W-14;let s='<defs><linearGradient id="ledg" x1="0" x2="1"><stop offset="0" stop-color="#ff5c8a"/><stop offset=".5" stop-color="#ffd25c"/><stop offset="1" stop-color="#5cc8ff"/></linearGradient></defs>';
+ if(!show.rows.length)s+=`<text x="${W/2}" y="74" text-anchor="middle" class="pl">Add instruments in the worksheet and they appear here</text>`;
+ pos.forEach((p,pi)=>{
+  const y0=6+pi*rh,py=y0+(nar?64:46),rs=show.rows.filter(r=>P(r)===p).sort((a,b)=>nat(a.unit,b.unit));
+  const sp=(right-gx)/Math.max(rs.length,1),z=Math.max(5,Math.min(14,sp*.34));
+  s+=nar?`<text class="pl" x="${gx}" y="${y0+15}">${esc(p)}</text>`:`<text class="pl" x="${gx-16}" y="${py+5}" text-anchor="end">${esc(p.length>18?p.slice(0,17)+'…':p)}</text>`;
+  s+=`<line x1="${gx}" x2="${right}" y1="${py}" y2="${py}" stroke="var(--blue)" stroke-width="2.4" stroke-linecap="round"/>`;
+  rs.forEach((r,i)=>{const x=gx+sp*(i+.5),on=r.id===sel;
+   s+=`<g data-id="${r.id}"><title>${esc(lab(r)+' · '+(r.type||'no type')+' · ch '+(r.ch||'—')+(r.color?' · '+r.color:'')+(r.purpose?' · '+r.purpose:''))}</title><rect x="${x-sp/2}" y="${py-40}" width="${sp}" height="78" fill="transparent"/>`;
+   if(on)s+=`<circle cx="${x}" cy="${py+2}" r="${z*1.7}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
+   s+=sym(r,x,py+3,z);
+   if(sp>=18){const cr=sp>=26?10:7;s+=r.ch!==''?`<circle cx="${x}" cy="${py-30}" r="${cr}" fill="var(--bg)" stroke="var(--blue)" stroke-width="1.4"/><text class="chn" x="${x}" y="${py-26}" text-anchor="middle" ${sp<26?'style="font-size:9px"':''}>${esc(String(r.ch).slice(0,3))}</text>`:`<circle cx="${x}" cy="${py-30}" r="${cr}" fill="none" stroke="var(--acc)" stroke-dasharray="3 2" stroke-width="1.4"/>`}
+   if(sp>=22)s+=`<text x="${x}" y="${py+32}" text-anchor="middle">${esc(String(r.unit).slice(0,4))}</text>`;
+   s+='</g>'})});
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s}
+const ro=new ResizeObserver(()=>drawPlot());ro.observe(plot);
+
+function tbl(heads,rows){return `<div class="scroll"><table><thead><tr>${heads.map(h=>`<th class="${h[1]||''}">${h[0]}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
+const td=(v,c)=>`<td class="${c||''}">${esc(v)}</td>`;
+const colTd=c=>`<td>${c?`<i class="sw" style="background:${swatch(c)}"></i>`:''}${esc(c)}</td>`;
+function schedHTML(){return positions().map(p=>{const rs=byPos().filter(r=>P(r)===p);return `<h3>${esc(p)}<span>${rs.length} unit${rs.length===1?'':'s'}</span></h3>`+tbl([['U#','n'],['Type'],['Watts','n'],['Purpose'],['Color'],['Gobo'],['Ch','n'],['Addr','n'],['Circuit'],['Accessory']],rs.map(r=>`<tr>${td(r.unit,'n')}${td(r.type)}${td(Wt(r)||'','n')}${td(r.purpose)}${colTd(r.color)}${td(r.gobo)}${td(r.ch,'n')}${td(fA(r),'n')}${td(r.circuit)}${td(r.acc)}</tr>`))}).join('')||'<p class="empty">No instruments yet.</p>'}
+function hookHTML(){let prev=null;return tbl([['Ch','n'],['Addr','n'],['Position'],['U#','n'],['Type'],['Purpose'],['Color'],['Gobo']],byCh().map(r=>{const st=r.ch!==prev;prev=r.ch;return `<tr class="${st?'g':''}">${td(st?(r.ch||'none'):'','n')}${td(fA(r),'n')}${td(r.pos)}${td(r.unit,'n')}${td(r.type)}${td(r.purpose)}${colTd(r.color)}${td(r.gobo)}</tr>`}))}
+function patchHTML(){
+ const rs=byAddr(),pat=rs.filter(r=>r.addr!==''),un=rs.filter(r=>r.addr==='');let prev=null;
+ const load=r=>show.rows.filter(x=>x.addr===r.addr&&U(x)===U(r)&&conv(x)).reduce((s,x)=>s+Wt(x),0);
+ return tbl([['Address','n'],['Footprint','n'],['Ch','n'],['Position'],['U#','n'],['Type'],['Dimmer load','n']],pat.map(r=>{const k=U(r)+'/'+r.addr,st=k!==prev;prev=k;return `<tr class="${st?'g':''}">${td(st?fA(r):'','n')}${td(FP(r),'n')}${td(r.ch,'n')}${td(r.pos)}${td(r.unit,'n')}${td(r.type)}${td(st&&conv(r)?load(r)+' W':'','n')}</tr>`}))+(un.length?`<h3>Not patched yet<span>${un.length}</span></h3>`+tbl([['Position'],['U#','n'],['Type'],['Ch','n']],un.map(r=>`<tr>${td(r.pos)}${td(r.unit,'n')}${td(r.type)}${td(r.ch,'n')}</tr>`)):'')}
+function cuts(){const m={};show.rows.forEach(r=>{const f=+T(r).f;if(!f||!conv(r))return;gelCodes(r.color).forEach(c=>{if(c.toUpperCase()==='N/C')return;const k=c.toUpperCase()+'|'+f;(m[k]=m[k]||{c:c.toUpperCase(),f,n:0}).n++})});return Object.values(m).sort((a,b)=>nat(a.c,b.c)||a.f-b.f)}
+function colorHTML(){
+ const cs=cuts(),per=f=>Math.max(1,Math.floor(20/f)*Math.floor(24/f));
+ const bySheet={};cs.forEach(x=>{bySheet[x.c]=(bySheet[x.c]||0)+x.n/per(x.f)});
+ const gob={};show.rows.forEach(r=>{if(r.gobo)(gob[r.gobo]=gob[r.gobo]||[]).push(r)});
+ return `<div class="cols2"><div><h3>Gel cut list<span>${cs.reduce((s,x)=>s+x.n,0)} cuts</span></h3>`+(cs.length?tbl([['Color'],['Name'],['Frame','n'],['Cuts','n']],cs.map(x=>{const g=GELS.find(g=>g[0].toUpperCase()===x.c);return `<tr>${colTd(x.c)}${td(g?g[1]:'')}${td(fF(x.f),'n')}${td(x.n,'n')}</tr>`})):'<p class="empty">No gel used yet.</p>')+
+ `<h3>Sheets to order<span>estimate, 20″ × 24″ sheets</span></h3>`+(cs.length?tbl([['Color'],['Sheets','n']],Object.entries(bySheet).map(([c,v])=>`<tr>${colTd(c)}${td(Math.ceil(v),'n')}</tr>`)):'')+
+ `<p class="note">Codes joined with + (like L162+R119) count as separate cuts in the same frame. LED and moving lights are left out. Swatches are approximate.</p></div><div><h3>Gobos<span>${Object.keys(gob).length} patterns</span></h3>`+(Object.keys(gob).length?tbl([['Gobo'],['Qty','n'],['Used in']],Object.entries(gob).sort((a,b)=>nat(a[0],b[0])).map(([g,rs])=>`<tr>${td(g)}${td(rs.length,'n')}${td(rs.map(lab).join(', '))}</tr>`)):'<p class="empty">No gobos yet.</p>')+'</div></div>'}
+function equipHTML(){
+ const m={};show.rows.forEach(r=>{const k=r.type||'(no type)';(m[k]=m[k]||{n:0,w:0}).n++;m[k].w+=Wt(r)});
+ const acc={};show.rows.forEach(r=>String(r.acc||'').split(',').map(x=>x.trim()).filter(Boolean).forEach(a=>acc[a]=(acc[a]||0)+1));
+ const tw=show.rows.reduce((s,r)=>s+Wt(r),0);
+ return `<div class="cols2"><div><h3>Instruments by type</h3>`+tbl([['Type'],['Kind'],['Qty','n'],['Total watts','n']],Object.entries(m).sort((a,b)=>nat(a[0],b[0])).map(([k,v])=>`<tr>${td(k)}${td(KINDS[T({type:k}).k])}${td(v.n,'n')}${td(v.w.toLocaleString()+' W','n')}</tr>`).concat(`<tr class="g"><td><b>Total</b></td><td></td>${td(show.rows.length,'n')}<td class="n"><b>${tw.toLocaleString()} W</b></td></tr>`))+
+ `<p class="note">About ${Math.round(tw/show.volts)} A at ${show.volts} V if everything is at full.</p></div><div><h3>Accessories</h3>`+(Object.keys(acc).length?tbl([['Accessory'],['Qty','n']],Object.entries(acc).sort((a,b)=>nat(a[0],b[0])).map(([k,v])=>`<tr>${td(k)}${td(v,'n')}</tr>`)):'<p class="empty">No accessories listed.</p>')+
+ `<h3>By position</h3>`+tbl([['Position'],['Units','n']],positions().map(p=>`<tr>${td(p)}${td(show.rows.filter(r=>P(r)===p).length,'n')}</tr>`))+'</div></div>'}
+
+const view=$('#view');
+function rowHTML(r){return `<tr data-id="${r.id}" class="${sel===r.id?'sel':''}">${COLS.map(([k,l])=>`<td>${k==='color'?`<div class="cw"><i class="sw" style="background:${swatch(r.color)}"></i>`:''}<input id="${r.id}-${k}" data-k="${k}" value="${esc(r[k])}" aria-label="${l}"${LISTS[k]?` list="${LISTS[k]}"`:''}${k==='watt'?` placeholder="${T(r).w||''}"`:''}${['unit','ch','univ','addr','watt'].includes(k)?' inputmode="numeric"':''} autocomplete="off">${k==='color'?'</div>':''}</td>`).join('')}<td class="rowact"><button data-act="dup">Copy</button><button data-act="del">Delete</button></td></tr>`}
+function sheetRows(){let rs=sortBy==='ch'?byCh():sortBy==='addr'?byAddr():sortBy==='entry'?[...show.rows]:byPos();if(q){const k=q.toLowerCase();rs=rs.filter(r=>COLS.some(c=>String(r[c[0]]||'').toLowerCase().includes(k)))}return rs}
+function fillBody(){const rs=sheetRows();$('#sbody').innerHTML=rs.map(rowHTML).join('');$('#sempty').hidden=!!rs.length;$('#sempty').textContent=show.rows.length?'Nothing matches that search.':'No instruments yet. Add one, add several at once, or import a CSV from Export & import.'}
+function renderSheet(){
+ view.innerHTML=`<div class="tool"><input id="q" type="search" placeholder="Search everything" value="${esc(q)}" aria-label="Search"><select id="sort" aria-label="Sort"><option value="pos">Sort by position & unit</option><option value="ch">Sort by channel</option><option value="addr">Sort by address</option><option value="entry">Order entered</option></select><button class="btn pri" id="addOne">Add instrument</button><button class="btn" id="addMany">Add several…</button></div>
+ <div class="panel" id="multi" hidden><div class="fgrid"><label>Position<input id="m-pos" list="dl-pos"></label><label>Type<input id="m-type" list="dl-type"></label><label>How many<input id="m-n" inputmode="numeric" value="6"></label><label>First unit #<input id="m-u" inputmode="numeric" value="1"></label><label>First channel<input id="m-ch" inputmode="numeric"></label><label>First address<input id="m-a" inputmode="numeric"></label><label>Color<input id="m-c" list="dl-color"></label><button class="btn pri" id="m-go">Add these</button></div><p class="note">Channels count up by one; addresses count up by each fixture's footprint.</p></div>
+ <div class="scroll"><table class="sheet"><colgroup>${COLS.map(c=>`<col style="width:${c[2]}em">`).join('')}<col style="width:7.5em"></colgroup><thead><tr>${COLS.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody id="sbody"></tbody></table></div><p class="empty" id="sempty" hidden></p>
+ <p class="note">Enter moves down the column, Shift+Enter moves up. Leave Watts blank to use the type's wattage. Universe/address are DMX; for a dimmer rack, use the dimmer number as the address.</p>`;
+ $('#sort').value=sortBy;fillBody()}
+function renderTab(){
+ const H=(t,l)=>`<h2 class="v">${t}</h2><p class="lead">${l}</p>`;
+ if(tab==='sheet')return renderSheet();
+ if(tab==='sched')view.innerHTML=H('Instrument schedule','Every instrument, grouped by hanging position and sorted by unit number. Hang and focus from this.')+schedHTML();
+ if(tab==='hook')view.innerHTML=H('Channel hookup','Sorted by channel, so the programmer and board op can see what each channel controls.')+hookHTML();
+ if(tab==='patch')view.innerHTML=H('Patch','Sorted by DMX address (or dimmer). A gap in the address column means instruments share a dimmer.')+patchHTML();
+ if(tab==='color')view.innerHTML=H('Color &amp; gobos','The cut list for the gel room and the patterns to pull.')+colorHTML();
+ if(tab==='equip')view.innerHTML=H('Equipment','What to pull from stock, and the power the rig draws.')+equipHTML();
+ if(tab==='check'){const is=check();view.innerHTML=H('Check','Problems the electrics crew would catch at hang. Errors break the show; warnings are worth a look.')+(is.length?`<ul class="issues">${is.map(i=>`<li class="${i.lvl}"><span class="lvl">${i.lvl==='error'?'Error':'Warning'}</span><p>${esc(i.msg)}</p><button class="btn" data-jump="${i.ids[0]}">Go to it</button></li>`).join('')}</ul>`:'<p class="empty">No problems found. Nice paperwork.</p>')}
+ if(tab==='show')renderShow()}
+function renderShow(){
+ const F=(k,l)=>`<label>${l}<input id="s-${k}" data-s="${k}" value="${esc(show[k])}"></label>`;
+ const list=Object.values(lib).filter(x=>x&&x.rows).sort((a,b)=>(b.updated||0)-(a.updated||0));
+ view.innerHTML=`<h2 class="v">Show &amp; types</h2><p class="lead">Title block details, the fixture types this show uses, and your saved shows.</p>
+ <div class="panel"><div class="fgrid">${F('name','Show title')}${F('designer','Lighting designer')}${F('asst','Assistant LD')}${F('me','Master electrician')}${F('venue','Venue')}${F('dates','Dates')}<label>Dimmer capacity (W)<input id="s-dimCap" data-s="dimCap" inputmode="numeric" value="${show.dimCap}"></label><label>Voltage<input id="s-volts" data-s="volts" inputmode="numeric" value="${show.volts}"></label></div></div>
+ <h3>Fixture types<span>footprint = DMX channels; frame = gel frame size in inches (0 for no gel)</span></h3>
+ <div class="scroll"><table class="types"><thead><tr><th>Type name</th><th>Kind</th><th class="n">Watts</th><th class="n">Footprint</th><th class="n">Frame</th><th></th></tr></thead><tbody>${show.types.map((t,i)=>`<tr><td><input id="t${i}-n" data-ti="${i}" data-tf="n" value="${esc(t.n)}" style="width:100%"></td><td><select id="t${i}-k" data-ti="${i}" data-tf="k">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}"${t.k===k?' selected':''}>${l}</option>`).join('')}</select></td>${['w','fp','f'].map(f=>`<td class="n"><input id="t${i}-${f}" data-ti="${i}" data-tf="${f}" value="${t[f]}" inputmode="decimal" style="width:5.5em;text-align:right"></td>`).join('')}<td><button class="btn" data-tdel="${i}">Remove</button></td></tr>`).join('')}</tbody></table></div>
+ <p><button class="btn" id="tadd">Add a fixture type</button></p><p class="note">LED and moving light footprints here are generic; check the fixture's manual for the mode you use. Renaming a type updates every instrument using it.</p>
+ <h3>Your shows<span>${list.length} saved</span></h3>
+ <div class="showlist">${list.map(x=>`<div><span class="${x.id===show.id?'cur':''}">${esc(x.name||'Untitled show')} · ${x.rows.length} instruments${x.id===show.id?' (open)':''}</span><span>${x.id===show.id?'':`<button class="btn" data-open="${x.id}">Open</button>`}</span></div>`).join('')||'<p class="note">Nothing saved yet. The sample saves as soon as you change it.</p>'}</div>
+ <p class="tool" style="margin-top:12px"><button class="btn pri" id="newShow">New blank show</button><button class="btn" id="dupShow">Duplicate this show</button><button class="btn" id="sampShow">Load the sample show</button><button class="btn dng" id="delShow">${delArm===show.id?'Click again to delete':'Delete this show'}</button></p>`}
+function renderAll(){header();drawPlot();renderTab()}
+function refresh(){header();drawPlot();if(tab!=='sheet')renderTab()}
+function openShow(s){show=s;hist=[];sel=null;q='';renderAll();window.scrollTo(0,0)}
+function jump(id){tab='sheet';q='';header();renderTab();const tr=view.querySelector(`tr[data-id="${id}"]`);if(!tr)return;sel=id;tr.classList.add('sel','flash');tr.scrollIntoView({block:'center'});tr.querySelector('input').focus({preventScroll:true});drawPlot()}
+function newRow(o){const r=blankRow(o);show.rows.push(r);return r}
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button,[data-id]');if(!t)return;
+ if(t.dataset.t){tab=t.dataset.t;header();renderTab();return}
+ if(t.dataset.go){tab=t.dataset.go;header();renderTab();$('#tabs').scrollIntoView({block:'start'});return}
+ if(t.closest('#psvg')&&t.dataset.id){jump(t.dataset.id);return}
+ if(t.dataset.jump){jump(t.dataset.jump);return}
+ if(t.id==='undo')return undo();
+ if(t.dataset.act){const id=t.closest('tr').dataset.id,i=show.rows.findIndex(r=>r.id===id),r=show.rows[i];
+  if(t.dataset.act==='del')commit(()=>show.rows.splice(i,1));
+  else commit(()=>show.rows.splice(i+1,0,Object.assign(clone(r),{id:rid(),unit:isNaN(+r.unit)?r.unit:String(+r.unit+1)})));
+  fillBody();return}
+ if(t.id==='addOne'){const b=show.rows.find(r=>r.id===sel)||show.rows[show.rows.length-1];const u=b?Math.max(0,...show.rows.filter(r=>r.pos===b.pos).map(r=>+r.unit||0))+1:1;let r;commit(()=>{r=newRow({pos:b?b.pos:'',type:b?b.type:'',unit:String(u)})});jump(r.id);return}
+ if(t.id==='addMany'){const m=$('#multi');m.hidden=!m.hidden;if(!m.hidden)$('#m-pos').focus();return}
+ if(t.id==='m-go'){const v=k=>$('#m-'+k).value.trim(),n=Math.min(100,Math.max(1,+v('n')||1)),u=+v('u')||1,ch=v('ch'),a=v('a');let last;
+  commit(()=>{let ad=+a;for(let i=0;i<n;i++){last=newRow({pos:v('pos'),type:v('type'),unit:String(u+i),color:v('c'),ch:ch&&!isNaN(+ch)?String(+ch+i):'',addr:a&&!isNaN(+a)?String(ad):''});ad+=FP(last)}});
+  sortBy='pos';renderSheet();if(last)jump(last.id);return}
+ if(t.id==='tadd'){commit(()=>show.types.push({n:'New type '+(show.types.length+1),w:575,fp:1,f:6.25,k:'ers'}));renderShow();return}
+ if(t.dataset.tdel){commit(()=>show.types.splice(+t.dataset.tdel,1));renderShow();return}
+ if(t.dataset.open){openShow(lib[t.dataset.open]);status('Opened');return}
+ if(t.id==='newShow'){const s=blankShow();lib[s.id]=s;openShow(s);tab='show';save();renderAll();$('#s-name').focus();$('#s-name').select();return}
+ if(t.id==='dupShow'){const s=Object.assign(clone(show),{id:rid(),name:show.name+' copy',sample:false});lib[s.id]=s;openShow(s);save();return}
+ if(t.id==='sampShow'){openShow(sample());status('Sample loaded; it saves as a new show when you change it');return}
+ if(t.id==='delShow'){if(delArm!==show.id){delArm=show.id;renderShow();return}delArm=null;const id=show.id;delete lib[id];local();pend.add(id);push();const next=Object.values(lib).filter(x=>x&&x.rows).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];openShow(next||sample());tab='show';renderAll();status('Show deleted');return}
+ if(t.dataset.x){$('#menu').open=false;doX(t.dataset.x)}
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.dataset.k){const id=t.closest('tr').dataset.id,r=show.rows.find(x=>x.id===id);if(!r)return;const v=t.value.trim();if(r[t.dataset.k]===v)return;
+  commit(()=>{r[t.dataset.k]=v});const tr=t.closest('tr');if(t.dataset.k==='color')tr.querySelector('.sw').style.background=swatch(v);if(t.dataset.k==='type')tr.querySelector('[data-k=watt]').placeholder=T(r).w||'';return}
+ if(t.dataset.s){const k=t.dataset.s,v=(k==='dimCap'||k==='volts')?(Math.max(1,+t.value)||show[k]):t.value.trim();commit(()=>{show[k]=v});return}
+ if(t.dataset.tf){const ty=show.types[+t.dataset.ti],f=t.dataset.tf;let v=t.value.trim();if(f!=='n'&&f!=='k')v=Math.max(0,+v||0);if(f==='n'&&!v)return renderShow();commit(()=>{if(f==='n')show.rows.forEach(r=>{if(r.type===ty.n)r.type=v});ty[f]=v});return}
+ if(t.id==='sort'){sortBy=t.value;fillBody();return}
+ if(t.id==='fileIn')readFile(t.files[0]);
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;fillBody()}});
+document.addEventListener('keydown',e=>{
+ const t=e.target;
+ if(e.key==='Enter'&&t.dataset&&t.dataset.k){e.preventDefault();const tr=t.closest('tr'),nx=e.shiftKey?tr.previousElementSibling:tr.nextElementSibling;t.dispatchEvent(new Event('change',{bubbles:true}));if(nx){const i=nx.querySelector(`[data-k="${t.dataset.k}"]`);i.focus();i.select()}return}
+ if((e.metaKey||e.ctrlKey)&&e.key==='z'&&!e.shiftKey&&!/INPUT|SELECT|TEXTAREA/.test(t.tagName)){e.preventDefault();undo()}
+ if(e.key==='Escape')$('#menu').open=false;
+});
+document.addEventListener('focusin',e=>{const tr=e.target.closest&&e.target.closest('.sheet tr[data-id]');if(tr&&tr.dataset.id!==sel){sel=tr.dataset.id;view.querySelectorAll('.sheet tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');drawPlot()}});
+
+const csvCell=v=>/[",\n]/.test(v=String(v??''))?'"'+v.replace(/"/g,'""')+'"':v;
+const csv=(sep=',')=>[COLS.map(c=>c[1])].concat(byPos().map(r=>COLS.map(([k])=>k==='watt'?Wt(r)||'':r[k]))).map(a=>a.map(sep===','?csvCell:v=>String(v??'').replace(/[\t\n]/g,' ')).join(sep)).join('\n');
+const fname=ext=>(String(show.name||'show').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'show')+' lighting'+ext;
+function reportHTML(){
+ const css='body{font:11pt/1.4 Helvetica,Arial,sans-serif;color:#111;margin:24px}h1{font-size:22pt;margin:0}h2{font-size:15pt;color:#2236a8;border-bottom:2px solid #2236a8;padding-bottom:4px;margin-top:28px;break-before:page}h2:first-of-type{break-before:auto}h3{font-size:12pt;margin:16px 0 4px}h3 span{font-weight:400;color:#555;margin-left:8px}table{border-collapse:collapse;width:100%;font-size:10pt}th{text-align:left;border-bottom:1.5px solid #2236a8;padding:4px}td{border-bottom:1px solid #ccd;padding:4px;vertical-align:top}.n{text-align:right;white-space:nowrap}tr.g td{border-top:1.5px solid #99a}.sw{display:inline-block;width:10px;height:10px;border:1px solid #555;border-radius:50%;margin-right:4px}.cols2{display:block}.note{color:#555;font-size:9pt}.empty{color:#777}tr{break-inside:avoid}';
+ const meta=[show.designer&&'Lighting design: '+show.designer,show.asst&&'Assistant: '+show.asst,show.me&&'Master electrician: '+show.me,show.venue,show.dates].filter(Boolean).map(esc).join(' · ');
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} lighting paperwork</title><style>${css}</style></head><body><h1>${esc(show.name)}</h1><p>${meta}<br>Printed ${new Date().toLocaleDateString()}</p><h2>Instrument schedule</h2>${schedHTML()}<h2>Channel hookup</h2>${hookHTML()}<h2>Patch</h2>${patchHTML()}<h2>Color &amp; gobos</h2>${colorHTML()}<h2>Equipment</h2>${equipHTML()}</body></html>`}
+const inClaude=!!(window.claude&&window.claude.use);
+function blobOf(filename,data){return new Blob([data],{type:/\.html$/.test(filename)?'text/html':/\.json$/.test(filename)?'application/json':'text/csv'})}
+async function dlSave(filename,data){
+ if(dl){try{await dl.save({filename,data});status('Downloaded '+filename)}catch(e){status('Download cancelled')}return}
+ if(inClaude){status('Downloads aren’t available in this view. Use Copy instead.');return}
+ const u=URL.createObjectURL(blobOf(filename,data)),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);status('Downloaded '+filename)}
+async function doX(x){
+ if(x==='report'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('r.html',reportHTML().replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script></body>'))),'_blank');if(w){status('Paperwork opened in a new tab to print');return}}return dlSave(fname('.html'),reportHTML())}
+ if(x==='csv')return dlSave(fname('.csv'),csv());
+ if(x==='json')return dlSave(fname('.json'),JSON.stringify(Object.assign(clone(show),{format:'light-paperwork-lab'}),null,1));
+ if(x==='copy'){try{await navigator.clipboard.writeText(csv('\t'));status('Copied. Paste into Google Sheets or Excel.')}catch(e){status('Copy was blocked by the browser')}return}
+ if(x==='open'){$('#fileIn').value='';$('#fileIn').click()}}
+function parseCSV(t){const out=[];let row=[],f='',qd=false;for(let i=0;i<t.length;i++){const c=t[i];if(qd){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else qd=false}else f+=c}else if(c==='"')qd=true;else if(c===','||c==='\t'){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);out.push(row)}return out.filter(r=>r.some(v=>v.trim()))}
+const ALIAS={position:'pos',pos:'pos','hanging position':'pos',unit:'unit','unit#':'unit','u#':'unit','unit number':'unit',type:'type','instrument type':'type',instrument:'type',watts:'watt',wattage:'watt',watt:'watt',purpose:'purpose',focus:'purpose',color:'color',colour:'color',gel:'color',gobo:'gobo',template:'gobo',channel:'ch',ch:'ch',chan:'ch',universe:'univ',univ:'univ',address:'addr',addr:'addr',dimmer:'addr','dmx address':'addr',circuit:'circuit',accessory:'acc',accessories:'acc',notes:'notes',note:'notes'};
+function readFile(file){if(!file)return;const rd=new FileReader();rd.onload=()=>{const t=String(rd.result||'');
+ if(/\.json$/i.test(file.name)||/^\s*\{/.test(t)){try{const s=JSON.parse(t);if(!s||!Array.isArray(s.rows))throw 0;const keys=['pos','unit','type','watt','purpose','color','gobo','ch','univ','addr','circuit','acc','notes'];
+   const ns=Object.assign(blankShow(),{name:String(s.name||'Imported show'),designer:String(s.designer||''),asst:String(s.asst||''),me:String(s.me||''),venue:String(s.venue||''),dates:String(s.dates||''),dimCap:+s.dimCap||2400,volts:+s.volts||120});
+   if(Array.isArray(s.types))ns.types=s.types.filter(x=>x&&x.n).map(x=>({n:String(x.n),w:+x.w||0,fp:+x.fp||1,f:+x.f||0,k:KINDS[x.k]?x.k:'other'}));
+   ns.rows=s.rows.map(r=>{const o=blankRow();keys.forEach(k=>o[k]=String(r[k]??''));return o});lib[ns.id]=ns;openShow(ns);save();status('Opened '+file.name)}catch(e){status('That file isn’t a show file from this page')}return}
+ const rows=parseCSV(t);if(rows.length<2){status('No rows found in that CSV');return}
+ const map=rows[0].map(h=>ALIAS[h.trim().toLowerCase()]||null);if(!map.some(Boolean)){status('Couldn’t match the CSV headings (try Position, Unit, Type, Channel, Address…)');return}
+ commit(()=>rows.slice(1).forEach(r=>{const o={};map.forEach((k,i)=>{if(k)o[k]=String(r[i]||'').trim()});newRow(o)}));tab='sheet';renderAll();status(`Imported ${rows.length-1} instruments`)};rd.readAsText(file)}
+
+renderAll();
+status(Object.keys(lib).length?'Opened your last show':'Sample show loaded');
+(async()=>{
+ if(!inClaude){status(Object.keys(lib).length?'Saved on this device':'Your work saves on this device');return}
+ claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+ try{const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u){status('Saving in this browser only');return}
+  uid=await u.id();if(!uid){status('Saving in this browser only');return}db=d;
+  const tm=setTimeout(()=>status('Still loading your saved shows…'),10000);
+  const snap=await col().get();clearTimeout(tm);
+  snap.docs.forEach(x=>{const v=x.data();if(v&&Array.isArray(v.rows)&&v.id&&(!lib[v.id]||(lib[v.id].updated||0)<(v.updated||0)))lib[v.id]=clone(v)});local();
+  if(!dirty){const best=Object.values(lib).filter(x=>x&&x.rows).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(best&&best.id!==show.id)openShow(best);else if(best)show=best;}
+  if(tab==='show')renderShow();
+  status(snap.docs.length?'Your shows are saved to your account':'Changes save to your account');if(pend.size)push();
+ }catch(e){status('Saving in this browser only')}
+})();
+}
+</script>
+</body></html>
