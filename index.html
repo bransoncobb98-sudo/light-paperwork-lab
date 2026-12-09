@@ -185,6 +185,7 @@ dialog::backdrop{background:#0b1230aa}
    <details class="menu" id="menu"><summary>Export &amp; import</summary><div class="pop">
     <small>Download</small>
     <button data-x="plot">Print light plot</button>
+    <button data-x="magic">Print magic sheet</button>
     <button data-x="report">Printable paperwork</button>
     <button data-x="csv">Worksheet spreadsheet (.csv)</button>
     <button data-x="json">Show file backup (.json)</button>
@@ -243,10 +244,14 @@ const KINDS={ers:'Ellipsoidal',fres:'Fresnel',par:'PAR',led:'LED',mover:'Moving 
 const PKINDS={electric:'Electric',foh:'Front of house',boxboom:'Box boom',boom:'Boom',ladder:'Ladder',floor:'Floor',other:'Other'};
 const COLS=[['pos','Position',9],['unit','U#',3.6],['type','Type',10.5],['purpose','Purpose',11],['aim','Aim°',4],['color','Color',6.2],['gobo','Gobo',8],['ch','Ch',3.8],['circuit','Circuit',5.4],['univ','Univ',3.6],['addr','Dim/Addr',5],['watt','Watts',4.8],['acc','Accessory',7.5],['notes','Notes',10]];
 const LISTS={pos:'dl-pos',type:'dl-type',color:'dl-color',gobo:'dl-gobo',acc:'dl-acc'};
-const TABS=[['sheet','Worksheet'],['dnd','Drag & design'],['hang','Positions & dimmers'],['venue','Venue'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types']];
+const TABS=[['sheet','Worksheet'],['dnd','Drag & design'],['magic','Magic sheet'],['hang','Positions & dimmers'],['venue','Venue'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types']];
 function blankRow(o){return Object.assign({id:rid(),pos:'',unit:'',type:'',watt:'',purpose:'',aim:'',px:'',color:'',gobo:'',ch:'',univ:'1',addr:'',circuit:'',acc:'',notes:''},o)}
-function blankShow(name){return {id:rid(),name:name||'Untitled show',designer:'',asst:'',me:'',venue:'',venueId:'',dates:'',dimCap:2400,volts:120,types:clone(DEFTYPES),hang:[],rows:[],plan:normPlan(),updated:Date.now()}}
+function blankShow(name){return {id:rid(),name:name||'Untitled show',designer:'',asst:'',me:'',venue:'',venueId:'',dates:'',dimCap:2400,volts:120,types:clone(DEFTYPES),hang:[],rows:[],plan:normPlan(),magic:normMagic(),updated:Date.now()}}
 function mkPos(name,kind,prefix,n,d0){return {id:rid(),name,kind,notes:'',circuits:Array.from({length:n},(_,i)=>({c:prefix+(i+1),d:d0?String(d0+i):''}))}}
+function normMagic(m){m=m&&typeof m==='object'?m:{};const pos={},cfg={};
+ if(m.pos&&typeof m.pos==='object')for(const k in m.pos){const p=m.pos[k];if(p&&isFinite(+p.x)&&isFinite(+p.y))pos[String(k)]={x:+p.x,y:+p.y}}
+ if(m.cfg&&typeof m.cfg==='object')for(const k in m.cfg){const c=m.cfg[k];if(c&&typeof c==='object')cfg[String(k)]={label:String(c.label||'').slice(0,80),dir:String(c.dir||''),hide:!!c.hide}}
+ return {pos,cfg,notes:String(m.notes||'').slice(0,2000)}}
 function normPlan(pl){pl=pl&&typeof pl==='object'?pl:{};const num=(v,d)=>isFinite(+v)?+v:d;
  const pos={};if(pl.pos&&typeof pl.pos==='object')for(const k in pl.pos){const c=pl.pos[k];if(c&&typeof c==='object')pos[String(k)]={x1:num(c.x1,180),y1:num(c.y1,100),x2:num(c.x2,1150),y2:num(c.y2,100)}}
  return {on:!!pl.on,img:typeof pl.img==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(pl.img)?pl.img:'',iw:+pl.iw||0,ih:+pl.ih||0,op:Math.min(1,Math.max(.15,num(pl.op,.55))),H:Math.min(2400,Math.max(300,num(pl.H,800))),
@@ -257,7 +262,7 @@ function normalize(s){
  const keys=['pos','unit','type','watt','purpose','aim','px','color','gobo','ch','univ','addr','circuit','acc','notes'];
  s.rows=(Array.isArray(s.rows)?s.rows:[]).map(r=>{const o=blankRow({id:r&&r.id||rid()});keys.forEach(k=>{if(r&&r[k]!=null)o[k]=String(r[k])});return o});
  ['name','designer','asst','me','venue','venueId','dates'].forEach(k=>s[k]=String(s[k]??''));
- s.plan=normPlan(s.plan);s.dimCap=+s.dimCap||2400;s.volts=+s.volts||120;s.updated=+s.updated||Date.now();if(!s.id)s.id=rid();
+ s.plan=normPlan(s.plan);s.magic=normMagic(s.magic);s.dimCap=+s.dimCap||2400;s.volts=+s.volts||120;s.updated=+s.updated||Date.now();if(!s.id)s.id=rid();
  return s}
 function sample(){
  const s=blankShow('Our Town');Object.assign(s,{sample:true,designer:'Sample designer',me:'Sample electrician',venue:'School auditorium (sample)',dates:'Spring production'});
@@ -591,6 +596,7 @@ const venueFromShow=extra=>Object.assign({dimCap:show.dimCap,volts:show.volts,ha
 // ---------- tabs ----------
 function renderTab(){
  const H=(t,l)=>`<h2 class="v">${t}</h2><p class="lead">${l}</p>`;
+ if(tab==='magic'){$('#dndp').hidden=true;$('#pgrid').classList.remove('on');return renderMagic()}
  const dn=tab==='dnd';if(!dn&&armed){armed=null;plot.classList.remove('armed')}$('#dndp').hidden=!dn;$('#pgrid').classList.toggle('on',dn);if(dn)renderDndPanel();
  if(dn){const on=show.rows.length;view.innerHTML=H('Drag &amp; design','Build the plot by hand: drag instruments from the panel beside the plot onto a pipe, then click one to set its channel, color and the rest. Everything you place goes straight into the Worksheet and all the paperwork.')+
   `<ol class="lead" style="padding-left:1.2em"><li>Pick a view above the plot: <b>List</b>, or <b>Ground plan</b> to work over your set.</li><li>Drag an instrument from the panel and drop it on a pipe. It gets the next unit number and channel, and plugs into the next free circuit.</li><li>Click an instrument to edit it in the panel. Press Delete to remove the selected one.</li><li>Use <b>Aim</b> to point it, or <b>Slide</b> to move it along its pipe or onto another pipe.</li></ol><p class="note">${on} instrument${on===1?'':'s'} on ${positions().length} pipe${positions().length===1?'':'s'}. Check the <button class="btn sm" data-t="check">Check</button> tab when you're done.</p>`;return}
@@ -621,6 +627,84 @@ function refresh(keep){header();drawPlot();if(tab!=='sheet'&&!keep)renderTab()}
 function openShow(s){show=s;hist=[];sel=null;q='';delArm=null;hDel=null;renderAll();window.scrollTo(0,0)}
 function jump(id){tab='sheet';q='';header();renderTab();const tr=view.querySelector(`tr[data-id="${id}"]`);if(!tr)return;sel=id;tr.classList.add('sel','flash');tr.scrollIntoView({block:'center'});tr.querySelector('input').focus({preventScroll:true});drawPlot()}
 function newRow(o){const r=blankRow(o);show.rows.push(r);return r}
+// ---------- magic sheet ----------
+const WCOL=['SR','SRC','C','SLC','SL'],DROW=['US','CS','DS'];
+const WNORM={L:'SL',R:'SR',LC:'SLC',RC:'SRC',SL:'SL',SR:'SR',SLC:'SLC',SRC:'SRC',C:'C'};
+const DIRS={front:'From the front',back:'From the back',top:'Straight down',sl:'From stage left',sr:'From stage right',cyc:'Wash / cyc',none:'No arrow'};
+function areaOf(purpose){const w=String(purpose||'').trim().split(/\s+/);if(w.length<2)return null;const m=w[w.length-1].toUpperCase().match(/^(DS|CS|US)?(SLC|SRC|SL|SR|LC|RC|L|R|C)?$/);if(!m||(!m[1]&&!m[2]))return null;return {sys:w.slice(0,-1).join(' '),d:m[1]||'',w:m[2]?WNORM[m[2]]:''}}
+const sideOfPos=p=>/\bSL\b|stage left/i.test(p)?'SL':/\bSR\b|stage right/i.test(p)?'SR':'';
+function magicData(){
+ const sys={},specials=[];
+ show.rows.forEach(r=>{if(r.ch==='')return;const a=areaOf(r.purpose);if(!a){specials.push(r);return}
+  let key=low(a.sys),name=a.sys;if(/side|boom|ladder/i.test(a.sys)){const sd=sideOfPos(r.pos);if(sd){key+=' from '+low(sd);name+=' from '+sd}}
+  (sys[key]=sys[key]||{key,name,rows:[]}).rows.push(Object.assign({},r,{_d:a.d,_w:a.w}))});
+ const blocks=[];Object.values(sys).forEach(b=>{if(b.rows.length<2){specials.push(...b.rows);return}blocks.push(b)});
+ blocks.forEach(b=>{const cnt={};b.rows.forEach(r=>{const c=gelCodes(r.color)[0]||'';cnt[c]=(cnt[c]||0)+1});b.gel=Object.entries(cnt).sort((x,y)=>y[1]-x[1])[0][0];
+  b.cols=WCOL.filter(w=>b.rows.some(r=>r._w===w));if(b.rows.some(r=>!r._w))b.cols.splice(Math.floor(b.cols.length/2),0,'');if(!b.cols.length)b.cols=[''];
+  b.drows=DROW.filter(d=>b.rows.some(r=>r._d===d));if(b.rows.some(r=>!r._d))b.drows.push('');
+  const chs=[...new Set(b.rows.map(r=>+r.ch).filter(n=>!isNaN(n)))].sort((x,y)=>x-y);b.range=chs.length?(chs.length>1&&chs[chs.length-1]-chs[0]===chs.length-1?chs[0]+'–'+chs[chs.length-1]:chs.join(', ')):'';
+  const types=[...new Set(b.rows.map(r=>r.type).filter(Boolean))];b.types=types.join(', ');
+  const n=low(b.name);b.auto=/side|boom|ladder/.test(n)?(/from sl/.test(n)?'sl':/from sr/.test(n)?'sr':'none'):/back/.test(n)?'back':/top|down|high/.test(n)?'top':/cyc|drop|scrim/.test(n)?'cyc':/front|foh|cove|balc/.test(n)?'front':'none'});
+ blocks.sort((x,y)=>(Math.min(...x.rows.map(r=>num(r.ch))))-(Math.min(...y.rows.map(r=>num(r.ch)))));
+ specials.sort((x,y)=>num(x.ch)-num(y.ch));return {blocks,specials}}
+const lum=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return 1;const n=parseInt(m[1],16);return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255};
+function arrSVG(d){const p={front:'M9 16V3M4 8l5-5 5 5',back:'M9 2v13M4 10l5 5 5-5',sl:'M16 9H3M8 4L3 9l5 5',sr:'M2 9h13M10 4l5 5-5 5',top:'',cyc:'M2 5h14M2 9h14M2 13h14'}[d];
+ if(d==='top')return '<svg class="marr" viewBox="0 0 18 18" aria-label="Straight down"><circle cx="9" cy="9" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="2" fill="currentColor"/></svg>';
+ return p?`<svg class="marr" viewBox="0 0 18 18" aria-label="${DIRS[d]}"><path d="${p}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`:''}
+function blockW(b){return Math.min(44,Math.max(15,b.cols.length*5.2+6))}
+function magicLayout(list){const pos={};let x=1.5,y=9,rowH=0;list.forEach(b=>{const w=b.w,h=b.h;if(x+w>98.5){x=1.5;y+=rowH+2;rowH=0}pos[b.key]={x,y};x+=w+1.5;rowH=Math.max(rowH,h)});return pos}
+function magicSheetHTML(pr,selKey){
+ const {blocks,specials}=magicData(),M=show.magic,cfg=k=>M.cfg[k]||{};
+ const vis=blocks.filter(b=>!cfg(b.key).hide);
+ const items=vis.map(b=>({key:b.key,w:blockW(b),h:(b.cols.length<3&&b.name.length>14?11:9)+b.drows.length*4.4,b}));
+ items.push({key:'__specials',w:24,h:6+specials.length*3.6});if(M.notes.trim())items.push({key:'__notes',w:24,h:6+M.notes.split('\n').length*2});
+ const auto=magicLayout(items);
+ const at=k=>M.pos[k]||auto[k]||{x:2,y:10};
+ const gelBg=c=>{const g=gelOf(c);return g?g[2]:c?'#d9d9d9':'#ffffff'};
+ let h=`<div class="msheet${pr?' print':''}" id="msheet"><div class="mtitle"><b>${esc(show.name||'Untitled show')}</b> · Magic sheet${show.designer?' · '+esc(show.designer):''}${show.venue?' · '+esc(show.venue):''}</div><div class="maud">Audience ↓ · stage right on the left, stage left on the right</div>`;
+ items.forEach(it=>{const p=at(it.key),st=`left:${p.x}%;top:${p.y}%;width:${it.w}%`,on=!pr&&selKey===it.key;
+  if(it.key==='__specials'){h+=`<div class="mblk${on?' on':''}" data-mk="__specials" style="${st}"><div class="mhd" data-mdrag="__specials"><b>Specials</b><small>${specials.length}</small></div>${specials.length?`<div class="mspec">${specials.map(r=>`<div><span class="mch" style="background:${gelBg(r.color)};color:${lum(gelBg(r.color))<.55?'#fff':'#111733'}">${esc(r.ch)}</span>${esc(r.purpose||r.type||lab(r))}${r.color?` <small>${esc(r.color)}</small>`:''}</div>`).join('')}</div>`:'<p class="mnone">None</p>'}</div>`;return}
+  if(it.key==='__notes'){h+=`<div class="mblk${on?' on':''}" data-mk="__notes" style="${st}"><div class="mhd" data-mdrag="__notes"><b>Notes</b></div><div class="mnotes">${esc(M.notes)}</div></div>`;return}
+  const b=it.b,c=cfg(b.key),dir=c.dir||b.auto,bar=gelBg(b.gel),g=gelOf(b.gel);
+  h+=`<div class="mblk${on?' on':''}" data-mk="${esc(b.key)}" style="${st}"><div class="mhd" data-mdrag="${esc(b.key)}"><i class="mbar" style="background:${b.gel?bar:'repeating-linear-gradient(45deg,#fff 0 4px,#ddd 4px 8px)'}"></i><b>${esc(c.label||b.name)}</b>${arrSVG(dir)}</div><div class="msub">${esc([b.gel&&(b.gel+(g?' '+g[1]:'')),b.range&&'ch '+b.range].filter(Boolean).join(' · '))}</div>
+  <div class="mgrid" style="grid-template-columns:repeat(${b.cols.length},minmax(0,1fr))">${b.drows.map(d=>b.cols.map(w=>{const rs=b.rows.filter(r=>r._d===d&&r._w===w);return `<div class="mcell" title="${esc((d+' '+w).trim()||'All')}">${rs.map(r=>{const bg=gelBg(r.color);return `<span class="mch" style="background:${bg};color:${lum(bg)<.55?'#fff':'#111733'}">${esc(r.ch)}</span>`}).join('')}</div>`}).join('')).join('')}</div></div>`});
+ return h+'</div>'}
+const MAGIC_CSS=`.msheet{position:relative;aspect-ratio:11/8.5;background:#fff;color:#111733;border:1px solid #cfd5ec;border-radius:4px;container-type:inline-size;font-family:Barlow,Helvetica,Arial,sans-serif;overflow:hidden}
+.msheet .mtitle{position:absolute;left:1.5%;top:1.6%;font-size:1.9cqw;color:#2236a8}.msheet .mtitle b{font-weight:700}
+.msheet .maud{position:absolute;right:1.5%;top:2%;font-size:1.05cqw;color:#4b547a}
+.mblk{position:absolute;border:.15cqw solid #2236a8;border-radius:.6cqw;background:#fff;padding:.5cqw;box-shadow:0 .2cqw .6cqw #2236a822}
+.mblk.on{outline:.3cqw solid #c8005a}
+.mhd{display:flex;align-items:center;gap:.5cqw;font-size:1.25cqw;line-height:1.2;cursor:grab;touch-action:none;user-select:none}
+.msheet.print .mhd{cursor:default}
+.mhd small{margin-left:auto;color:#4b547a;font-size:1cqw}
+.mbar{display:inline-block;width:1.6cqw;height:1.2cqw;border:.1cqw solid #4b547a;border-radius:.2cqw;flex:none}
+.marr{width:1.5cqw;height:1.5cqw;color:#c8005a;flex:none;margin-left:auto}
+.msub{font-size:.95cqw;color:#4b547a;margin:.15cqw 0 .35cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mgrid{display:grid;gap:.3cqw}
+.mcell{min-height:3cqw;border:.1cqw dashed #cfd5ec;border-radius:.3cqw;display:flex;flex-wrap:wrap;gap:.2cqw;align-items:center;justify-content:center;padding:.2cqw}
+.mch{display:inline-grid;place-items:center;min-width:2.3cqw;height:2.3cqw;padding:0 .3cqw;border-radius:1.2cqw;border:.12cqw solid #111733;font-weight:700;font-size:1.15cqw;font-variant-numeric:tabular-nums}
+.mspec{display:grid;gap:.3cqw;font-size:1cqw;margin-top:.3cqw}.mspec div{display:flex;align-items:center;gap:.4cqw}.mspec small{color:#4b547a}
+.mnotes{font-size:1cqw;white-space:pre-wrap;margin-top:.3cqw}.mnone{font-size:1cqw;color:#4b547a;margin:.3cqw 0 0}`;
+document.head.insertAdjacentHTML('beforeend','<style>'+MAGIC_CSS+'</style>');
+let mSel=null,mDrag=null,mArm=null;
+function renderMagic(){
+ const {blocks}=magicData(),M=show.magic,hidden=blocks.filter(b=>(M.cfg[b.key]||{}).hide),b=blocks.find(x=>x.key===mSel),c=b?(M.cfg[b.key]||{}):null;
+ view.innerHTML=`<h2 class="v">Magic sheet</h2><p class="lead">A one-page cheat sheet for the designer and board operator. Each box is a lighting system drawn as a bird's-eye view of the stage, with its channels placed in the areas they light. It builds itself from the Purpose column: name purposes like <b>Front warm DSL</b> or <b>Top blue US</b> (system, then area) and they land in the right box. Anything else goes under Specials.</p>
+ <div class="tool"><button class="btn" data-x="magic">Print magic sheet</button><button class="btn" id="mAuto">${mArm==='auto'?'Click again to rearrange':'Auto arrange'}</button>${hidden.length?`<span class="note">Hidden:</span>${hidden.map(h=>`<button class="btn sm" data-mshow="${esc(h.key)}">Show ${esc((M.cfg[h.key]||{}).label||h.name)}</button>`).join('')}`:''}</div>
+ ${b?`<div class="panel"><div class="fgrid"><label>Box name<input id="m-label" value="${esc(c.label||b.name)}"></label><label>Arrow<select id="m-dir">${Object.entries(DIRS).map(([k,l])=>`<option value="${k}"${(c.dir||b.auto)===k?' selected':''}>${l}</option>`).join('')}</select></label><span class="tool" style="margin:0"><button class="btn sm" id="m-hide">Hide this box</button><button class="btn sm" id="m-done">Done</button></span></div><p class="note" style="margin:8px 0 0">${b.rows.length} instruments · ${esc(b.types)}. Drag the box by its title to move it.</p></div>`:'<p class="note">Drag a box by its title to move it. Click a title to rename it or change its arrow.</p>'}
+ <div class="scroll"><div style="min-width:820px">${magicSheetHTML(false,mSel)}</div></div>
+ <label style="margin-top:14px">Notes printed on the sheet (groups, reminders)<textarea id="m-notes" rows="3" style="width:100%;padding:8px">${esc(M.notes)}</textarea></label>
+ ${blocks.length?'':'<p class="empty" style="margin-top:12px">No systems yet. Give instruments a channel and a purpose ending in an area, like Front warm DSL, and they appear here.</p>'}`}
+function magicHTML(){return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} magic sheet</title><style>@page{size:letter landscape;margin:.3in}body{margin:0;font-family:Helvetica,Arial,sans-serif}${MAGIC_CSS}.msheet{border:0;width:10in;max-width:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}@media screen{body{margin:20px}}</style></head><body>${magicSheetHTML(true)}</body></html>`}
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-mdrag]');if(!h||e.button>0||!h.closest('#view'))return;const blk=h.closest('.mblk'),sh=$('#msheet');if(!blk||!sh)return;e.preventDefault();
+ const r=sh.getBoundingClientRect(),br=blk.getBoundingClientRect();mDrag={key:h.dataset.mdrag,blk,r,ox:e.clientX-br.left,oy:e.clientY-br.top,sx:e.clientX,sy:e.clientY,moved:false,x:null,y:null};try{h.setPointerCapture(e.pointerId)}catch(x){}});
+document.addEventListener('pointermove',e=>{const d=mDrag;if(!d)return;if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<4)return;d.moved=true;
+ const bw=d.blk.offsetWidth/d.r.width*100,bh=d.blk.offsetHeight/d.r.height*100;d.x=Math.min(100-bw,Math.max(0,(e.clientX-d.ox-d.r.left)/d.r.width*100));d.y=Math.min(100-bh,Math.max(0,(e.clientY-d.oy-d.r.top)/d.r.height*100));
+ d.blk.style.left=d.x+'%';d.blk.style.top=d.y+'%'});
+document.addEventListener('pointerup',e=>{const d=mDrag;if(!d)return;mDrag=null;
+ if(!d.moved){mSel=mSel===d.key||d.key.startsWith('__')?null:d.key;if(d.key==='__notes')$('#m-notes').focus();else renderMagic();return}
+ const R=v=>Math.round(v*10)/10;commit(()=>{show.magic.pos[d.key]={x:R(d.x),y:R(d.y)}},true)});
+
 // ---------- drag & design ----------
 let pal=null,armed=null;
 function renderDndPanel(){
@@ -717,6 +801,10 @@ document.addEventListener('click',async e=>{
  if(t.dataset.x){$('#menu').open=false;doX(t.dataset.x);return}
  if(t.dataset.pm){setPM(t.dataset.pm);return}
  if(t.dataset.pal)return;
+ if(t.id==='mAuto'){if(mArm!=='auto'){mArm='auto';renderMagic();return}mArm=null;commit(()=>{show.magic.pos={}},true);renderMagic();status('Magic sheet rearranged');return}
+ if(t.dataset.mshow){const k=t.dataset.mshow;commit(()=>{const c=show.magic.cfg[k]=show.magic.cfg[k]||{};c.hide=false},true);renderMagic();return}
+ if(t.id==='m-hide'&&mSel){const k=mSel;mSel=null;commit(()=>{const c=show.magic.cfg[k]=show.magic.cfg[k]||{};c.hide=true},true);renderMagic();return}
+ if(t.id==='m-done'){mSel=null;renderMagic();return}
  if(t.dataset.gel!=null&&t.closest('#dndp')){const r=show.rows.find(x=>x.id===sel);if(r){const v=t.dataset.gel;commit(()=>{r.color=v},true);renderDndPanel()}return}
  if(t.dataset.ddel){const i=show.rows.findIndex(x=>x.id===t.dataset.ddel);if(i>=0){const r=show.rows[i];commit(()=>{show.rows.splice(i,1)},true);sel=null;drawPlot();renderDndPanel();status('Deleted '+lab(r))}return}
  if(t.dataset.djump){jump(t.dataset.djump);return}
@@ -750,6 +838,8 @@ document.addEventListener('change',e=>{
   commit(()=>{if(f==='c')users.forEach(r=>r.circuit=v);c[f]=v;if(f==='d')users.forEach(r=>{if(conv(r))r.addr=v})},true);return}
  if(t.id==='sort'){sortBy=t.value;fillBody();return}
  if(t.id==='planIn'){uploadPlan(t.files[0]);return}
+ if((t.id==='m-label'||t.id==='m-dir')&&mSel){const k=mSel,v=t.value.trim();commit(()=>{const c=show.magic.cfg[k]=show.magic.cfg[k]||{};if(t.id==='m-label')c.label=v;else c.dir=v},true);keepFocus(renderMagic);return}
+ if(t.id==='m-notes'){const v=t.value.slice(0,2000);commit(()=>{show.magic.notes=v},true);keepFocus(renderMagic);return}
  if(t.dataset.dk){const r=show.rows.find(x=>x.id===sel);if(!r)return;const k=t.dataset.dk;let v=t.value.trim();if(k==='aim')v=String(aimOf({aim:v}));if(r[k]===v)return;
   commit(()=>{if(k==='pos'){const from=P(r);pipeFracs(v).forEach(o=>{o.r.px=o.f.toFixed(4)});r.pos=v;r.unit=nextUnit(v);r.px='';plugNext(r);if(renum)renumberPipe(from)}else{r[k]=v;if(k==='circuit'&&v)plugRow(r);if(k==='type'&&!conv(r)&&r.circuit){r.circuit='';plugNext(r)}}},true);
   keepFocus(renderDndPanel);return}
@@ -891,13 +981,14 @@ function plotHTML(){return `<!DOCTYPE html><html><head><meta charset="utf-8"><ti
 function reportHTML(){
  const css='body{font:11pt/1.4 Helvetica,Arial,sans-serif;color:#111;margin:24px}h1{font-size:22pt;margin:0}h2{font-size:15pt;color:#2236a8;border-bottom:2px solid #2236a8;padding-bottom:4px;margin-top:28px;break-before:page}h2:first-of-type{break-before:auto}h3{font-size:12pt;margin:16px 0 4px}h3 span{font-weight:400;color:#555;margin-left:8px}table{border-collapse:collapse;width:100%;font-size:10pt}th{text-align:left;border-bottom:1.5px solid #2236a8;padding:4px}td{border-bottom:1px solid #ccd;padding:4px;vertical-align:top}.n{text-align:right;white-space:nowrap}tr.g td{border-top:1.5px solid #99a}.sw{display:inline-block;width:10px;height:10px;border:1px solid #555;border-radius:50%;margin-right:4px}.cols2{display:block}.note{color:#555;font-size:9pt}.empty{color:#777}tr{break-inside:avoid}';
  const meta=[show.designer&&'Lighting design: '+show.designer,show.asst&&'Assistant: '+show.asst,show.me&&'Master electrician: '+show.me,show.venue,show.dates].filter(Boolean).map(esc).join(' · ');
- return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} lighting paperwork</title><style>@page{margin:.4in}@page plot{size:letter landscape}.plotpage{page:plot}${css}${PRINT_VARS}${PLOT_CSS}</style></head><body>${show.rows.length?plotPage():''}<h1>${esc(show.name)}</h1><p>${meta}<br>Printed ${new Date().toLocaleDateString()}</p><h2>Instrument schedule</h2>${schedHTML()}<h2>Channel hookup</h2>${hookHTML()}<h2>Patch</h2>${patchHTML()}<h2>Circuits &amp; dimmers</h2>${circHTML()}<h2>Color &amp; gobos</h2>${colorHTML()}<h2>Equipment</h2>${equipHTML()}</body></html>`}
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} lighting paperwork</title><style>@page{margin:.4in}@page plot{size:letter landscape}.plotpage,.magicpage{page:plot}.magicpage{break-after:page}.magicpage .msheet{border:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}${css}${PRINT_VARS}${PLOT_CSS}${MAGIC_CSS}</style></head><body>${show.rows.length?plotPage():''}${magicData().blocks.length?'<section class="magicpage">'+magicSheetHTML(true)+'</section>':''}<h1>${esc(show.name)}</h1><p>${meta}<br>Printed ${new Date().toLocaleDateString()}</p><h2>Instrument schedule</h2>${schedHTML()}<h2>Channel hookup</h2>${hookHTML()}<h2>Patch</h2>${patchHTML()}<h2>Circuits &amp; dimmers</h2>${circHTML()}<h2>Color &amp; gobos</h2>${colorHTML()}<h2>Equipment</h2>${equipHTML()}</body></html>`}
 function blobOf(filename,data){return new Blob([data],{type:/\.html$/.test(filename)?'text/html':/\.json$/.test(filename)?'application/json':'text/csv'})}
 async function dlSave(filename,data){
  if(dl){try{await dl.save({filename,data});status('Downloaded '+filename)}catch(e){status('Download cancelled')}return}
  if(inClaude){status('Downloads aren’t available in this view. Use Copy instead.');return}
  const u=URL.createObjectURL(blobOf(filename,data)),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);status('Downloaded '+filename)}
 async function doX(x){
+ if(x==='magic'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('m.html',magicHTML().replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),400))<\/script></body>'))),'_blank');if(w){status('Magic sheet opened in a new tab to print');return}}return dlSave(fname(' magic sheet.html'),magicHTML())}
  if(x==='plot'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('p.html',plotHTML().replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script></body>'))),'_blank');if(w){status('Light plot opened in a new tab to print');return}}return dlSave(fname(' plot.html'),plotHTML())}
  if(x==='report'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('r.html',reportHTML().replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script></body>'))),'_blank');if(w){status('Paperwork opened in a new tab to print');return}}return dlSave(fname('.html'),reportHTML())}
  if(x==='csv')return dlSave(fname('.csv'),csv());
