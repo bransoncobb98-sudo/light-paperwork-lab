@@ -97,6 +97,8 @@ async function route(req, env) {
     bad('Not found.', 404);
   }
 
+  if (seg[0] === 'classes' || seg[0] === 'submissions') return classRoutes(req, env, url, seg, m);
+
   // Venues: anyone can search approved ones; signed-in people submit; admins approve.
   if (seg[0] === 'venues') {
     const u = await who(req, env);
@@ -297,8 +299,144 @@ function summary(v, admin) {
 
 // ---------- helpers ----------
 async function body(req) { try { return await req.json(); } catch { bad('Request body must be JSON.'); } }
+const cleanML = (v, n) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, n);
 const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
 function rid(n) { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(n)); return Array.from(b, x => a[x % a.length]).join(''); }
 async function sha(s) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return Array.from(new Uint8Array(d), x => x.toString(16).padStart(2, '0')).join(''); }
 function b64bytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s); return Uint8Array.from(bin, c => c.charCodeAt(0)); }
 const b64text = s => new TextDecoder().decode(b64bytes(s));
+
+// ---------- classes, assignments, turn-in and review ----------
+const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => CODE_ABC[x % CODE_ABC.length]).join('');
+const MAX_SUB_BYTES = 1_900_000;
+const isId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(v);
+const parseJ = (t, d) => { try { return JSON.parse(t); } catch { return d; } };
+async function freshCode(env) { for (let i = 0; i < 8; i++) { const c = newCode(); if (!(await env.DB.prepare('SELECT 1 FROM classes WHERE code=?').bind(c).first())) return c; } bad('Could not make a class code. Try again.', 500); }
+function subSummary(r, teacher) {
+  const o = { id: r.id, assignment_id: r.assignment_id, user_id: r.user_id, title: r.title, submitted: r.submitted, versions: r.versions, meta: parseJ(r.meta, {}), returned: !!r.returned, reviewed: r.reviewed };
+  if (teacher || r.returned) { o.grade = r.grade; o.feedback = r.feedback; o.notes = parseJ(r.notes, []); }
+  return o;
+}
+async function classRoutes(req, env, url, seg, m) {
+  const u = await need(req, env);
+  const getClass = async id => { if (!isId(id)) bad('Bad class id.'); const c = await env.DB.prepare('SELECT * FROM classes WHERE id=?').bind(id).first(); if (!c) bad('Class not found.', 404); return c; };
+  const enrolled = async (cid, uid) => !!(await env.DB.prepare('SELECT 1 FROM enrollments WHERE class_id=? AND user_id=?').bind(cid, uid).first());
+
+  if (seg[0] === 'submissions') {
+    const id = seg[1]; if (!isId(id)) bad('Bad submission id.');
+    const sub = await env.DB.prepare('SELECT * FROM submissions WHERE id=?').bind(id).first(); if (!sub) bad('Turn-in not found.', 404);
+    const cls = await getClass(sub.class_id), teacher = cls.teacher_id === u.id, owner = sub.user_id === u.id;
+    if (!teacher && !owner) bad('Turn-in not found.', 404);
+    if (seg.length === 2 && m === 'GET') {
+      const who = await env.DB.prepare('SELECT name,email FROM users WHERE id=?').bind(sub.user_id).first();
+      return json({ submission: { ...subSummary(sub, teacher), student: who ? (who.name || who.email) : '', email: teacher && who ? who.email : undefined, class_name: cls.name }, show: parseJ(sub.data, null) });
+    }
+    if (seg.length === 3 && seg[2] === 'review' && m === 'PUT') {
+      if (!teacher) bad('Only the teacher can review this.', 403);
+      const b = await body(req);
+      const notes = Array.isArray(b.notes) ? b.notes.slice(0, 200).map(n => ({ row: clean(n && n.row, 40), label: clean(n && n.label, 80), text: cleanML(n && n.text, 1000) })).filter(n => n.text) : [];
+      const returned = b.returned === undefined ? sub.returned : (b.returned ? 1 : 0);
+      await env.DB.prepare('UPDATE submissions SET grade=?,feedback=?,notes=?,returned=?,reviewed=? WHERE id=?')
+        .bind(clean(b.grade, 40), cleanML(b.feedback, 8000), JSON.stringify(notes), returned, Date.now(), id).run();
+      return json({ ok: true, returned: !!returned });
+    }
+    bad('Not found.', 404);
+  }
+
+  // /classes
+  if (seg.length === 1 && m === 'GET') {
+    const t = await env.DB.prepare(`SELECT c.*, (SELECT COUNT(*) FROM enrollments e WHERE e.class_id=c.id) students,
+      (SELECT COUNT(*) FROM submissions s WHERE s.class_id=c.id AND s.returned=0 AND s.submitted>s.reviewed) to_review
+      FROM classes c WHERE c.teacher_id=? ORDER BY c.archived, c.created DESC`).bind(u.id).all();
+    const e = await env.DB.prepare(`SELECT c.id,c.name,c.archived,u.name teacher_name,u.email teacher_email,en.joined FROM enrollments en JOIN classes c ON c.id=en.class_id JOIN users u ON u.id=c.teacher_id WHERE en.user_id=? ORDER BY en.joined DESC`).bind(u.id).all();
+    return json({ teaching: t.results.map(c => ({ id: c.id, name: c.name, code: c.code, archived: !!c.archived, students: c.students, to_review: c.to_review, created: c.created })),
+      enrolled: e.results.map(c => ({ id: c.id, name: c.name, archived: !!c.archived, teacher: c.teacher_name || c.teacher_email, joined: c.joined })) });
+  }
+  if (seg.length === 1 && m === 'POST') {
+    const b = await body(req); const name = clean(b.name, 100); if (!name) bad('Give the class a name.');
+    const n = await env.DB.prepare('SELECT COUNT(*) n FROM classes WHERE teacher_id=?').bind(u.id).first(); if (n.n >= 50) bad('You can have up to 50 classes. Delete an old one first.', 409);
+    const id = rid(12), code = await freshCode(env);
+    await env.DB.prepare('INSERT INTO classes (id,code,name,teacher_id,created) VALUES (?,?,?,?,?)').bind(id, code, name, u.id, Date.now()).run();
+    return json({ ok: true, id, code });
+  }
+  if (seg.length === 2 && seg[1] === 'join' && m === 'POST') {
+    const b = await body(req); const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 6) bad('Class codes are 6 letters and numbers.');
+    const c = await env.DB.prepare('SELECT * FROM classes WHERE code=?').bind(code).first();
+    if (!c || c.archived) bad('No open class has that code. Check it with your teacher.', 404);
+    if (c.teacher_id === u.id) bad('That’s your own class. Students use this code to join it.');
+    const k = await env.DB.prepare('SELECT COUNT(*) n FROM enrollments WHERE class_id=?').bind(c.id).first(); if (k.n >= 400) bad('This class is full.', 409);
+    await env.DB.prepare('INSERT OR IGNORE INTO enrollments (class_id,user_id,joined) VALUES (?,?,?)').bind(c.id, u.id, Date.now()).run();
+    return json({ ok: true, id: c.id, name: c.name });
+  }
+  const cls = await getClass(seg[1]), teacher = cls.teacher_id === u.id;
+  if (!teacher && !(await enrolled(cls.id, u.id))) bad('Class not found.', 404);
+
+  if (seg.length === 2 && m === 'GET') {
+    const as = (await env.DB.prepare('SELECT id,title,due,instructions,created FROM assignments WHERE class_id=? ORDER BY created').bind(cls.id).all()).results;
+    const tch = await env.DB.prepare('SELECT name,email FROM users WHERE id=?').bind(cls.teacher_id).first();
+    const base = { id: cls.id, name: cls.name, archived: !!cls.archived, teacher: tch ? (tch.name || tch.email) : '', assignments: as };
+    if (teacher) {
+      const st = (await env.DB.prepare('SELECT u.id,u.name,u.email,e.joined FROM enrollments e JOIN users u ON u.id=e.user_id WHERE e.class_id=? ORDER BY u.name COLLATE NOCASE, u.email').bind(cls.id).all()).results;
+      const subs = (await env.DB.prepare('SELECT id,assignment_id,user_id,title,meta,submitted,versions,grade,feedback,notes,returned,reviewed FROM submissions WHERE class_id=?').bind(cls.id).all()).results;
+      return json({ class: { ...base, code: cls.code, teacher_view: true, students: st, submissions: subs.map(r => subSummary(r, true)) } });
+    }
+    const subs = (await env.DB.prepare('SELECT id,assignment_id,user_id,title,meta,submitted,versions,grade,feedback,notes,returned,reviewed FROM submissions WHERE class_id=? AND user_id=?').bind(cls.id, u.id).all()).results;
+    return json({ class: { ...base, teacher_view: false, submissions: subs.map(r => subSummary(r, false)) } });
+  }
+  if (seg.length === 2 && m === 'PUT') {
+    if (!teacher) bad('Only the teacher can change the class.', 403);
+    const b = await body(req); const name = b.name !== undefined ? clean(b.name, 100) : cls.name; if (!name) bad('Give the class a name.');
+    await env.DB.prepare('UPDATE classes SET name=?,archived=? WHERE id=?').bind(name, b.archived === undefined ? cls.archived : (b.archived ? 1 : 0), cls.id).run();
+    return json({ ok: true });
+  }
+  if (seg.length === 2 && m === 'DELETE') {
+    if (!teacher) bad('Only the teacher can delete the class.', 403);
+    await env.DB.prepare('DELETE FROM submissions WHERE class_id=?').bind(cls.id).run();
+    await env.DB.prepare('DELETE FROM assignments WHERE class_id=?').bind(cls.id).run();
+    await env.DB.prepare('DELETE FROM enrollments WHERE class_id=?').bind(cls.id).run();
+    await env.DB.prepare('DELETE FROM classes WHERE id=?').bind(cls.id).run();
+    return json({ ok: true });
+  }
+  if (seg.length === 3 && seg[2] === 'code' && m === 'POST') {
+    if (!teacher) bad('Only the teacher can change the code.', 403);
+    const code = await freshCode(env); await env.DB.prepare('UPDATE classes SET code=? WHERE id=?').bind(code, cls.id).run(); return json({ ok: true, code });
+  }
+  if (seg.length === 4 && seg[2] === 'students' && m === 'DELETE') {
+    const sid = seg[3]; if (!isId(sid)) bad('Bad student id.');
+    if (!teacher && sid !== u.id) bad('Only the teacher can remove students.', 403);
+    await env.DB.prepare('DELETE FROM enrollments WHERE class_id=? AND user_id=?').bind(cls.id, sid).run();
+    return json({ ok: true });
+  }
+  if (seg[2] === 'assignments') {
+    if (!teacher) bad('Only the teacher can change assignments.', 403);
+    if (seg.length === 3 && m === 'POST') {
+      const b = await body(req); const title = clean(b.title, 120); if (!title) bad('Give the assignment a title.');
+      const n = await env.DB.prepare('SELECT COUNT(*) n FROM assignments WHERE class_id=?').bind(cls.id).first(); if (n.n >= 100) bad('A class can have up to 100 assignments.', 409);
+      const id = rid(12); await env.DB.prepare('INSERT INTO assignments (id,class_id,title,due,instructions,created) VALUES (?,?,?,?,?,?)').bind(id, cls.id, title, clean(b.due, 20), cleanML(b.instructions, 4000), Date.now()).run();
+      return json({ ok: true, id });
+    }
+    const aid = seg[3]; if (!isId(aid)) bad('Bad assignment id.');
+    const a = await env.DB.prepare('SELECT * FROM assignments WHERE id=? AND class_id=?').bind(aid, cls.id).first(); if (!a) bad('Assignment not found.', 404);
+    if (m === 'PUT') { const b = await body(req); const title = b.title !== undefined ? clean(b.title, 120) : a.title; if (!title) bad('Give the assignment a title.');
+      await env.DB.prepare('UPDATE assignments SET title=?,due=?,instructions=? WHERE id=?').bind(title, b.due !== undefined ? clean(b.due, 20) : a.due, b.instructions !== undefined ? cleanML(b.instructions, 4000) : a.instructions, aid).run(); return json({ ok: true }); }
+    if (m === 'DELETE') { await env.DB.prepare('DELETE FROM submissions WHERE class_id=? AND assignment_id=?').bind(cls.id, aid).run(); await env.DB.prepare('DELETE FROM assignments WHERE id=?').bind(aid).run(); return json({ ok: true }); }
+  }
+  if (seg.length === 3 && seg[2] === 'submissions' && m === 'POST') {
+    if (teacher) bad('Teachers review work; students turn it in.');
+    if (cls.archived) bad('This class is closed, so it isn’t taking work.', 409);
+    const text = await req.text(); if (text.length > MAX_SUB_BYTES) bad('This show is too large to turn in (over 1.9 MB). Try a smaller ground plan image.', 413);
+    const b = parseJ(text, null); if (!b || !b.show || !Array.isArray(b.show.rows)) bad('Turn-in is missing its show.');
+    const aid = b.assignment_id ? String(b.assignment_id) : '';
+    if (aid && !(await env.DB.prepare('SELECT 1 FROM assignments WHERE id=? AND class_id=?').bind(aid, cls.id).first())) bad('That assignment no longer exists.', 404);
+    const meta = b.meta && typeof b.meta === 'object' ? { errors: +b.meta.errors || 0, warnings: +b.meta.warnings || 0, instruments: +b.meta.instruments || 0 } : {};
+    const prev = await env.DB.prepare('SELECT id,versions FROM submissions WHERE class_id=? AND assignment_id=? AND user_id=?').bind(cls.id, aid, u.id).first();
+    const now = Date.now(), title = clean(b.show.name, 200), data = JSON.stringify(b.show), showId = clean(b.show.id, 40);
+    if (prev) { await env.DB.prepare('UPDATE submissions SET show_id=?,title=?,data=?,meta=?,submitted=?,versions=versions+1,returned=0 WHERE id=?').bind(showId, title, data, JSON.stringify(meta), now, prev.id).run(); return json({ ok: true, id: prev.id, versions: prev.versions + 1 }); }
+    const id = rid(14);
+    await env.DB.prepare('INSERT INTO submissions (id,class_id,assignment_id,user_id,show_id,title,data,meta,submitted) VALUES (?,?,?,?,?,?,?,?,?)').bind(id, cls.id, aid, u.id, showId, title, data, JSON.stringify(meta), now).run();
+    return json({ ok: true, id, versions: 1 });
+  }
+  bad('Not found.', 404);
+}
