@@ -121,6 +121,15 @@ svg .fr{fill:var(--mut);font-size:11px}
 .tabs{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--rule);display:flex;gap:2px;overflow-x:auto}
 .tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;min-height:48px;padding:0 13px;font:600 15px Barlow,sans-serif;color:var(--mut);cursor:pointer}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--acc)}
+.tabs .navmode{margin-left:auto;font-weight:500;font-size:13px;color:var(--mut);white-space:nowrap}
+@media(min-width:761px){
+.shell.side{display:grid;grid-template-columns:230px minmax(0,1fr);align-items:start}
+.shell.side .tabs{flex-direction:column;gap:0;overflow-x:visible;overflow-y:auto;max-height:100vh;border-bottom:0;border-right:1px solid var(--rule);padding:10px 0;align-self:start}
+.shell.side .tabs button{text-align:left;border-bottom:0;border-left:4px solid transparent;min-height:44px;padding:0 18px;display:flex;align-items:center;justify-content:space-between}
+.shell.side .tabs button[aria-selected=true]{border-left-color:var(--acc);background:color-mix(in srgb,var(--blue) 7%,var(--bg))}
+.shell.side .tabs .navmode{margin:12px 0 0;border-top:1px solid var(--rule);padding-top:12px;justify-content:flex-start}
+.shell.side main{padding-inline:max(2.5vw,16px)}}
+@media(max-width:760px){.tabs .navmode{display:none}}
 .badge{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--acc);color:#fff;font-size:13px;line-height:22px;text-align:center}
 main{padding-block:22px 64px}
 h2.v{font:400 28px/1.1 'Architects Daughter',cursive;color:var(--blue);margin:0 0 4px}
@@ -247,8 +256,8 @@ dialog::backdrop{background:#0b1230aa}
  <div class="pgrid" id="pgrid"><aside class="dndp" id="dndp" hidden></aside><div class="pscroll"><div class="plot" id="plot"><svg id="psvg" aria-label="Light plot preview"></svg></div></div></div>
  <input type="file" id="planIn" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf" hidden>
 </div></section>
-<nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
-<main class="band"><div class="wrap" id="view"></div></main>
+<div class="shell" id="shell"><nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
+<main class="band"><div class="wrap" id="view"></div></main></div>
 <div id="lists" hidden></div>
 <input type="file" id="fileIn" accept=".json,.csv,application/json,text/csv" hidden>
 <dialog id="plotDlg"><div class="dlg">
@@ -433,6 +442,7 @@ function check(){
 // ---------- saving ----------
 const mode=()=>inClaude&&db?'claude':acct.user?'account':'local';
 const hhmm=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+let navSide=false;try{navSide=localStorage.getItem('lpw.nav')==='side'}catch(e){}
 let stAt=0;function status(t,quiet){if(quiet&&Date.now()-stAt<3500)return;if(!quiet)stAt=Date.now();$('#status').textContent=t}
 function local(){try{localStorage.setItem('lpw.lib',JSON.stringify(lib))}catch(e){}}
 function col(){return db.collection('data/users/'+uid)}
@@ -512,7 +522,7 @@ function header(){revUI();
  $('#meta').textContent=[show.designer&&'Lighting design: '+show.designer,show.venue,show.dates].filter(Boolean).join('  ·  ');
  $('#samp').hidden=!show.sample;$('#undo').disabled=!hist.length;
  const is=figs();
- $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${l}${k==='check'&&is.length?`<span class="badge">${is.length}</span>`:''}</button>`).join('');
+ $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${l}${k==='check'&&is.length?`<span class="badge">${is.length}</span>`:''}</button>`).join('')+`<button class="navmode" id="navMode" title="Change how the page list is shown">${navSide?'Show pages across the top':'Show pages as a side menu'}</button>`;$('#shell').classList.toggle('side',navSide);
  const uniq=k=>[...new Set(show.rows.map(r=>r[k]).filter(Boolean))].sort(nat);
  const posNames=[...new Set(show.hang.map(p=>p.name).concat(uniq('pos')))];
  $('#lists').innerHTML=`<datalist id="dl-pos">${posNames.map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl-type">${show.types.map(t=>`<option value="${esc(t.n)}">`).join('')}</datalist><datalist id="dl-color">${GELS.map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('')}</datalist><datalist id="dl-gobo">${uniq('gobo').map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl-acc">${['Top hat','Half hat','Barn doors','Iris','Color scroller','Donut'].concat(uniq('acc')).filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`+
@@ -1061,6 +1071,7 @@ document.addEventListener('click',async e=>{
  if(t.id==='lcReset'){commit(()=>{show.style=Object.assign(normStyle(),{font:show.style.font})},true);lcUI();if(tab==='magic')renderMagic();status('Line colors reset');return}
  if(t.dataset.pm){setPM(t.dataset.pm);return}
  if(t.dataset.pal)return;
+ if(t.id==='navMode'){navSide=!navSide;try{localStorage.setItem('lpw.nav',navSide?'side':'top')}catch(x){}header();drawPlot();$('#tabs').scrollIntoView({block:'start'});status(navSide?'Pages now in a side menu':'Pages now across the top');return}
  if(t.id==='addrChk'){const is=addrCheck(),er=is.filter(i=>i.lvl==='error').length;status(er?`Found ${er} address conflict${er===1?'':'s'}. They're highlighted in red.`:'No address overlaps found');return}
  if(t.id==='addrClear'){addrFlags=null;$('#addrPanel').innerHTML='';document.querySelectorAll('#sbody tr').forEach(tr=>tr.classList.remove('aflag','awarn'));return}
  if(t.id==='lblCancel'){$('#lblDlg').close();return}
