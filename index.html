@@ -145,6 +145,7 @@ dialog::backdrop{background:#0b1230aa}
   <div class="acts"><span class="status" id="status" aria-live="polite"></span><button class="hb" id="undo" disabled>Undo</button>
    <details class="menu" id="menu"><summary>Export &amp; import</summary><div class="pop">
     <small>Download</small>
+    <button data-x="plot">Print light plot</button>
     <button data-x="report">Printable paperwork</button>
     <button data-x="csv">Worksheet spreadsheet (.csv)</button>
     <button data-x="json">Show file backup (.json)</button>
@@ -160,7 +161,7 @@ dialog::backdrop{background:#0b1230aa}
  <div class="figs" id="figs"></div>
 </div></header>
 <section class="plotband band"><div class="wrap">
- <div class="plothead"><h2>Light plot preview</h2><p>Symbols are filled with their gel color, circles show the channel. Drag an instrument to aim it; click it to edit it.</p></div>
+ <div class="plothead"><h2>Light plot preview</h2><button class="btn sm" data-x="plot" style="margin-left:auto;order:3">Print light plot</button><p>Symbols are filled with their gel color, circles show the channel. Drag an instrument to aim it; click it to edit it.</p></div>
  <div class="pscroll"><div class="plot" id="plot"><svg id="psvg" aria-label="Light plot preview"></svg></div></div>
 </div></section>
 <nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
@@ -392,9 +393,10 @@ function sym(r,x,y,z){
  if(k==='led')return `<rect x="${x-z*.9}" y="${y-z*.65}" width="${z*1.8}" height="${z*1.3}" rx="3" ${st}/>`;
  if(k==='mover')return `<path d="M${x-z} ${y-z*.9}v${z*.9}a${z} ${z} 0 0 0 ${z*2} 0v${-z*.9}" fill="none" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="${z*.7}" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/><circle cx="${x}" cy="${y+z*.15}" r="${z*.3}" fill="var(--ink)"/>`;
  return `<rect x="${x-z*.7}" y="${y-z*.7}" width="${z*1.4}" height="${z*1.4}" ${st}/>`}
-function drawPlot(){
- const W=plot.clientWidth||800,pos=positions(),nar=W<560,rh=nar?104:86;
- const H=Math.max(140,pos.length*rh+12);plot.style.height=H+'px';
+function drawPlot(){const W=plot.clientWidth||800,[m,H]=plotMarkup(W,false);plot.style.height=H+'px';svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=m}
+function plotMarkup(W,pr){
+ const pos=positions(),nar=!pr&&W<560,rh=nar?104:86;
+ const H=Math.max(140,pos.length*rh+12);
  const gx=nar?14:160,right=W-14;let s='<defs><linearGradient id="ledg" x1="0" x2="1"><stop offset="0" stop-color="#ff5c8a"/><stop offset=".5" stop-color="#ffd25c"/><stop offset="1" stop-color="#5cc8ff"/></linearGradient></defs>';
  if(!pos.length)s+=`<text x="${W/2}" y="74" text-anchor="middle" class="pl">Add positions or instruments and they appear here</text>`;
  pos.forEach((p,pi)=>{
@@ -404,14 +406,14 @@ function drawPlot(){
   if(hp&&hp.circuits.length&&!nar)s+=`<text class="fr" x="${gx-16}" y="${py+21}" text-anchor="end">${hp.circuits.length} circuits${dimRange(hp)?' · dim '+dimRange(hp):''}</text>`;
   s+=`<line x1="${gx}" x2="${right}" y1="${py}" y2="${py}" stroke="var(--blue)" stroke-width="2.4" stroke-linecap="round"/>`;
   if(!rs.length)s+=`<text class="fr" x="${(gx+right)/2}" y="${py+20}" text-anchor="middle">No instruments hung here yet</text>`;
-  rs.forEach((r,i)=>{const x=gx+sp*(i+.5),on=r.id===sel;
+  rs.forEach((r,i)=>{const x=gx+sp*(i+.5),on=!pr&&r.id===sel;
    const a=aimOf(r);s+=`<g data-id="${r.id}" data-cx="${x}" data-cy="${py+3}" class="${on?'on':''}"><title>${esc(lab(r)+' · '+(r.type||'no type')+' · ch '+(r.ch||'—')+(r.circuit?' · circuit '+r.circuit:'')+(r.color?' · '+r.color:'')+(r.purpose?' · '+r.purpose:'')+(r.aim!==''?' · aimed '+a+'°':''))}</title><rect x="${x-sp/2}" y="${py-40}" width="${sp}" height="78" fill="transparent"/>`;
    if(on)s+=`<circle cx="${x}" cy="${py+2}" r="${z*1.7}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
    s+=`<g class="sy" transform="rotate(${a} ${x} ${py+3})"><line class="beam" x1="${x}" y1="${py+3+z*1.1}" x2="${x}" y2="${py+3+z*3.4}" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 5"/>${sym(r,x,py+3,z)}</g>`;
    if(sp>=18){const cr=sp>=26?10:7;s+=r.ch!==''?`<circle cx="${x}" cy="${py-30}" r="${cr}" fill="var(--bg)" stroke="var(--blue)" stroke-width="1.4"/><text class="chn" x="${x}" y="${py-26}" text-anchor="middle" ${sp<26?'style="font-size:9px"':''}>${esc(String(r.ch).slice(0,3))}</text>`:`<circle cx="${x}" cy="${py-30}" r="${cr}" fill="none" stroke="var(--acc)" stroke-dasharray="3 2" stroke-width="1.4"/>`}
    if(sp>=22)s+=`<text x="${x}" y="${py+32}" text-anchor="middle">${esc(String(r.unit).slice(0,4))}</text>`;
    s+='</g>'})});
- svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s}
+ return [s,H]}
 const ro=new ResizeObserver(()=>drawPlot());ro.observe(plot);
 
 // ---------- reports ----------
@@ -579,7 +581,7 @@ document.addEventListener('click',async e=>{
  if(t.id==='dupShow'){const s=Object.assign(clone(show),{id:rid(),name:show.name+' copy',sample:false});lib[s.id]=s;openShow(s);save();return}
  if(t.id==='sampShow'){openShow(sample());status('Sample loaded; it saves as a new show when you change it');return}
  if(t.id==='delShow'){if(delArm!==show.id){delArm=show.id;renderShow();return}delArm=null;const id=show.id;delete lib[id];local();pend.add(id);push();openShow(newest()||sample());tab='show';renderAll();status('Show deleted');return}
- if(t.dataset.x){$('#menu').open=false;doX(t.dataset.x)}
+ if(t.dataset.x){$('#menu').open=false;doX(t.dataset.x);return}
 });
 document.addEventListener('change',e=>{
  const t=e.target;
@@ -633,16 +635,27 @@ svg.addEventListener('pointerup',aimEnd);svg.addEventListener('pointercancel',ai
 const csvCell=v=>/[",\n]/.test(v=String(v??''))?'"'+v.replace(/"/g,'""')+'"':v;
 const csv=(sep=',')=>[COLS.map(c=>c[1])].concat(byPos().map(r=>COLS.map(([k])=>k==='watt'?Wt(r)||'':r[k]))).map(a=>a.map(sep===','?csvCell:v=>String(v??'').replace(/[\t\n]/g,' ')).join(sep)).join('\n');
 const fname=ext=>(String(show.name||'show').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'show')+' lighting'+ext;
+const PRINT_VARS=':root{--bg:#fff;--paper:#fff;--ink:#111733;--mut:#4b547a;--blue:#2236a8;--acc:#c8005a}svg text{font:500 12px Helvetica,Arial,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}svg .pl{font:600 15px Helvetica,Arial,sans-serif;fill:var(--blue)}svg .chn{font-weight:700;font-size:11px;stroke:none}svg .fr{fill:var(--mut);font-size:11px}svg .beam{display:none}';
+function plotPage(){
+ const W=1100,[m,H]=plotMarkup(W,true),used={};show.rows.forEach(r=>{const k=r.type||'(no type)';(used[k]=used[k]||{n:0,r}).n++});
+ const key=Object.entries(used).sort((a,b)=>nat(a[0],b[0])).map(([k,v])=>`<div class="ki"><svg viewBox="0 0 40 40" width="30" height="30">${sym(Object.assign({},v.r,{color:''}),20,20,12)}</svg><span><b>${esc(k)}</b> × ${v.n}${T(v.r).w?' · '+T(v.r).w+' W':''}</span></div>`).join('');
+ const tb=[['Show',show.name],['Venue',show.venue],['Lighting designer',show.designer],['Assistant LD',show.asst],['Master electrician',show.me],['Dates',show.dates]].filter(x=>x[1]).map(([k,v])=>`<div><small>${k}</small>${esc(v)}</div>`).join('');
+ return `<section class="plotpage"><div class="plotsvg"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ledg" x1="0" x2="1"><stop offset="0" stop-color="#ff5c8a"/><stop offset=".5" stop-color="#ffd25c"/><stop offset="1" stop-color="#5cc8ff"/></linearGradient></defs>${m.replace(/<defs>.*?<\/defs>/,'')}</svg></div>
+ <div class="pfoot"><div class="key"><h3>Instrument key</h3><div class="kg">${key||'<span>No instruments</span>'}<div class="ki"><svg viewBox="0 0 40 40" width="30" height="30"><circle cx="20" cy="20" r="11" fill="#fff" stroke="#2236a8" stroke-width="1.6"/><text class="chn" x="20" y="24" text-anchor="middle">12</text></svg><span>Channel number</span></div><div class="ki"><svg viewBox="0 0 40 40" width="30" height="30"><text x="20" y="25" text-anchor="middle" style="font-size:14px">3</text></svg><span>Unit number</span></div></div><p class="nb">Symbols are filled with their gel color and turned toward where they're aimed. Not to scale.</p></div>
+ <div class="tblock"><div class="tt">Light plot</div>${tb}<div><small>Instruments</small>${show.rows.length} · drawn ${new Date().toLocaleDateString()}</div></div></div></section>`}
+const PLOT_CSS='*{box-sizing:border-box}.plotpage{display:flex;flex-direction:column;height:7.3in;break-after:page;overflow:hidden}.plotsvg{flex:1;min-height:0;border:1.5px solid #2236a8;padding:8px}.plotsvg svg{width:100%;height:100%}.pfoot{display:flex;gap:16px;margin-top:8px;align-items:stretch}.key{flex:1;border:1px solid #99a;padding:6px 10px}.key h3{margin:0 0 4px;font-size:11pt}.kg{display:flex;flex-wrap:wrap;gap:4px 16px}.ki{display:flex;align-items:center;gap:6px;font-size:9.5pt}.nb{margin:4px 0 0;font-size:8.5pt;color:#555}.tblock{width:3.1in;border:2px solid #2236a8;display:grid;grid-template-columns:1fr 1fr;font-size:9.5pt}.tblock>div{padding:3px 6px;border-bottom:1px solid #ccd}.tblock small{display:block;color:#555;font-size:7.5pt}.tblock .tt{grid-column:1/3;background:#2236a8;color:#fff;font-weight:700;font-size:12pt}';
+function plotHTML(){return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} light plot</title><style>@page{size:letter landscape;margin:.35in}body{margin:0;font:11pt Helvetica,Arial,sans-serif;color:#111}${PRINT_VARS}${PLOT_CSS}@media screen{body{margin:20px}.plotpage{height:calc(100vh - 40px)}}</style></head><body>${plotPage()}</body></html>`}
 function reportHTML(){
  const css='body{font:11pt/1.4 Helvetica,Arial,sans-serif;color:#111;margin:24px}h1{font-size:22pt;margin:0}h2{font-size:15pt;color:#2236a8;border-bottom:2px solid #2236a8;padding-bottom:4px;margin-top:28px;break-before:page}h2:first-of-type{break-before:auto}h3{font-size:12pt;margin:16px 0 4px}h3 span{font-weight:400;color:#555;margin-left:8px}table{border-collapse:collapse;width:100%;font-size:10pt}th{text-align:left;border-bottom:1.5px solid #2236a8;padding:4px}td{border-bottom:1px solid #ccd;padding:4px;vertical-align:top}.n{text-align:right;white-space:nowrap}tr.g td{border-top:1.5px solid #99a}.sw{display:inline-block;width:10px;height:10px;border:1px solid #555;border-radius:50%;margin-right:4px}.cols2{display:block}.note{color:#555;font-size:9pt}.empty{color:#777}tr{break-inside:avoid}';
  const meta=[show.designer&&'Lighting design: '+show.designer,show.asst&&'Assistant: '+show.asst,show.me&&'Master electrician: '+show.me,show.venue,show.dates].filter(Boolean).map(esc).join(' · ');
- return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} lighting paperwork</title><style>${css}</style></head><body><h1>${esc(show.name)}</h1><p>${meta}<br>Printed ${new Date().toLocaleDateString()}</p><h2>Instrument schedule</h2>${schedHTML()}<h2>Channel hookup</h2>${hookHTML()}<h2>Patch</h2>${patchHTML()}<h2>Circuits &amp; dimmers</h2>${circHTML()}<h2>Color &amp; gobos</h2>${colorHTML()}<h2>Equipment</h2>${equipHTML()}</body></html>`}
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} lighting paperwork</title><style>@page{margin:.4in}@page plot{size:letter landscape}.plotpage{page:plot}${css}${PRINT_VARS}${PLOT_CSS}</style></head><body>${show.rows.length?plotPage():''}<h1>${esc(show.name)}</h1><p>${meta}<br>Printed ${new Date().toLocaleDateString()}</p><h2>Instrument schedule</h2>${schedHTML()}<h2>Channel hookup</h2>${hookHTML()}<h2>Patch</h2>${patchHTML()}<h2>Circuits &amp; dimmers</h2>${circHTML()}<h2>Color &amp; gobos</h2>${colorHTML()}<h2>Equipment</h2>${equipHTML()}</body></html>`}
 function blobOf(filename,data){return new Blob([data],{type:/\.html$/.test(filename)?'text/html':/\.json$/.test(filename)?'application/json':'text/csv'})}
 async function dlSave(filename,data){
  if(dl){try{await dl.save({filename,data});status('Downloaded '+filename)}catch(e){status('Download cancelled')}return}
  if(inClaude){status('Downloads aren’t available in this view. Use Copy instead.');return}
  const u=URL.createObjectURL(blobOf(filename,data)),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);status('Downloaded '+filename)}
 async function doX(x){
+ if(x==='plot'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('p.html',plotHTML().replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script></body>'))),'_blank');if(w){status('Light plot opened in a new tab to print');return}}return dlSave(fname(' plot.html'),plotHTML())}
  if(x==='report'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('r.html',reportHTML().replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script></body>'))),'_blank');if(w){status('Paperwork opened in a new tab to print');return}}return dlSave(fname('.html'),reportHTML())}
  if(x==='csv')return dlSave(fname('.csv'),csv());
  if(x==='json'){const s=clone(show);delete s.owner;return dlSave(fname('.json'),JSON.stringify(Object.assign(s,{format:'light-paperwork-lab'}),null,1))}
