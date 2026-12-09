@@ -1,4 +1,4 @@
-# Light Paperwork Lab
+# Theatre Lighting Design & Paperwork Lab
 
 Lighting paperwork for theatre students, live at **https://lightlab.mchstheatre.com**.
 
