@@ -60,6 +60,24 @@ button.fg{cursor:pointer}button.fg:hover b{text-decoration:underline}
 .dc{width:28px;height:28px;border-radius:50%;border:2px solid #fff;outline:1px solid var(--rule);cursor:pointer;padding:0}
 .dc[aria-pressed=true]{outline:3px solid var(--acc)}
 .pscroll:has(.planmode){max-height:82vh}
+.pgrid.on{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+.dndp{background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:12px;max-height:82vh;overflow-y:auto;position:sticky;top:56px}
+.dndp h3{margin:0 0 8px;font-size:16px}
+.pal{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.palit{display:flex;align-items:center;gap:6px;text-align:left;border:1px solid var(--rule);background:var(--paper);border-radius:8px;padding:6px;min-height:48px;cursor:grab;touch-action:none;font:500 13px/1.2 Barlow,sans-serif;color:var(--ink);user-select:none}
+.palit:hover{border-color:var(--blue)}.palit.armed{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--bg))}.plot.armed{cursor:copy}.palit svg{flex:none;pointer-events:none}.palit span{pointer-events:none}.palit small{display:block;color:var(--mut)}
+.palit svg{--ink:#111733;--bg:#fff}
+.ghost{position:fixed;z-index:100;pointer-events:none;transform:translate(-50%,-50%);background:#fff;border:2px solid var(--acc);border-radius:50%;width:58px;height:58px;display:grid;place-items:center;box-shadow:0 6px 18px #0004}
+.ghost svg{--ink:#111733;--bg:#fff}
+.addpipe{display:flex;gap:6px;margin:12px 0}.addpipe input{flex:1;min-width:0}
+.insp{border-top:1px solid var(--rule);padding-top:10px;margin-top:4px}
+.insp .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.insp label{font-size:13px}.insp input,.insp select{min-height:40px;width:100%;padding:0 8px}
+.insp input[type=range]{min-height:0;padding:0}
+.gels{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
+.gel{width:26px;height:26px;border-radius:50%;border:1px solid #8a8fa8;cursor:pointer;padding:0}
+.gel[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:1px}
+@media(max-width:860px){.pgrid.on{grid-template-columns:minmax(0,1fr)}.dndp{position:static;max-height:none}}
 .plot.planmode{--ink:#111733;--bg:#fff;--paper:#fff;--blue:#2236a8;--mut:#4b547a;--acc:#c8005a;outline:1px solid var(--rule)}
 .plot .shapes{pointer-events:none}
 .plot.erase .shapes .hit{pointer-events:stroke;cursor:not-allowed}
@@ -192,7 +210,7 @@ dialog::backdrop{background:#0b1230aa}
    <span class="seg" role="group" aria-label="Line weight"><button data-dw="2">Thin</button><button data-dw="5">Thick</button></span>
    <button class="btn sm" id="dCL">Add centerline</button><button class="btn sm" id="dPL">Add plaster line</button><button class="btn sm dng" id="dClear">Clear drawing</button></span>
  </div>
- <div class="pscroll"><div class="plot" id="plot"><svg id="psvg" aria-label="Light plot preview"></svg></div></div>
+ <div class="pgrid" id="pgrid"><aside class="dndp" id="dndp" hidden></aside><div class="pscroll"><div class="plot" id="plot"><svg id="psvg" aria-label="Light plot preview"></svg></div></div></div>
  <input type="file" id="planIn" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf" hidden>
 </div></section>
 <nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
@@ -225,7 +243,7 @@ const KINDS={ers:'Ellipsoidal',fres:'Fresnel',par:'PAR',led:'LED',mover:'Moving 
 const PKINDS={electric:'Electric',foh:'Front of house',boxboom:'Box boom',boom:'Boom',ladder:'Ladder',floor:'Floor',other:'Other'};
 const COLS=[['pos','Position',9],['unit','U#',3.6],['type','Type',10.5],['purpose','Purpose',11],['aim','Aim°',4],['color','Color',6.2],['gobo','Gobo',8],['ch','Ch',3.8],['circuit','Circuit',5.4],['univ','Univ',3.6],['addr','Dim/Addr',5],['watt','Watts',4.8],['acc','Accessory',7.5],['notes','Notes',10]];
 const LISTS={pos:'dl-pos',type:'dl-type',color:'dl-color',gobo:'dl-gobo',acc:'dl-acc'};
-const TABS=[['sheet','Worksheet'],['hang','Positions & dimmers'],['venue','Venue'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types']];
+const TABS=[['sheet','Worksheet'],['dnd','Drag & design'],['hang','Positions & dimmers'],['venue','Venue'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types']];
 function blankRow(o){return Object.assign({id:rid(),pos:'',unit:'',type:'',watt:'',purpose:'',aim:'',px:'',color:'',gobo:'',ch:'',univ:'1',addr:'',circuit:'',acc:'',notes:''},o)}
 function blankShow(name){return {id:rid(),name:name||'Untitled show',designer:'',asst:'',me:'',venue:'',venueId:'',dates:'',dimCap:2400,volts:120,types:clone(DEFTYPES),hang:[],rows:[],plan:normPlan(),updated:Date.now()}}
 function mkPos(name,kind,prefix,n,d0){return {id:rid(),name,kind,notes:'',circuits:Array.from({length:n},(_,i)=>({c:prefix+(i+1),d:d0?String(d0+i):''}))}}
@@ -332,13 +350,13 @@ function check(){
 // ---------- saving ----------
 const mode=()=>inClaude&&db?'claude':acct.user?'account':'local';
 const hhmm=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-function status(t){$('#status').textContent=t}
+let stAt=0;function status(t,quiet){if(quiet&&Date.now()-stAt<3500)return;if(!quiet)stAt=Date.now();$('#status').textContent=t}
 function local(){try{localStorage.setItem('lpw.lib',JSON.stringify(lib))}catch(e){}}
 function col(){return db.collection('data/users/'+uid)}
-function save(){show.updated=Date.now();if(acct.user)show.owner=acct.user.id;lib[show.id]=show;local();pend.add(show.id);clearTimeout(saveT);saveT=setTimeout(push,700);status('Saving…')}
+function save(){show.updated=Date.now();if(acct.user)show.owner=acct.user.id;lib[show.id]=show;local();pend.add(show.id);clearTimeout(saveT);saveT=setTimeout(push,700);status('Saving…',1)}
 async function push(){
  const md=mode();
- if(md==='local'){pend.clear();status('Saved on this device '+hhmm()+(API?' · sign in to save to an account':''));return}
+ if(md==='local'){pend.clear();status('Saved on this device '+hhmm()+(API?' · sign in to save to an account':''),1);return}
  if(busy){again=true;return}busy=true;let failed=false;
  for(const id of [...pend]){pend.delete(id);
   try{
@@ -347,7 +365,7 @@ async function push(){
   }catch(e){failed=true;pend.add(id);if(e.status===401)break}}
  busy=false;
  if(failed){status(mode()==='account'?'Couldn’t reach your account; kept on this device, retrying…':'Not saved to your account yet; kept on this device');clearTimeout(retryT);if(mode()!=='local')retryT=setTimeout(push,20000)}
- else status((md==='claude'?'Saved to your account ':'Saved to '+(acct.user.name||acct.user.email)+'’s account ')+hhmm());
+ else status((md==='claude'?'Saved to your account ':'Saved to '+(acct.user.name||acct.user.email)+'’s account ')+hhmm(),1);
  if(again){again=false;push()}}
 function commit(fn,keep){hist.push(JSON.stringify(show,(k,v)=>k==='img'&&v?'@img':v));if(hist.length>80)hist.shift();fn();dirty=true;if(show.sample)show.sample=false;save();refresh(keep)}
 function undo(){if(!hist.length)return;const cur=show.plan&&show.plan.img,o=JSON.parse(hist.pop());if(o.plan&&o.plan.img==='@img')o.plan.img=cur;show=normalize(o);lib[show.id]=show;save();renderAll()}
@@ -573,6 +591,9 @@ const venueFromShow=extra=>Object.assign({dimCap:show.dimCap,volts:show.volts,ha
 // ---------- tabs ----------
 function renderTab(){
  const H=(t,l)=>`<h2 class="v">${t}</h2><p class="lead">${l}</p>`;
+ const dn=tab==='dnd';if(!dn&&armed){armed=null;plot.classList.remove('armed')}$('#dndp').hidden=!dn;$('#pgrid').classList.toggle('on',dn);if(dn)renderDndPanel();
+ if(dn){const on=show.rows.length;view.innerHTML=H('Drag &amp; design','Build the plot by hand: drag instruments from the panel beside the plot onto a pipe, then click one to set its channel, color and the rest. Everything you place goes straight into the Worksheet and all the paperwork.')+
+  `<ol class="lead" style="padding-left:1.2em"><li>Pick a view above the plot: <b>List</b>, or <b>Ground plan</b> to work over your set.</li><li>Drag an instrument from the panel and drop it on a pipe. It gets the next unit number and channel, and plugs into the next free circuit.</li><li>Click an instrument to edit it in the panel. Press Delete to remove the selected one.</li><li>Use <b>Aim</b> to point it, or <b>Slide</b> to move it along its pipe or onto another pipe.</li></ol><p class="note">${on} instrument${on===1?'':'s'} on ${positions().length} pipe${positions().length===1?'':'s'}. Check the <button class="btn sm" data-t="check">Check</button> tab when you're done.</p>`;return}
  if(tab==='sheet')return renderSheet();
  if(tab==='hang')return renderHang();
  if(tab==='venue'){renderVenue();if(vRes==null)loadVenues();return}
@@ -600,12 +621,54 @@ function refresh(keep){header();drawPlot();if(tab!=='sheet'&&!keep)renderTab()}
 function openShow(s){show=s;hist=[];sel=null;q='';delArm=null;hDel=null;renderAll();window.scrollTo(0,0)}
 function jump(id){tab='sheet';q='';header();renderTab();const tr=view.querySelector(`tr[data-id="${id}"]`);if(!tr)return;sel=id;tr.classList.add('sel','flash');tr.scrollIntoView({block:'center'});tr.querySelector('input').focus({preventScroll:true});drawPlot()}
 function newRow(o){const r=blankRow(o);show.rows.push(r);return r}
+// ---------- drag & design ----------
+let pal=null,armed=null;
+function renderDndPanel(){
+ const r=show.rows.find(x=>x.id===sel),gp=r&&r.color?gelCodes(r.color)[0].toUpperCase():'';
+ let ins='<p class="note">Click an instrument on the plot to edit it here.</p>';
+ if(r){const hp=hangOf(r.pos),opt=(v,l,on)=>`<option value="${esc(v)}"${on?' selected':''}>${esc(l)}</option>`;
+  ins=`<h3>${esc(lab(r))}</h3><div class="g2">
+  <label>Type<select id="dk-type" data-dk="type">${show.types.map(t=>opt(t.n,t.n,t.n===r.type)).join('')}${show.types.some(t=>t.n===r.type)?'':opt(r.type,r.type||'(none)',true)}</select></label>
+  <label>Position<select id="dk-pos" data-dk="pos">${positions().map(p=>opt(p,p,low(p)===low(r.pos))).join('')}</select></label>
+  <label>Unit #<input id="dk-unit" data-dk="unit" value="${esc(r.unit)}"></label><label>Channel<input id="dk-ch" data-dk="ch" inputmode="numeric" value="${esc(r.ch)}"></label>
+  <label style="grid-column:1/3">Purpose<input id="dk-purpose" data-dk="purpose" value="${esc(r.purpose)}" placeholder="e.g. Front warm DSL"></label>
+  ${hp&&hp.circuits.length&&conv(r)?`<label>Circuit<select id="dk-circuit" data-dk="circuit">${opt('','none',!r.circuit)}${hp.circuits.map(c=>{const u=plugged(hp,c).filter(x=>x!==r).length;return opt(c.c,c.c+(c.d?' · dim '+c.d:'')+(u?' · in use':''),low(c.c)===low(r.circuit))}).join('')}</select></label>`:`<label>Circuit<input id="dk-circuit" data-dk="circuit" value="${esc(r.circuit)}"></label>`}
+  <label>${conv(r)?'Dimmer':'DMX address'}<input id="dk-addr" data-dk="addr" inputmode="numeric" value="${esc(r.addr)}"></label>
+  <label>Gobo<input id="dk-gobo" data-dk="gobo" list="dl-gobo" value="${esc(r.gobo)}"></label><label>Accessory<input id="dk-acc" data-dk="acc" list="dl-acc" value="${esc(r.acc)}"></label>
+  <label style="grid-column:1/3">Aim ${aimOf(r)}°<input type="range" id="dk-aim" data-dk="aim" min="0" max="355" step="5" value="${aimOf(r)}"></label></div>
+  ${conv(r)?`<label style="margin-top:6px">Color</label><div class="gels"><button class="gel" data-gel="" style="background:repeating-linear-gradient(45deg,#fff 0 4px,#ddd 4px 8px)" aria-label="No gel" aria-pressed="${!r.color}" title="No gel"></button>${GELS.map(g=>`<button class="gel" data-gel="${g[0]}" style="background:${g[2]}" title="${g[0]} ${esc(g[1])}" aria-label="${g[0]} ${esc(g[1])}" aria-pressed="${gp===g[0].toUpperCase()}"></button>`).join('')}</div><input id="dk-color" data-dk="color" list="dl-color" value="${esc(r.color)}" aria-label="Color code" placeholder="Gel code, e.g. R33 or L201+R119">`:'<p class="note">LEDs and movers mix their own color, so there is no gel to pick.</p>'}
+  <p class="tool" style="margin:10px 0 0"><button class="btn sm" data-djump="${r.id}">Open in worksheet</button><button class="btn sm dng" data-ddel="${r.id}">Delete</button></p>`}
+ $('#dndp').innerHTML=`<h3>Drag onto a pipe</h3><p class="note" style="margin:-4px 0 8px">Or tap one, then tap pipes to place it.</p><div class="pal">${show.types.map((t,i)=>`<button class="palit${armed===t.n?' armed':''}" data-pal="${i}" aria-pressed="${armed===t.n}" title="Drag ${esc(t.n)} onto a pipe"><svg viewBox="0 0 40 40" width="32" height="32">${DEFS}${sym({type:t.n,color:''},20,20,12)}</svg><span><b>${esc(t.n)}</b><small>${t.w?t.w+' W':''}${t.fp>1?' · '+t.fp+' ch':''}</small></span></button>`).join('')}</div>
+ <div class="addpipe"><input id="np-name" placeholder="New pipe, e.g. 3rd Electric" aria-label="New pipe name"><button class="btn sm" id="np-add">Add pipe</button></div>
+ <div class="insp">${ins}</div>`}
+function listGeom(W){const pos=positions(),nar=W<560,rh=nar?104:86,gx=nar?14:160,right=W-14;return pos.map((p,pi)=>{const py=6+pi*rh+(nar?64:46)+3;return {name:p,x1:gx,y1:py,x2:right,y2:py}})}
+function pipesGeom(){if(show.plan.on){const pos=positions();return pos.map((p,pi)=>Object.assign({name:p},pipeAt(p,pi,pos.length)))}return listGeom(plot.clientWidth||800)}
+function nearestPipe(pt){let best=null;for(const g of pipesGeom()){const dx=g.x2-g.x1,dy=g.y2-g.y1,L2=dx*dx+dy*dy||1;let f=((pt.x-g.x1)*dx+(pt.y-g.y1)*dy)/L2;f=Math.min(1,Math.max(0,f));const x=g.x1+f*dx,y=g.y1+f*dy,dist=Math.hypot(pt.x-x,pt.y-y);if(!best||dist<best.dist)best={name:g.name,f,x,y,dist,g}}return best}
+function renumberPipe(name){const fr=pipeFracs(name),ord=[...fr].sort((a,b)=>a.f-b.f),sorted=fr.map(o=>o.r.unit).sort(nat);let n=0;fr.forEach(o=>{o.r.px=o.f.toFixed(4)});ord.forEach((o,i)=>{if(o.r.unit!==sorted[i]){o.r.unit=sorted[i];n++}});return n}
+function nextUnit(name){const nums=show.rows.filter(x=>low(P(x))===low(name)).map(x=>parseInt(x.unit)).filter(n=>!isNaN(n));return String((nums.length?Math.max(...nums):0)+1)}
+function plugNext(r){r.circuit='';const hp=hangOf(r.pos);if(conv(r)){const free=hp&&hp.circuits.find(c=>!plugged(hp,c).length);if(free){r.circuit=free.c;plugRow(r)}else r.addr=''}
+ else{let end=0;show.rows.forEach(x=>{if(x!==r&&x.addr!==''&&U(x)===1&&!isNaN(+x.addr))end=Math.max(end,+x.addr+FP(x)-1)});r.addr=end+FP(r)<=512?String(end+1):''}}
+function addAt(np,type){let r;commit(()=>{pipeFracs(np.name).forEach(o=>{o.r.px=o.f.toFixed(4)});const chs=show.rows.map(x=>parseInt(x.ch)).filter(n=>!isNaN(n));
+  r=newRow({pos:np.name,type,unit:nextUnit(np.name),ch:String((chs.length?Math.max(...chs):0)+1),px:np.f.toFixed(4)});plugNext(r);if(renum)renumberPipe(np.name)},true);
+ sel=r.id;drawPlot();renderDndPanel();if(tab==='dnd')renderTab();status(`Added ${r.type} as ${lab(r)}, channel ${r.ch}${r.circuit?', circuit '+r.circuit:''}`)}
+function palDown(e){const b=e.target.closest('[data-pal]');if(!b||e.button>0)return;const t=show.types[+b.dataset.pal];if(!t)return;e.preventDefault();
+ const gh=document.createElement('div');gh.className='ghost';gh.innerHTML=`<svg viewBox="0 0 40 40" width="40" height="40">${DEFS}${sym({type:t.n,color:''},20,20,12)}</svg>`;gh.style.left=e.clientX+'px';gh.style.top=e.clientY+'px';document.body.appendChild(gh);
+ pal={t,gh,np:null,moved:false,sx:e.clientX,sy:e.clientY};try{b.setPointerCapture(e.pointerId)}catch(x){}}
+function palMove(e){if(!pal)return;pal.gh.style.left=e.clientX+'px';pal.gh.style.top=e.clientY+'px';if(Math.hypot(e.clientX-pal.sx,e.clientY-pal.sy)>5)pal.moved=true;
+ const rc=svg.getBoundingClientRect(),inside=e.clientX>=rc.left&&e.clientX<=rc.right&&e.clientY>=rc.top&&e.clientY<=rc.bottom;let mk=svg.querySelector('#dropmk');
+ pal.np=null;if(inside){const np=nearestPipe(toPlot(e)),thr=show.plan.on?60:44;if(np&&np.dist<thr)pal.np=np}
+ if(pal.np){const g=pal.np.g;if(!mk){mk=document.createElementNS('http://www.w3.org/2000/svg','g');mk.id='dropmk';svg.appendChild(mk)}mk.innerHTML=`<line x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" opacity=".35"/><circle cx="${pal.np.x}" cy="${pal.np.y}" r="9" fill="var(--acc)"/>`}else if(mk)mk.remove()}
+function palUp(e){if(!pal)return;const d=pal;pal=null;d.gh.remove();const mk=svg.querySelector('#dropmk');if(mk)mk.remove();
+ if(d.np){armed=null;plot.classList.remove('armed');addAt(d.np,d.t.n);return}
+ if(!d.moved){armed=armed===d.t.n?null:d.t.n;plot.classList.toggle('armed',!!armed);renderDndPanel();status(armed?(positions().length?'Tap a pipe to place a '+armed+'. Tap it again in the panel to stop.':'Add a pipe first, then place instruments on it.'):'Stopped placing');return}
+ status(positions().length?'Drop the instrument right on a pipe.':'Add a pipe first, then drag instruments onto it.')}
+document.addEventListener('pointerdown',palDown);document.addEventListener('pointermove',palMove);document.addEventListener('pointerup',palUp);document.addEventListener('pointercancel',e=>{if(pal){pal.gh.remove();pal=null;const mk=svg.querySelector('#dropmk');if(mk)mk.remove()}});
 function plugRow(r){const f=circOf(r);if(f&&f.c.d&&conv(r))r.addr=f.c.d}
 
 // ---------- events ----------
 document.addEventListener('click',async e=>{
  const t=e.target.closest('button,[data-id]');if(!t)return;
- if(t.dataset.t){tab=t.dataset.t;header();renderTab();if(!t.closest('#tabs'))$('#tabs').scrollIntoView({block:'start'});return}
+ if(t.dataset.t){tab=t.dataset.t;header();renderTab();if(tab==='dnd')document.querySelector('.plotband').scrollIntoView({block:'start'});else if(!t.closest('#tabs'))$('#tabs').scrollIntoView({block:'start'});return}
  if(t.dataset.go){tab=t.dataset.go;header();renderTab();$('#tabs').scrollIntoView({block:'start'});return}
  if(t.closest('#psvg')&&t.dataset.id){if(aimJust){aimJust=false;return}jump(t.dataset.id);return}
  if(t.dataset.jump){jump(t.dataset.jump);return}
@@ -653,6 +716,12 @@ document.addEventListener('click',async e=>{
  if(t.id==='delShow'){if(delArm!==show.id){delArm=show.id;renderShow();return}delArm=null;const id=show.id;delete lib[id];local();pend.add(id);push();openShow(newest()||sample());tab='show';renderAll();status('Show deleted');return}
  if(t.dataset.x){$('#menu').open=false;doX(t.dataset.x);return}
  if(t.dataset.pm){setPM(t.dataset.pm);return}
+ if(t.dataset.pal)return;
+ if(t.dataset.gel!=null&&t.closest('#dndp')){const r=show.rows.find(x=>x.id===sel);if(r){const v=t.dataset.gel;commit(()=>{r.color=v},true);renderDndPanel()}return}
+ if(t.dataset.ddel){const i=show.rows.findIndex(x=>x.id===t.dataset.ddel);if(i>=0){const r=show.rows[i];commit(()=>{show.rows.splice(i,1)},true);sel=null;drawPlot();renderDndPanel();status('Deleted '+lab(r))}return}
+ if(t.dataset.djump){jump(t.dataset.djump);return}
+ if(t.id==='np-add'){const v=$('#np-name').value.trim();if(!v){$('#np-name').focus();status('Type a name for the new pipe');return}if(hangOf(v)||positions().some(p=>low(p)===low(v))){status('There is already a pipe called '+v);return}
+  commit(()=>{show.hang.push({id:rid(),name:v,kind:/elec/i.test(v)?'electric':/boom/i.test(v)?'boom':/foh|cove|balc/i.test(v)?'foh':'other',notes:'',circuits:[]})},true);renderDndPanel();status(v+' added. Drag instruments onto it'+(show.plan.on?', or use Move pipes to place it.':'.'));return}
  if(t.dataset.pv){const on=t.dataset.pv==='plan';if(on!==show.plan.on)commit(()=>{show.plan.on=on},true);if(on&&!show.plan.img&&!show.plan.shapes.length)status('Upload a ground plan, or choose Draw to sketch one. Move pipes places the pipes.');return}
  if(t.dataset.dt){drawTool=t.dataset.dt;setPM('draw');return}
  if(t.dataset.dc){drawColor=t.dataset.dc;planUI();return}
@@ -681,6 +750,9 @@ document.addEventListener('change',e=>{
   commit(()=>{if(f==='c')users.forEach(r=>r.circuit=v);c[f]=v;if(f==='d')users.forEach(r=>{if(conv(r))r.addr=v})},true);return}
  if(t.id==='sort'){sortBy=t.value;fillBody();return}
  if(t.id==='planIn'){uploadPlan(t.files[0]);return}
+ if(t.dataset.dk){const r=show.rows.find(x=>x.id===sel);if(!r)return;const k=t.dataset.dk;let v=t.value.trim();if(k==='aim')v=String(aimOf({aim:v}));if(r[k]===v)return;
+  commit(()=>{if(k==='pos'){const from=P(r);pipeFracs(v).forEach(o=>{o.r.px=o.f.toFixed(4)});r.pos=v;r.unit=nextUnit(v);r.px='';plugNext(r);if(renum)renumberPipe(from)}else{r[k]=v;if(k==='circuit'&&v)plugRow(r);if(k==='type'&&!conv(r)&&r.circuit){r.circuit='';plugNext(r)}}},true);
+  keepFocus(renderDndPanel);return}
  if(t.id==='planOp'){const v=+t.value;commit(()=>{show.plan.op=v},true);return}
  if(t.id==='renum'){renum=t.checked;try{localStorage.setItem('lpw.renum',renum?'1':'0')}catch(x){}return}
  if(t.id==='fileIn')readFile(t.files[0]);
@@ -694,7 +766,9 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&t.id==='em'){$('#emSend').click();return}
  if(e.key==='Enter'&&t.id==='emCode'){$('#emVerify').click();return}
  if((e.metaKey||e.ctrlKey)&&e.key==='z'&&!e.shiftKey&&!/INPUT|SELECT|TEXTAREA/.test(t.tagName)){e.preventDefault();undo()}
- if(e.key==='Escape'){$('#menu').open=false;$('#acctMenu').open=false}
+ if(e.key==='Escape'){$('#menu').open=false;$('#acctMenu').open=false;if(armed){armed=null;plot.classList.remove('armed');if(tab==='dnd')renderDndPanel();status('Stopped placing')}}
+ if((e.key==='Delete'||e.key==='Backspace')&&tab==='dnd'&&sel&&!/INPUT|SELECT|TEXTAREA/.test(t.tagName)){const i=show.rows.findIndex(x=>x.id===sel);if(i>=0){e.preventDefault();const r=show.rows[i];commit(()=>{show.rows.splice(i,1)},true);sel=null;drawPlot();renderDndPanel();status('Deleted '+lab(r))}}
+ if(e.key==='Enter'&&t.id==='np-name'){$('#np-add').click()}
 });
 document.addEventListener('focusin',e=>{const tr=e.target.closest&&e.target.closest('.sheet tr[data-id]');if(tr&&tr.dataset.id!==sel){sel=tr.dataset.id;view.querySelectorAll('.sheet tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');drawPlot()}});
 
@@ -720,6 +794,7 @@ function planUI(){const pl=show.plan,on=pl.on;
 const toPlot=e=>{const m=svg.getScreenCTM();if(!m)return {x:0,y:0};const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return {x:p.x,y:p.y}};
 const snapG=v=>Math.round(v/5)*5;
 svg.addEventListener('pointerdown',e=>{if(e.button>0)return;const p=toPlot(e);
+ if(armed&&tab==='dnd'){const np=nearestPipe(p);if(np&&np.dist<(show.plan.on?60:44)){e.preventDefault();addAt(np,armed)}else status('Tap closer to a pipe');return}
  if(show.plan.on&&plotMode==='pipes'){const h=e.target.closest('[data-pi]');if(!h)return;const pos=positions(),pi=+h.dataset.pi,name=pos[pi];if(name==null)return;const key=low(name);
   pdrag={key,end:+(h.dataset.end||0),start:p,had:!!show.plan.pos[key],orig:Object.assign({},pipeAt(name,pi,pos.length)),moved:false};try{svg.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();return}
  if(show.plan.on&&plotMode==='draw'){
@@ -742,7 +817,9 @@ svg.addEventListener('pointermove',e=>{
  if(!aimDrag)return;const p=toPlot(e),d=aimDrag;
  if(!d.moved){if(Math.hypot(p.x-d.sx,p.y-d.sy)<6)return;d.moved=true;d.g.classList.add('drag');plot.classList.add('aiming')}
  e.preventDefault();
- if(d.mode==='slide'){const x1=+d.g.dataset.x1,y1=+d.g.dataset.y1,x2=+d.g.dataset.x2,y2=+d.g.dataset.y2,dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy||1,qx=p.x+d.cx-d.sx,qy=p.y+d.cy-d.sy;
+ if(d.mode==='slide'){const np=nearestPipe(p),r0=show.rows.find(x=>x.id===d.id);
+  if(np&&r0&&low(np.name)!==low(P(r0))&&np.dist<(show.plan.on?40:30)){d.target=np;d.g.setAttribute('transform',`translate(${np.x-d.cx} ${np.y-d.cy})`);return}d.target=null;
+  const x1=+d.g.dataset.x1,y1=+d.g.dataset.y1,x2=+d.g.dataset.x2,y2=+d.g.dataset.y2,dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy||1,qx=p.x+d.cx-d.sx,qy=p.y+d.cy-d.sy;
   let f=((qx-x1)*dx+(qy-y1)*dy)/L2;f=Math.min(1,Math.max(0,f));if(!e.shiftKey)f=Math.round(f*200)/200;d.f=f;d.g.setAttribute('transform',`translate(${x1+f*dx-d.cx} ${y1+f*dy-d.cy})`);return}
  let a=Math.atan2(p.y-d.cy,p.x-d.cx)*180/Math.PI-90;a=((Math.round(a/(e.shiftKey?1:5))*(e.shiftKey?1:5))%360+360)%360;d.a=a;
  d.g.querySelector('.sy').setAttribute('transform',`rotate(${a} ${d.cx} ${d.cy})`);
@@ -763,8 +840,11 @@ function textAt(p){const k=plot.clientWidth/1200,el=document.createElement('inpu
  el.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')fin(true);if(ev.key==='Escape')fin(false)});el.addEventListener('blur',()=>fin(true));setTimeout(()=>el.focus(),0)}
 function aimEnd(e){const d=aimDrag;aimDrag=null;plot.classList.remove('aiming');if(!d)return;const tip=svg.querySelector('#aimtip');if(tip)tip.remove();
  aimJust=true;setTimeout(()=>{aimJust=false},400);
- if(!d.moved){jump(d.id);return}
+ if(!d.moved){if(tab==='dnd'){sel=d.id;drawPlot();renderDndPanel();return}jump(d.id);return}
  const r=show.rows.find(x=>x.id===d.id);
+ if(r&&d.mode==='slide'&&d.target){const np=d.target,from=P(r);sel=r.id;
+  commit(()=>{pipeFracs(np.name).forEach(o=>{o.r.px=o.f.toFixed(4)});r.pos=np.name;r.unit=nextUnit(np.name);r.px=np.f.toFixed(4);plugNext(r);if(renum){renumberPipe(np.name);renumberPipe(from)}},true);
+  if(tab==='sheet')fillBody();if(tab==='dnd')renderDndPanel();status(`Moved to ${np.name} as ${lab(r)}${r.circuit?', circuit '+r.circuit:''}`);return}
  if(r&&d.mode==='slide'&&d.f!=null){sel=r.id;let moved=[];
   commit(()=>{
    if(!renum){r.px=d.f.toFixed(4);return}
