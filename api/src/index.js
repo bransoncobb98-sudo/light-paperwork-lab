@@ -1,4 +1,4 @@
-// Light Lab API: accounts (Google or emailed code), saved shows, shared venue library.
+// Theatre Lighting Design & Paperwork Lab API: accounts (Google or emailed code), saved shows, shared venue library.
 // Runs as a Cloudflare Worker with a D1 database bound as DB.
 
 const DAY = 86400000;
@@ -239,9 +239,9 @@ async function emailStart(req, env) {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      from: env.EMAIL_FROM, to: [email], subject: `Your Light Lab sign-in code: ${code}`,
-      text: `Your Light Lab sign-in code is ${code}\n\nType it on the sign-in screen, or open this link on the same device:\n${link}\n\nThe code works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.`,
-      html: `<div style="font:16px/1.5 Arial,sans-serif;color:#111733"><p>Your Light Lab sign-in code is</p><p style="font-size:32px;font-weight:700;letter-spacing:4px;color:#2236a8;margin:8px 0">${code}</p><p>Type it on the sign-in screen, or <a href="${link}">open Light Lab signed in</a> on the same device.</p><p style="color:#4b547a;font-size:14px">The code works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.</p></div>`,
+      from: env.EMAIL_FROM, to: [email], subject: `Your Theatre Lighting Design & Paperwork Lab sign-in code: ${code}`,
+      text: `Your Theatre Lighting Design & Paperwork Lab sign-in code is ${code}\n\nType it on the sign-in screen, or open this link on the same device:\n${link}\n\nThe code works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.`,
+      html: `<div style="font:16px/1.5 Arial,sans-serif;color:#111733"><p>Your Theatre Lighting Design &amp; Paperwork Lab sign-in code is</p><p style="font-size:32px;font-weight:700;letter-spacing:4px;color:#2236a8;margin:8px 0">${code}</p><p>Type it on the sign-in screen, or <a href="${link}">open the Lab signed in</a> on the same device.</p><p style="color:#4b547a;font-size:14px">The code works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.</p></div>`,
     }),
   });
   if (!r.ok) { console.error('email send failed', r.status, await r.text()); bad('The sign-in email could not be sent. Try again, or use Google sign-in.', 502); }

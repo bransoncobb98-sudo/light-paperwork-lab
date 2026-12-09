@@ -19,7 +19,7 @@ SITE_URL = "https://lightlab.mchstheatre.com"
 # Teacher accounts that can approve venues (comma-separated).
 ADMIN_EMAILS = "bransoncobb98@gmail.com"
 # Sender for emailed sign-in codes. Its domain (lightlab.mchstheatre.com) is verified in Resend.
-EMAIL_FROM = "Light Lab <signin@lightlab.mchstheatre.com>"
+EMAIL_FROM = "\"Theatre Lighting Design & Paperwork Lab\" <signin@lightlab.mchstheatre.com>"
 # Optional: limit sign-in to these email domains, e.g. "myschool.org". Empty = anyone.
 ALLOWED_EMAIL_DOMAINS = ""
 # GOOGLE_CLIENT_ID comes from the repo variable of the same name at deploy time.

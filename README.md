@@ -35,8 +35,8 @@ The workflow creates the `lightlab` database, sets up its tables, deploys the Wo
 
 ### 2. Google sign-in
 
-1. In [Google Cloud Console](https://console.cloud.google.com/), create a project (for example "Light Lab").
-2. Set up the **OAuth consent screen**: External, app name "Light Lab", your email as the support contact.
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project (for example "Lighting Lab").
+2. Set up the **OAuth consent screen**: External, app name "Theatre Lighting Design & Paperwork Lab", your email as the support contact.
 3. Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**:
    - Type: **Web application**
    - Authorized JavaScript origins: `https://lightlab.mchstheatre.com`
@@ -44,7 +44,7 @@ The workflow creates the `lightlab` database, sets up its tables, deploys the Wo
 5. In this repo, go to **Settings → Secrets and variables → Actions → Variables** and add `GOOGLE_CLIENT_ID`.
 6. Re-run **Deploy API**.
 
-> **School accounts:** Google Workspace for Education blocks students under 18 from signing in to unapproved third-party apps by default. If students see "access blocked", either ask your school's Google admin to allow the Light Lab client ID (Admin console → Security → API controls → App access control), or have students use the email code instead.
+> **School accounts:** Google Workspace for Education blocks students under 18 from signing in to unapproved third-party apps by default. If students see "access blocked", either ask your school's Google admin to allow this app's client ID (Admin console → Security → API controls → App access control), or have students use the email code instead.
 
 ### 3. Emailed sign-in codes
 
@@ -55,7 +55,7 @@ The emailed codes are sent through [Resend](https://resend.com) (the free tier i
 3. Add it to this repo as the secret `RESEND_API_KEY`.
 4. Re-run **Deploy API**.
 
-Codes come from `Light Lab <signin@lightlab.mchstheatre.com>` (the domain verified in Resend is `lightlab.mchstheatre.com`); change `EMAIL_FROM` in `api/wrangler.toml` if you want a different sender. Until the key is set, the email option stays hidden and Google sign-in still works.
+Codes come from `"Theatre Lighting Design & Paperwork Lab" <signin@lightlab.mchstheatre.com>` (the domain verified in Resend is `lightlab.mchstheatre.com`); change `EMAIL_FROM` in `api/wrangler.toml` if you want a different sender. Until the key is set, the email option stays hidden and Google sign-in still works.
 
 ## Settings in `api/wrangler.toml`
 

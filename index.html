@@ -218,7 +218,7 @@ dialog::backdrop{background:#0b1230aa}
 <div id="lists" hidden></div>
 <input type="file" id="fileIn" accept=".json,.csv,application/json,text/csv" hidden>
 <dialog id="signin"><div class="dlg">
- <h2>Sign in to Light Lab</h2>
+ <h2>Sign in to Theatre Lighting Design &amp; Paperwork Lab</h2>
  <p class="note" style="margin:0 0 14px">Your shows save to your account, so they're there on any computer.</p>
  <div id="gwrap"><div id="gbtn"></div><p class="note" id="gnote" hidden style="text-align:center">If your school blocks Google sign-in, use an email code instead.</p></div>
  <div class="or" id="orline">or get a code by email</div>
@@ -385,7 +385,7 @@ function openSignin(){
  const d=$('#signin');$('#sinErr').textContent='';$('#codeRow').hidden=true;
  const g=cfg&&cfg.google_client_id,e=cfg&&cfg.email;
  $('#gwrap').hidden=!g;$('#ewrap').hidden=!e;$('#orline').hidden=!(g&&e);
- if(!cfg)$('#sinErr').textContent='Can’t reach the Light Lab server right now. Your work still saves on this device.';
+ if(!cfg)$('#sinErr').textContent='Can’t reach the Theatre Lighting Design & Paperwork Lab server right now. Your work still saves on this device.';
  else if(!g&&!e)$('#sinErr').textContent='Sign-in isn’t set up on the server yet.';
  if(g&&!gisLoaded){gisLoaded=true;const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>{try{google.accounts.id.initialize({client_id:g,callback:x=>finishSignin(api('POST','/auth/google',{credential:x.credential}))});google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',width:280});$('#gnote').hidden=false}catch(err){$('#gnote').hidden=false}};s.onerror=()=>{$('#gnote').hidden=false;$('#gnote').textContent='Google sign-in didn’t load. Use an email code instead.'};document.head.appendChild(s)}
  try{d.showModal()}catch(err){d.setAttribute('open','')}
@@ -564,7 +564,7 @@ function vPlace(v){return [v.city,v.state].filter(Boolean).map(esc).join(', ')}
 function vDetail(d){return d?(d.notes?`<p>${esc(d.notes)}</p>`:'')+`<ul>${d.hang.map(p=>`<li><b>${esc(p.name)}</b> · ${p.circuits.length} circuits${p.circuits.length?` (${esc(p.circuits[0].c)}–${esc(p.circuits[p.circuits.length-1].c)})`:''}${dimRange(p)?', dimmers '+dimRange(p):''}</li>`).join('')}</ul>`:'<p class="note">Loading…</p>'}
 const vCache={};
 function renderVenue(){
- if(!API){view.innerHTML=`<h2 class="v">Venue</h2><p class="lead">The shared venue library lives on the Light Lab website, ${inClaude?'not in this preview':'which this copy can’t reach'}. You can still set up positions and dimmers by hand.</p><p><button class="btn" data-t="hang">Go to Positions &amp; dimmers</button></p>`;return}
+ if(!API){view.innerHTML=`<h2 class="v">Venue</h2><p class="lead">The shared venue library lives on the Theatre Lighting Design &amp; Paperwork Lab website, ${inClaude?'not in this preview':'which this copy can’t reach'}. You can still set up positions and dimmers by hand.</p><p><button class="btn" data-t="hang">Go to Positions &amp; dimmers</button></p>`;return}
  const u=acct.user,adm=u&&u.admin;
  const card=(v,acts)=>`<div class="item"><div><div class="t">${esc(v.name)} ${v.status&&v.status!=='approved'?`<span class="chip ${esc(v.status)}">${esc(v.status)}</span>`:''}</div><div class="s">${[vPlace(v),vSummary(v),v.submitted_email?'from '+esc(v.submitted_email):''].filter(Boolean).join(' · ')}</div>${v.note?`<div class="s">Note: ${esc(v.note)}</div>`:''}</div><div class="b"><button class="btn sm" data-vprev="${esc(v.id)}">${vOpen===v.id?'Hide':'Preview'}</button>${acts}</div>${vOpen===v.id?`<details open><summary class="note">Positions</summary>${vDetail(vCache[v.id])}</details>`:''}</div>`;
  view.innerHTML=`<h2 class="v">Venue</h2><p class="lead">Pick the theatre this show is in, and its hang positions, circuits and dimmers load into Positions &amp; dimmers. ${show.venue?`This show is set for <b>${esc(show.venue)}</b>.`:'This show has no venue yet.'}</p>
