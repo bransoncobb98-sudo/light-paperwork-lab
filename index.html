@@ -631,7 +631,8 @@ function equipHTML(pr){
 // ---------- worksheet ----------
 const view=$('#view');
 // ---------- address check & schedule ----------
-let addrFlags=null;
+let addrFlags=null,addrThru=false;try{addrThru=localStorage.getItem('lpw.thru')==='1'}catch(e){}
+const addrShow=r=>{if(!addrThru||r.addr===''||isNaN(+r.addr))return r.addr;const a=+r.addr,f=FP(r);return f>1?a+'–'+(a+f-1):String(a)};
 function addrScan(){const out=[],map={},add=(lvl,msg,ids)=>out.push({lvl,msg,ids});
  show.rows.forEach(r=>{if(r.addr===''){if(r.ch!=='')add('warn',`${lab(r)} (ch ${r.ch}) has no dimmer or DMX address yet.`,[r.id]);return}
   const a=+r.addr,f=FP(r);if(isNaN(a)||a<1||a+f-1>512){add('error',`${lab(r)}: address ${fA(r)}${f>1?` (needs ${f} addresses)`:''} doesn't fit in 1–512 in universe ${U(r)}.`,[r.id]);return}
@@ -660,7 +661,7 @@ function addrHTML(pr){
   h+=tbl([['Addresses','n'],['Count','n'],['Ch','n'],['Position'],['U#','n'],['Type'],['Purpose'],['Kind']],rows)});
  const un=show.rows.filter(r=>r.addr===''&&r.ch!=='');if(un.length)h+=`<h3>Not patched yet<span>${un.length}</span></h3>`+tbl([['Ch','n'],['Position'],['U#','n'],['Type']],un.sort((a,b)=>num(a.ch)-num(b.ch)).map(r=>`<tr>${td(r.ch,'n')}${td(r.pos)}${td(r.unit,'n')}${td(r.type)}</tr>`));
  return h}
-function rowHTML(r){const af=addrFlags&&addrFlags[r.id];return `<tr data-id="${r.id}" class="${sel===r.id?'sel':''}${af?(af==='error'?' aflag':' awarn'):''}">${COLS.map(([k,l])=>`<td>${k==='color'?`<div class="cw"><i class="sw" style="background:${swatch(r.color)}"></i>`:''}<input id="${r.id}-${k}" data-k="${k}" value="${esc(r[k])}" aria-label="${l}"${LISTS[k]?` list="${LISTS[k]}"`:k==='circuit'?` list="${cList(r)}"`:''}${k==='watt'?` placeholder="${T(r).w||''}"`:''}${['unit','ch','univ','addr','watt'].includes(k)?' inputmode="numeric"':''} autocomplete="off">${k==='color'?'</div>':''}</td>`).join('')}<td class="rowact"><button data-act="dup">Copy</button><button data-act="del">Delete</button></td></tr>`}
+function rowHTML(r){const af=addrFlags&&addrFlags[r.id];return `<tr data-id="${r.id}" class="${sel===r.id?'sel':''}${af?(af==='error'?' aflag':' awarn'):''}">${COLS.map(([k,l])=>`<td>${k==='color'?`<div class="cw"><i class="sw" style="background:${swatch(r.color)}"></i>`:''}<input id="${r.id}-${k}" data-k="${k}" value="${esc(k==='addr'?addrShow(r):r[k])}" aria-label="${l}"${LISTS[k]?` list="${LISTS[k]}"`:k==='circuit'?` list="${cList(r)}"`:''}${k==='watt'?` placeholder="${T(r).w||''}"`:''}${['unit','ch','univ','addr','watt'].includes(k)?' inputmode="numeric"':''} autocomplete="off">${k==='color'?'</div>':''}</td>`).join('')}<td class="rowact"><button data-act="dup">Copy</button><button data-act="del">Delete</button></td></tr>`}
 const grpsOf=r=>String(r.grp||'').split(/[,;/ ]+/).map(x=>x.trim()).filter(Boolean);
 const grpNum=r=>{const g=grpsOf(r)[0];return g==null?Infinity:num(g)};
 function byGroup(){const ix=posIdx();return [...show.rows].sort((a,b)=>grpNum(a)-grpNum(b)||nat(grpsOf(a)[0]||'',grpsOf(b)[0]||'')||num(a.ch)-num(b.ch)||ix(a)-ix(b)||nat(a.unit,b.unit))}
@@ -668,7 +669,7 @@ function byPurpose(){const ix=posIdx();return [...show.rows].sort((a,b)=>(a.purp
 function sheetRows(){let rs=sortBy==='ch'?byCh():sortBy==='addr'?byAddr():sortBy==='purpose'?byPurpose():sortBy==='grp'?byGroup():sortBy==='entry'?[...show.rows]:byPos();if(q){const k=q.toLowerCase();rs=rs.filter(r=>COLS.some(c=>String(r[c[0]]||'').toLowerCase().includes(k)))}return rs}
 function fillBody(){const rs=sheetRows();$('#sbody').innerHTML=rs.map(rowHTML).join('');$('#sempty').hidden=!!rs.length;$('#sempty').textContent=show.rows.length?'Nothing matches that search.':'No instruments yet. Add one, add several at once, or import a CSV from Export & import.'}
 function renderSheet(){
- view.innerHTML=`<div class="tool"><input id="q" type="search" placeholder="Search everything" value="${esc(q)}" aria-label="Search"><select id="sort" aria-label="Sort"><option value="pos">Sort by position & unit</option><option value="ch">Sort by channel</option><option value="addr">Sort by dimmer/address</option><option value="purpose">Sort by purpose</option><option value="grp">Sort by group</option><option value="entry">Order entered</option></select><button class="btn pri" id="addOne">Add instrument</button><button class="btn" id="addMany">Add several…</button><button class="btn" id="addrChk">Check addresses</button></div><div id="addrPanel"></div>
+ view.innerHTML=`<div class="tool"><input id="q" type="search" placeholder="Search everything" value="${esc(q)}" aria-label="Search"><select id="sort" aria-label="Sort"><option value="pos">Sort by position & unit</option><option value="ch">Sort by channel</option><option value="addr">Sort by dimmer/address</option><option value="purpose">Sort by purpose</option><option value="grp">Sort by group</option><option value="entry">Order entered</option></select><button class="btn pri" id="addOne">Add instrument</button><button class="btn" id="addMany">Add several…</button><button class="btn" id="addrChk">Check addresses</button><label class="ck" style="min-height:44px"><input type="checkbox" id="thruChk"${addrThru?' checked':''}>Show addresses through</label></div><div id="addrPanel"></div>
  <div class="panel" id="multi" hidden><div class="fgrid"><label>Position<input id="m-pos" list="dl-pos"></label><label>Type<input id="m-type" list="dl-type"></label><label>How many<input id="m-n" inputmode="numeric" value="6"></label><label>First unit #<input id="m-u" inputmode="numeric" value="1"></label><label>First channel<input id="m-ch" inputmode="numeric"></label><label>Color<input id="m-c" list="dl-color"></label><label>First DMX address<input id="m-a" inputmode="numeric" placeholder="from circuits"></label><label class="ck"><input type="checkbox" id="m-plug" checked>Plug into the next free circuits</label><button class="btn pri" id="m-go">Add these</button></div><p class="note">Channels count up by one. With “next free circuits” on, each light takes the next unused circuit on that position and its dimmer. A DMX address (for LEDs and movers) counts up by each fixture's footprint instead.</p></div>
  <div class="scroll"><table class="sheet"><colgroup>${COLS.map(c=>`<col style="width:${c[2]}em">`).join('')}<col style="width:7.5em"></colgroup><thead><tr>${COLS.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody id="sbody"></tbody></table></div><p class="empty" id="sempty" hidden></p>
  <p class="note">Enter moves down the column, Shift+Enter moves up. Pick a circuit and its dimmer fills in from Positions &amp; dimmers. LEDs and movers take a DMX address instead. Leave Watts blank to use the type's wattage.</p>`;
@@ -1104,12 +1105,12 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.dataset.k){const tr=t.closest('tr'),id=tr.dataset.id,r=show.rows.find(x=>x.id===id);if(!r)return;const k=t.dataset.k,v=t.value.trim();if(r[k]===v)return;
+ if(t.dataset.k){const tr=t.closest('tr'),id=tr.dataset.id,r=show.rows.find(x=>x.id===id);if(!r)return;const k=t.dataset.k;let v=t.value.trim();if(k==='addr'&&/^\d+\s*[-–]/.test(v))v=v.split(/[-–]/)[0].trim();if(r[k]===v)return;
   const v2=k==='aim'&&v!==''&&!isNaN(parseFloat(v))?String(aimOf({aim:v})):v;if(k==='aim')t.value=v2;
   if(k==='type'&&low(v)!==low(r.type)&&!canAdd(v)){t.value=r.type;return}
   commit(()=>{r[k]=v2;if(k==='circuit'&&v)plugRow(r)});
   if(k==='color')tr.querySelector('.sw').style.background=swatch(v);
-  if(k==='type')tr.querySelector('[data-k=watt]').placeholder=T(r).w||'';
+  if(k==='type'){tr.querySelector('[data-k=watt]').placeholder=T(r).w||'';const ai=tr.querySelector('[data-k=addr]');if(ai&&document.activeElement!==ai)ai.value=addrShow(r)}
   if(k==='pos')tr.querySelector('[data-k=circuit]').setAttribute('list',cList(r));
   if(k==='circuit')tr.querySelector('[data-k=addr]').value=r.addr;return}
  if(t.dataset.s){const k=t.dataset.s,v=(k==='dimCap'||k==='volts')?(Math.max(1,+t.value)||show[k]):t.value.trim();commit(()=>{show[k]=v},true);return}
@@ -1118,6 +1119,7 @@ document.addEventListener('change',e=>{
  if(t.dataset.cf){const p=show.hang[+t.dataset.h],c=p.circuits[+t.dataset.ci],f=t.dataset.cf,v=t.value.trim();const users=plugged(p,c);
   commit(()=>{if(f==='c')users.forEach(r=>r.circuit=v);c[f]=v;if(f==='d')users.forEach(r=>{if(conv(r))r.addr=v})},true);return}
  if(t.id==='sort'){sortBy=t.value;fillBody();return}
+ if(t.id==='thruChk'){addrThru=t.checked;try{localStorage.setItem('lpw.thru',addrThru?'1':'0')}catch(x){}fillBody();if(addrFlags)addrCheck();status(addrThru?'Showing full address ranges, like 312–315':'Showing starting addresses only');return}
  if(t.id==='planIn'){uploadPlan(t.files[0]);return}
  if(t.name==='psz'){plotDlgCount();return}
  if(t.id==='psUsitt'){$('#psUsittNote').hidden=!t.checked;return}
@@ -1157,7 +1159,8 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&t.id==='newCls')$('#newClsBtn').click();
  if(e.key==='Enter'&&t.id==='rvText')$('#rvAdd').click();
 });
-document.addEventListener('focusin',e=>{const tr=e.target.closest&&e.target.closest('.sheet tr[data-id]');if(tr&&tr.dataset.id!==sel){sel=tr.dataset.id;view.querySelectorAll('.sheet tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');drawPlot()}});
+document.addEventListener('focusout',e=>{const t=e.target;if(t.dataset&&t.dataset.k==='addr'){const r=show.rows.find(x=>x.id===t.closest('tr').dataset.id);if(r)setTimeout(()=>{if(document.activeElement!==t)t.value=addrShow(r)},0)}});
+document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.k==='addr'&&addrThru){const r=show.rows.find(x=>x.id===e.target.closest('tr').dataset.id);if(r){e.target.value=r.addr;try{e.target.select()}catch(x){}}}const tr=e.target.closest&&e.target.closest('.sheet tr[data-id]');if(tr&&tr.dataset.id!==sel){sel=tr.dataset.id;view.querySelectorAll('.sheet tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');drawPlot()}});
 
 // ---------- plot interaction: aim, slide, move pipes, draw ----------
 let aimDrag=null,aimJust=false,plotMode='aim',drawTool='line',drawColor='#111733',drawW=2,pdrag=null,ddraw=null,planArm=null;
