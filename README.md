@@ -50,12 +50,12 @@ The workflow creates the `lightlab` database, sets up its tables, deploys the Wo
 
 The emailed codes are sent through [Resend](https://resend.com) (the free tier is plenty for a class).
 
-1. Sign up at Resend and add the domain `mchstheatre.com`. Resend can add its DNS records to Cloudflare for you.
+1. Sign up at Resend and add the domain `lightlab.mchstheatre.com`. Resend can add its DNS records to Cloudflare for you.
 2. Create an API key with sending access.
 3. Add it to this repo as the secret `RESEND_API_KEY`.
 4. Re-run **Deploy API**.
 
-Codes come from `Light Lab <lightlab@mchstheatre.com>`; change `EMAIL_FROM` in `api/wrangler.toml` if you want a different sender. Until the key is set, the email option stays hidden and Google sign-in still works.
+Codes come from `Light Lab <signin@lightlab.mchstheatre.com>` (the domain verified in Resend is `lightlab.mchstheatre.com`); change `EMAIL_FROM` in `api/wrangler.toml` if you want a different sender. Until the key is set, the email option stays hidden and Google sign-in still works.
 
 ## Settings in `api/wrangler.toml`
 
