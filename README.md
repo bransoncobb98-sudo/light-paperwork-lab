@@ -1,0 +1,81 @@
+# Light Paperwork Lab
+
+Lighting paperwork for theatre students, live at **https://lightlab.mchstheatre.com**.
+
+Students set up hang positions with circuits and dimmer numbers (or load them from a venue), enter each instrument once on the worksheet, and get the plot preview, instrument schedule, channel hookup, patch, circuit list, gel cut list, equipment list and an error check.
+
+## How it's built
+
+| Part | Where | What it does |
+|---|---|---|
+| `index.html` | GitHub Pages, `lightlab.mchstheatre.com` | The whole app, one file. Works on its own and saves on the device. |
+| `api/` | Cloudflare Worker + D1 database, `lightlab-api.mchstheatre.com` | Accounts, saved shows, and the shared venue library. |
+| `.github/workflows/deploy-api.yml` | GitHub Actions | Deploys `api/` to Cloudflare whenever it changes on `main`. |
+
+Students sign in with **Google** or with a **6-digit code emailed to them**. Both end up in the same account if the email matches. Shows are private to each account.
+
+Anyone signed in can submit a venue. It stays **pending** until a teacher approves it on the Venue tab. Teacher accounts are listed in `ADMIN_EMAILS` in `api/wrangler.toml`; a teacher's own venues publish right away.
+
+## One-time setup
+
+### 1. Cloudflare (required for accounts)
+
+1. In Cloudflare, go to **My Profile → API Tokens → Create Token** and start from the **Edit Cloudflare Workers** template.
+2. Add these permissions to it:
+   - **Account → D1 → Edit**
+   - **Zone → DNS → Edit**, limited to `mchstheatre.com`
+3. Create the token and copy it.
+4. Copy your **Account ID** from the right side of any zone's Overview page in Cloudflare.
+5. In this GitHub repo, go to **Settings → Secrets and variables → Actions → Secrets** and add:
+   - `CLOUDFLARE_API_TOKEN`
+   - `CLOUDFLARE_ACCOUNT_ID`
+6. Go to **Actions → Deploy API → Run workflow**.
+
+The workflow creates the `lightlab` database, sets up its tables, deploys the Worker and points `lightlab-api.mchstheatre.com` at it. Once it's green, https://lightlab-api.mchstheatre.com/health should show `{"ok":true,...}`.
+
+### 2. Google sign-in
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project (for example "Light Lab").
+2. Set up the **OAuth consent screen**: External, app name "Light Lab", your email as the support contact.
+3. Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**:
+   - Type: **Web application**
+   - Authorized JavaScript origins: `https://lightlab.mchstheatre.com`
+4. Copy the **Client ID**. It ends in `.apps.googleusercontent.com` and is not a secret.
+5. In this repo, go to **Settings → Secrets and variables → Actions → Variables** and add `GOOGLE_CLIENT_ID`.
+6. Re-run **Deploy API**.
+
+> **School accounts:** Google Workspace for Education blocks students under 18 from signing in to unapproved third-party apps by default. If students see "access blocked", either ask your school's Google admin to allow the Light Lab client ID (Admin console → Security → API controls → App access control), or have students use the email code instead.
+
+### 3. Emailed sign-in codes
+
+The emailed codes are sent through [Resend](https://resend.com) (the free tier is plenty for a class).
+
+1. Sign up at Resend and add the domain `mchstheatre.com`. Resend can add its DNS records to Cloudflare for you.
+2. Create an API key with sending access.
+3. Add it to this repo as the secret `RESEND_API_KEY`.
+4. Re-run **Deploy API**.
+
+Codes come from `Light Lab <lightlab@mchstheatre.com>`; change `EMAIL_FROM` in `api/wrangler.toml` if you want a different sender. Until the key is set, the email option stays hidden and Google sign-in still works.
+
+## Settings in `api/wrangler.toml`
+
+| Setting | Meaning |
+|---|---|
+| `ADMIN_EMAILS` | Comma-separated teacher emails that can approve, edit and delete venues. |
+| `ALLOWED_EMAIL_DOMAINS` | Optional, e.g. `myschool.org`, to only allow school addresses. Teachers in `ADMIN_EMAILS` are always allowed. |
+| `ALLOWED_ORIGINS` | Sites allowed to call the API. |
+| `EMAIL_FROM` | Sender for sign-in codes. |
+
+Pushing a change to anything in `api/` redeploys automatically.
+
+## Running the API locally
+
+```sh
+cd api
+npm install
+npx wrangler d1 migrations apply lightlab --local
+printf 'ALLOWED_ORIGINS=http://127.0.0.1:8080\nDEV_SHOW_CODE=1\nADMIN_EMAILS=you@example.org\n' > .dev.vars
+npx wrangler dev
+```
+
+Serve the site with `python3 -m http.server 8080`. In the browser console run `localStorage.setItem('lpw.api','http://127.0.0.1:8787')` and reload. With `DEV_SHOW_CODE=1`, sign-in codes are shown on screen instead of emailed. Never set it in production.

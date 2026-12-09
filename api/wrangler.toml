@@ -1,0 +1,26 @@
+name = "lightlab-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# The API answers at this address. Cloudflare creates the DNS record on deploy.
+routes = [{ pattern = "lightlab-api.mchstheatre.com", custom_domain = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lightlab"
+# The deploy workflow fills this in (it finds or creates the "lightlab" database).
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[vars]
+ALLOWED_ORIGINS = "https://lightlab.mchstheatre.com"
+SITE_URL = "https://lightlab.mchstheatre.com"
+# Teacher accounts that can approve venues (comma-separated).
+ADMIN_EMAILS = "bransoncobb98@gmail.com"
+# Sender for emailed sign-in codes (the domain must be verified with Resend).
+EMAIL_FROM = "Light Lab <lightlab@mchstheatre.com>"
+# Optional: limit sign-in to these email domains, e.g. "myschool.org". Empty = anyone.
+ALLOWED_EMAIL_DOMAINS = ""
+# GOOGLE_CLIENT_ID comes from the repo variable of the same name at deploy time.
+# RESEND_API_KEY is a secret set at deploy time.

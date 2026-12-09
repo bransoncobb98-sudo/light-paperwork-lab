@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Light Paperwork Lab</title>
-<meta name="claude:search" content="A lighting paperwork program for theatre students. Enter each lighting instrument once in a worksheet and the page builds a light plot preview, instrument schedule, channel hookup, DMX patch, gel cut list, equipment list and an error check, with printable and CSV exports. Styled like a hand-drafted blueprint light plot with gel-colored instrument symbols; similar in purpose to professional lighting paperwork software.">
+<meta name="claude:search" content="A lighting paperwork program for theatre students. Set up hang positions with circuits and dimmer numbers, enter each lighting instrument once in a worksheet, and the page builds a light plot preview, instrument schedule, channel hookup, patch, gel cut list, equipment list and an error check. Students can sign in to save shows and pick venues from a shared library. Styled like a hand-drafted blueprint light plot; similar in purpose to professional lighting paperwork software.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232236a8'/%3E%3Crect x='11' y='5' width='10' height='12' rx='2' fill='%23fbd0a1'/%3E%3Cpath d='M12 17h8l3 9H9z' fill='%23fbd0a1'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
    COLOUR whiteprint ground, diazo blue ink and title band, gel magenta accent; dark = blueprint
    TYPE Architects Daughter (drafting lettering) + Barlow
    LAYOUT blue title band with key figures; plot band full width; sticky tabs; one paperwork view. Phone: same order, wide tables scroll */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1230);--paper:light-dark(#f1f3fb,#111a42);--ink:light-dark(#111733,#e8ecfb);--mut:light-dark(#4b547a,#a9b3da);--blue:light-dark(#2236a8,#93a6ff);--band:light-dark(#2236a8,#18246b);--rule:light-dark(#cfd5ec,#28336a);--grid:light-dark(#e3e7f6,#16204c);--acc:light-dark(#c8005a,#ff5c9d);--warn:light-dark(#8a5200,#ffc46b);--field:light-dark(#ffffff,#0e1638)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1230);--paper:light-dark(#f1f3fb,#111a42);--ink:light-dark(#111733,#e8ecfb);--mut:light-dark(#4b547a,#a9b3da);--blue:light-dark(#2236a8,#93a6ff);--band:light-dark(#2236a8,#18246b);--rule:light-dark(#cfd5ec,#28336a);--grid:light-dark(#e3e7f6,#16204c);--acc:light-dark(#c8005a,#ff5c9d);--warn:light-dark(#8a5200,#ffc46b);--okc:light-dark(#1d7a46,#6fd69b);--field:light-dark(#ffffff,#0e1638)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:60px}
@@ -29,12 +29,13 @@ h1{font:400 clamp(32px,4.5vw,48px)/1.05 'Architects Daughter',cursive;margin:4px
 .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .hb,.menu summary{background:#ffffff1c;color:#fff;border:1px solid #ffffff59;border-radius:8px;min-height:44px;padding:0 14px;font:600 15px Barlow,sans-serif;cursor:pointer;display:flex;align-items:center}
 .hb:disabled{opacity:.45;cursor:default}
-.status{font-size:14px;opacity:.9;max-width:22em}
+.hb.solid{background:#fff;color:#2236a8;border-color:#fff}
+.status{font-size:14px;opacity:.9;max-width:24em}
 .menu{position:relative}.menu summary{list-style:none}.menu summary::-webkit-details-marker{display:none}
 .pop{position:absolute;right:0;top:50px;z-index:30;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:8px;width:min(310px,88vw);box-shadow:0 12px 30px #0004;display:grid;gap:2px}
 .pop button{all:unset;padding:11px 12px;border-radius:6px;cursor:pointer;font-size:15px}
 .pop button:hover,.pop button:focus-visible{background:var(--paper)}
-.pop small{color:var(--mut);padding:6px 12px 2px;font-size:13px}
+.pop small{color:var(--mut);padding:6px 12px 2px;font-size:13px;overflow-wrap:anywhere}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px 18px;margin-top:18px}
 .fg{border:0;border-top:1px solid #ffffff59;padding:8px 0 0;background:none;color:#fff;text-align:left;font:inherit}
 .fg b{display:block;font:600 clamp(24px,3vw,32px)/1.1 Barlow,sans-serif;font-variant-numeric:tabular-nums}
@@ -50,6 +51,7 @@ button.fg{cursor:pointer}button.fg:hover b{text-decoration:underline}
 svg text{font:500 12px Barlow,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
 svg .pl{font:400 15px 'Architects Daughter',cursive;fill:var(--blue)}
 svg .chn{font-weight:700;font-size:11px;stroke:none}
+svg .fr{fill:var(--mut);font-size:11px}
 .tabs{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--rule);display:flex;gap:2px;overflow-x:auto}
 .tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;min-height:48px;padding:0 13px;font:600 15px Barlow,sans-serif;color:var(--mut);cursor:pointer}
 .tabs button[aria-selected=true]{color:var(--blue);border-color:var(--acc)}
@@ -58,18 +60,20 @@ main{padding-block:22px 64px}
 h2.v{font:400 28px/1.1 'Architects Daughter',cursive;color:var(--blue);margin:0 0 4px}
 .lead{color:var(--mut);margin:0 0 16px;max-width:72ch}
 .tool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-input,select{font:16px Barlow,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:6px;min-height:44px;padding:0 10px}
-input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:6px;min-height:44px;padding:0 10px}
+input:focus,select:focus,textarea:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--blue);background:var(--bg);color:var(--blue);font:600 15px Barlow,sans-serif;cursor:pointer}
 .btn.pri{background:var(--blue);color:var(--bg)}
 .btn.dng{border-color:var(--acc);color:var(--acc)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
 th{text-align:left;font-size:13px;font-weight:600;color:var(--mut);padding:8px;border-bottom:2px solid var(--blue);white-space:nowrap}
 td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
 .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.g td{border-top:2px solid var(--rule)}
-table.sheet{min-width:1240px;table-layout:fixed}
+table.sheet{min-width:1260px;table-layout:fixed}
 .sheet td{padding:0;border-right:1px solid var(--rule);vertical-align:middle}
 .sheet input{width:100%;border:0;border-radius:0;background:transparent;min-height:40px;padding:0 8px}
 .sheet input:focus{background:var(--field);outline:2px solid var(--acc);outline-offset:-2px}
@@ -78,10 +82,12 @@ table.sheet{min-width:1240px;table-layout:fixed}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid var(--mut);flex:none;vertical-align:-2px;margin-right:6px}
 .rowact{white-space:nowrap}.rowact button{border:0;background:none;color:var(--mut);font:500 13px Barlow,sans-serif;min-height:40px;padding:0 6px;cursor:pointer}
 .rowact button:hover{color:var(--acc)}
-h3{font:600 18px Barlow,sans-serif;margin:26px 0 4px;display:flex;gap:10px;align-items:baseline}h3 span{font-weight:400;color:var(--mut);font-size:14px}
+h3{font:600 18px Barlow,sans-serif;margin:26px 0 4px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}h3 span{font-weight:400;color:var(--mut);font-size:14px}
 .panel{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:14px;margin-bottom:14px}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr));gap:10px 14px;align-items:end}
 label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
+label.ck{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink)}
+label.ck input{min-height:0;width:20px;height:20px}
 .issues{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .issues li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 14px;border-radius:8px;background:var(--paper);border-left:4px solid var(--warn)}
 .issues li.error{border-color:var(--acc)}
@@ -89,9 +95,42 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
 .issues p{margin:0;flex:1 1 20em}
 .cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
 .note{font-size:14px;color:var(--mut)}
+.err{color:var(--acc);font-size:14px;min-height:1.4em;margin:6px 0 0}
 .empty{padding:28px;text-align:center;color:var(--mut);border:1px dashed var(--rule);border-radius:10px}
-.showlist{display:grid;gap:6px}.showlist div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--paper);border-radius:8px}
+.list{display:grid;gap:8px}
+.item{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--paper);border:1px solid var(--rule);border-radius:10px}
+.item .t{font-weight:600}.item .s{color:var(--mut);font-size:14px}
+.item .b{display:flex;flex-wrap:wrap;gap:6px}
+.item details{flex:1 1 100%;font-size:14px}
 .cur{font-weight:600;color:var(--blue)}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:1px 9px;border-radius:11px;border:1px solid currentColor}
+.chip.pending{color:var(--warn)}.chip.approved{color:var(--okc)}.chip.rejected{color:var(--acc)}
+.pcard{border:1px solid var(--rule);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.phead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;padding:12px 14px;background:var(--paper);border-bottom:1px solid var(--rule)}
+.phead .nm{flex:1 1 14em}.phead .nm input{width:100%;font-weight:600}
+.phead .nt{flex:2 1 16em}.phead .nt input{width:100%}
+.psum{padding:8px 14px 0;color:var(--mut);font-size:14px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.6em,1fr));gap:8px;padding:10px 14px}
+.cc{border:1px solid var(--rule);border-radius:8px;padding:6px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center;background:var(--bg)}
+.cc.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 7%,var(--bg))}
+.cc input{min-height:32px;padding:0 6px;width:100%}
+.cc .ci{font-weight:600}
+.cc .dl{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mut)}
+.cc .u{grid-column:1/3;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc.on .u{color:var(--blue);font-weight:600}
+.cc .x{border:0;background:none;color:var(--mut);font-size:18px;line-height:1;cursor:pointer;width:28px;height:32px}
+.cc .x:hover{color:var(--acc)}
+.gen{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;padding:4px 14px 14px}
+.gen label{font-size:13px}.gen input{width:6.5em}
+dialog{border:0;border-radius:14px;padding:0;width:min(440px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0b1230aa}
+.dlg{padding:22px}
+.dlg h2{font:400 26px/1.1 'Architects Daughter',cursive;color:var(--blue);margin:0 0 6px}
+.dlg .or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px;margin:16px 0}
+.dlg .or::before,.dlg .or::after{content:'';flex:1;border-top:1px solid var(--rule)}
+.dlg input{width:100%}
+.dlg .row{display:flex;gap:8px;margin-top:8px}.dlg .row input{flex:1}
+#gbtn{min-height:44px;display:flex;justify-content:center}
 @media(prefers-reduced-motion:no-preference){.flash td{animation:fl 1.4s}@keyframes fl{from{background:color-mix(in srgb,var(--acc) 32%,transparent)}}}
 @media(max-width:900px){.cols2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){h1{font-size:32px}table{font-size:14px}th,td{padding:6px 5px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -102,14 +141,17 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
   <div class="acts"><span class="status" id="status" aria-live="polite"></span><button class="hb" id="undo" disabled>Undo</button>
    <details class="menu" id="menu"><summary>Export &amp; import</summary><div class="pop">
     <small>Download</small>
-    <button data-x="report">Printable paperwork (.html)</button>
+    <button data-x="report">Printable paperwork</button>
     <button data-x="csv">Worksheet spreadsheet (.csv)</button>
     <button data-x="json">Show file backup (.json)</button>
     <small>Copy</small>
     <button data-x="copy">Copy worksheet for Sheets or Excel</button>
     <small>Bring in</small>
     <button data-x="open">Open a show file or import a CSV…</button>
-   </div></details></div>
+   </div></details>
+   <button class="hb solid" id="signinBtn" hidden>Sign in</button>
+   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button></div></details>
+  </div>
  </div>
  <div class="figs" id="figs"></div>
 </div></header>
@@ -121,48 +163,76 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
 <main class="band"><div class="wrap" id="view"></div></main>
 <div id="lists" hidden></div>
 <input type="file" id="fileIn" accept=".json,.csv,application/json,text/csv" hidden>
+<dialog id="signin"><div class="dlg">
+ <h2>Sign in to Light Lab</h2>
+ <p class="note" style="margin:0 0 14px">Your shows save to your account, so they're there on any computer.</p>
+ <div id="gwrap"><div id="gbtn"></div><p class="note" id="gnote" hidden style="text-align:center">If your school blocks Google sign-in, use an email code instead.</p></div>
+ <div class="or" id="orline">or get a code by email</div>
+ <div id="ewrap">
+  <label for="em">School email</label>
+  <div class="row"><input id="em" type="email" autocomplete="email" placeholder="name@school.org"><button class="btn pri" id="emSend">Email me a code</button></div>
+  <div id="codeRow" hidden><label for="emCode" style="margin-top:12px">6-digit code from the email</label>
+  <div class="row"><input id="emCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><button class="btn pri" id="emVerify">Sign in</button></div></div>
+ </div>
+ <p class="err" id="sinErr" aria-live="polite"></p>
+ <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn" id="sinClose">Not now</button></div>
+</div></dialog>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const rid=()=>Math.random().toString(36).slice(2,10);
+const rid=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const GELS=[['N/C','No color','#ffffff'],['R02','Bastard Amber','#fbd0a1'],['R04','Medium Bastard Amber','#f9b98a'],['R08','Pale Gold','#f8d9a0'],['R09','Pale Amber Gold','#f7c27a'],['R13','Straw Tint','#fbe39a'],['R20','Medium Amber','#f6a23a'],['R26','Light Red','#d1002c'],['R27','Medium Red','#a3001d'],['R33','No Color Pink','#f7c6cc'],['R44','Middle Rose','#ee6fa8'],['R51','Surprise Pink','#d9c6e8'],['R54','Special Lavender','#e4d4ef'],['R60','No Color Blue','#c9e0f5'],['R64','Light Steel Blue','#8fbbe8'],['R68','Sky Blue','#4f8fd8'],['R80','Primary Blue','#1d4bc1'],['R85','Deep Blue','#1b2b8f'],['R89','Moss Green','#4fa35a'],['R312','Canary','#fff06a'],['R3202','Full Blue CTB','#8ab8ef'],['L106','Primary Red','#c8001e'],['L119','Dark Blue','#1e2a8a'],['L136','Pale Lavender','#e8d8ec'],['L147','Apricot','#f6a56a'],['L162','Bastard Amber','#fde1c8'],['L201','Full CT Blue','#9cc3f2'],['L202','Half CT Blue','#c7dcf6'],['L204','Full CT Orange','#f8b76a'],['R119','Light Hamburg Frost','#eef0f2'],['R132','Quarter Hamburg Frost','#f4f5f6']];
 const DEFTYPES=[{n:'Source Four 19°',w:575,fp:1,f:6.25,k:'ers'},{n:'Source Four 26°',w:575,fp:1,f:6.25,k:'ers'},{n:'Source Four 36°',w:575,fp:1,f:6.25,k:'ers'},{n:'Source Four 50°',w:575,fp:1,f:6.25,k:'ers'},{n:'Source Four PAR',w:575,fp:1,f:7.5,k:'par'},{n:'6" Fresnel',w:500,fp:1,f:7.5,k:'fres'},{n:'8" Fresnel',w:1000,fp:1,f:10,k:'fres'},{n:'PAR64',w:1000,fp:1,f:10,k:'par'},{n:'LED wash (8ch)',w:150,fp:8,f:0,k:'led'},{n:'LED cyc (10ch)',w:200,fp:10,f:0,k:'led'},{n:'Moving light (16ch)',w:400,fp:16,f:0,k:'mover'}];
 const KINDS={ers:'Ellipsoidal',fres:'Fresnel',par:'PAR',led:'LED',mover:'Moving light',other:'Other'};
-const COLS=[['pos','Position',9],['unit','U#',3.6],['type','Type',10.5],['purpose','Purpose',11],['color','Color',6.2],['gobo','Gobo',8],['ch','Ch',3.8],['univ','Univ',3.6],['addr','Addr',4.4],['watt','Watts',4.8],['circuit','Circuit',5.4],['acc','Accessory',7.5],['notes','Notes',10]];
+const PKINDS={electric:'Electric',foh:'Front of house',boxboom:'Box boom',boom:'Boom',ladder:'Ladder',floor:'Floor',other:'Other'};
+const COLS=[['pos','Position',9],['unit','U#',3.6],['type','Type',10.5],['purpose','Purpose',11],['color','Color',6.2],['gobo','Gobo',8],['ch','Ch',3.8],['circuit','Circuit',5.4],['univ','Univ',3.6],['addr','Dim/Addr',5],['watt','Watts',4.8],['acc','Accessory',7.5],['notes','Notes',10]];
 const LISTS={pos:'dl-pos',type:'dl-type',color:'dl-color',gobo:'dl-gobo',acc:'dl-acc'};
-const TABS=[['sheet','Worksheet'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types']];
+const TABS=[['sheet','Worksheet'],['hang','Positions & dimmers'],['venue','Venue'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types']];
 function blankRow(o){return Object.assign({id:rid(),pos:'',unit:'',type:'',watt:'',purpose:'',color:'',gobo:'',ch:'',univ:'1',addr:'',circuit:'',acc:'',notes:''},o)}
-function blankShow(name){return {id:rid(),name:name||'Untitled show',designer:'',asst:'',me:'',venue:'',dates:'',dimCap:2400,volts:120,types:clone(DEFTYPES),rows:[],updated:Date.now()}}
+function blankShow(name){return {id:rid(),name:name||'Untitled show',designer:'',asst:'',me:'',venue:'',venueId:'',dates:'',dimCap:2400,volts:120,types:clone(DEFTYPES),hang:[],rows:[],updated:Date.now()}}
+function mkPos(name,kind,prefix,n,d0){return {id:rid(),name,kind,notes:'',circuits:Array.from({length:n},(_,i)=>({c:prefix+(i+1),d:d0?String(d0+i):''}))}}
+function normalize(s){
+ s.types=Array.isArray(s.types)&&s.types.length?s.types.filter(t=>t&&t.n).map(t=>({n:String(t.n),w:+t.w||0,fp:+t.fp||1,f:+t.f||0,k:KINDS[t.k]?t.k:'other'})):clone(DEFTYPES);
+ s.hang=Array.isArray(s.hang)?s.hang.filter(p=>p&&p.name).map(p=>({id:p.id||rid(),name:String(p.name),kind:PKINDS[p.kind]?p.kind:'other',notes:String(p.notes||''),circuits:Array.isArray(p.circuits)?p.circuits.map(c=>({c:String((c&&c.c)??''),d:String((c&&c.d)??'')})):[]})):[];
+ const keys=['pos','unit','type','watt','purpose','color','gobo','ch','univ','addr','circuit','acc','notes'];
+ s.rows=(Array.isArray(s.rows)?s.rows:[]).map(r=>{const o=blankRow({id:r&&r.id||rid()});keys.forEach(k=>{if(r&&r[k]!=null)o[k]=String(r[k])});return o});
+ ['name','designer','asst','me','venue','venueId','dates'].forEach(k=>s[k]=String(s[k]??''));
+ s.dimCap=+s.dimCap||2400;s.volts=+s.volts||120;s.updated=+s.updated||Date.now();if(!s.id)s.id=rid();
+ return s}
 function sample(){
- const s=blankShow('Our Town');Object.assign(s,{sample:true,designer:'Sample designer',me:'Sample electrician',venue:'School auditorium',dates:'Spring production'});
+ const s=blankShow('Our Town');Object.assign(s,{sample:true,designer:'Sample designer',me:'Sample electrician',venue:'School auditorium (sample)',dates:'Spring production'});
+ s.hang=[mkPos('FOH Cove','foh','FOH-',10,1),mkPos('Box Boom SL','boxboom','BBL-',4,11),mkPos('Box Boom SR','boxboom','BBR-',4,15),mkPos('1st Electric','electric','1E-',12,19),mkPos('2nd Electric','electric','2E-',12,31),mkPos('Cyc Electric','electric','CE-',6,43)];
  const R=s.rows,add=(pos,unit,type,purpose,color,ch,o)=>R.push(blankRow(Object.assign({pos,unit:String(unit),type,purpose,color,ch:ch==null?'':String(ch)},o||{})));
- const A=['DSL','DSC','DSR','USL','USC','USR'];
- A.forEach((x,i)=>add('FOH Cove',i+1,'Source Four 19°','Front warm '+x,'R33',i+1,{circuit:'FOH-'+(i+1)}));
+ ['DSL','DSC','DSR','USL','USC','USR'].forEach((x,i)=>add('FOH Cove',i+1,'Source Four 19°','Front warm '+x,'R33',i+1,{circuit:'FOH-'+(i+1)}));
  add('FOH Cove',7,'Source Four 19°','DSC special','N/C',31,{circuit:'FOH-7'});
  add('FOH Cove',8,'Source Four 19°','Window pattern','R60',32,{gobo:'Window (sample)',circuit:'FOH-8'});
- ['R02','R02','R60','R60'].forEach((c,i)=>add('Box Boom SL',i+1,'Source Four 26°',(i<2?'Side warm ':'Side cool ')+(i%2?'US':'DS'),c,11+i,{circuit:'BB-L'+(i+1),acc:'Top hat'}));
- ['R02','R02','R60','R60'].forEach((c,i)=>add('Box Boom SR',i+1,'Source Four 26°',(i<2?'Side warm ':'Side cool ')+(i%2?'US':'DS'),c,15+i,{circuit:'BB-R'+(i+1),acc:'Top hat'}));
+ ['R02','R02','R60','R60'].forEach((c,i)=>add('Box Boom SL',i+1,'Source Four 26°',(i<2?'Side warm ':'Side cool ')+(i%2?'US':'DS'),c,11+i,{circuit:'BBL-'+(i+1),acc:'Top hat'}));
+ ['R02','R02','R60','R60'].forEach((c,i)=>add('Box Boom SR',i+1,'Source Four 26°',(i<2?'Side warm ':'Side cool ')+(i%2?'US':'DS'),c,15+i,{circuit:'BBR-'+(i===3?3:i+1),acc:'Top hat'}));
  ['SL','C','SR'].forEach((x,i)=>add('1st Electric',i+1,'6" Fresnel','Top blue DS'+x,'R80',21+i,{circuit:'1E-'+(i+1),acc:'Barn doors'}));
  add('1st Electric',4,'Source Four 36°','Leaf breakup SL','R89',41,{gobo:'Leaf breakup (sample)',circuit:'1E-4'});
- add('1st Electric',5,'Source Four 36°','Leaf breakup SR','R89',41,{gobo:'Leaf breakup (sample)',circuit:'1E-5',notes:'Two-fer with unit 4'});
+ add('1st Electric',5,'Source Four 36°','Leaf breakup SR','R89',41,{gobo:'Leaf breakup (sample)',circuit:'1E-4',notes:'Two-fer with unit 4'});
  ['SL','C','SR'].forEach((x,i)=>add('1st Electric',6+i,'Source Four PAR','Back warm DS'+x,'L162+R119',7+i,{circuit:'1E-'+(6+i)}));
  ['SL','C','SR'].forEach((x,i)=>add('2nd Electric',i+1,'6" Fresnel','Top blue US'+x,'R80',24+i,{circuit:'2E-'+(i+1),acc:'Barn doors'}));
- add('2nd Electric',4,'Moving light (16ch)','Roving special','',51,{univ:'1',addr:'201'});
+ add('2nd Electric',4,'Moving light (16ch)','Roving special','',51,{addr:'201',notes:'Constant power from 2E-4'});
  ['SL','C','SR'].forEach((x,i)=>add('2nd Electric',5+i,'Source Four PAR','Back warm US'+x,'L162+R119',i<2?27+i:null,{circuit:'2E-'+(5+i)}));
  ['SL','SLC','SRC','SR'].forEach((x,i)=>add('Cyc Electric',i+1,'LED cyc (10ch)','Cyc '+x,'',61+i,{addr:String(301+i*10)}));
- let n=1;R.forEach(r=>{if(!r.addr)r.addr=String(n++)});
- const f=(p,u)=>R.find(r=>r.pos===p&&r.unit===String(u));
- f('1st Electric',5).addr=f('1st Electric',4).addr;
- f('Box Boom SR',4).addr=f('Box Boom SR',3).addr;
+ show=s;R.forEach(r=>{if(r.circuit){const f=circOf(r);if(f)r.addr=f.c.d}});
  return s}
 
-let show,lib={},hist=[],tab='sheet',sel=null,sortBy='pos',q='',dirty=false,db=null,uid=null,dl=null,saveT=null,busy=false,again=false,delArm=null;
+// ---------- state ----------
+let show,lib={},hist=[],tab='sheet',sel=null,sortBy='pos',q='',dirty=false,db=null,uid=null,dl=null,saveT=null,busy=false,again=false,delArm=null,hDel=null,vArm=null,retryT=null;
 const pend=new Set();
-try{const v=JSON.parse(localStorage.getItem('lpw.lib')||'{}');if(v&&typeof v==='object')lib=v}catch(e){}
-{const best=Object.values(lib).filter(x=>x&&x.rows).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];show=best?best:sample()}
+const inClaude=!!(window.claude&&window.claude.use);
+const API=inClaude?'':(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
+let acct={token:'',user:null},cfg=null;
+try{const a=JSON.parse(localStorage.getItem('lpw.acct')||'null');if(a&&a.token&&API)acct=a}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('lpw.lib')||'{}');if(v&&typeof v==='object')for(const k in v){if(v[k]&&Array.isArray(v[k].rows))lib[k]=normalize(v[k])}}catch(e){}
+const mine=()=>Object.values(lib).filter(x=>!x.owner||(acct.user&&x.owner===acct.user.id));
+const newest=()=>mine().sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
 
+// ---------- helpers ----------
 function T(r){const k=String(r.type||'').trim().toLowerCase();return show.types.find(t=>t.n.toLowerCase()===k)||{n:r.type,w:0,fp:1,f:0,k:'other',unknown:true}}
 const Wt=r=>+r.watt||+T(r).w||0;
 const FP=r=>Math.max(1,Math.round(+T(r).fp)||1);
@@ -176,52 +246,124 @@ const P=r=>r.pos||'(no position)';
 const U=r=>+r.univ||1;
 const lab=r=>`${r.pos||'?'} #${r.unit||'?'}`;
 const fF=f=>f==6.25?'6¼″':f==7.5?'7½″':f+'″';
-function positions(){const o=[];show.rows.forEach(r=>{if(!o.includes(P(r)))o.push(P(r))});return o}
-function byPos(){const o=positions();return [...show.rows].sort((a,b)=>o.indexOf(P(a))-o.indexOf(P(b))||nat(a.unit,b.unit))}
-function byCh(){const o=positions();return [...show.rows].sort((a,b)=>num(a.ch)-num(b.ch)||nat(a.ch,b.ch)||o.indexOf(P(a))-o.indexOf(P(b))||nat(a.unit,b.unit))}
+const low=s=>String(s||'').trim().toLowerCase();
+const hangOf=name=>show.hang.find(p=>low(p.name)===low(name));
+function circOf(r){if(!r.circuit)return null;const k=low(r.circuit),p=hangOf(r.pos);const c=p&&p.circuits.find(x=>low(x.c)===k);if(c)return {c,p,here:true};for(const h of show.hang){const x=h.circuits.find(y=>low(y.c)===k);if(x)return {c:x,p:h,here:false}}return null}
+const plugged=(p,c)=>show.rows.filter(r=>low(r.circuit)===low(c.c)&&(low(r.pos)===low(p.name)||!hangOf(r.pos)));
+function positions(){const o=show.hang.map(p=>p.name);show.rows.forEach(r=>{if(!o.some(n=>low(n)===low(P(r))))o.push(P(r))});return o}
+const posIdx=()=>{const o=positions().map(low);return r=>{const i=o.indexOf(low(P(r)));return i<0?999:i}};
+function byPos(){const ix=posIdx();return [...show.rows].sort((a,b)=>ix(a)-ix(b)||nat(a.unit,b.unit))}
+function byCh(){const ix=posIdx();return [...show.rows].sort((a,b)=>num(a.ch)-num(b.ch)||nat(a.ch,b.ch)||ix(a)-ix(b)||nat(a.unit,b.unit))}
 function byAddr(){return [...show.rows].sort((a,b)=>(a.addr===''?1:0)-(b.addr===''?1:0)||U(a)-U(b)||num(a.addr)-num(b.addr)||num(a.ch)-num(b.ch))}
 function fA(r){if(r.addr==='')return '';const a=+r.addr,f=FP(r);const s=isNaN(a)?r.addr:f>1?a+'–'+(a+f-1):String(a);return U(r)>1?U(r)+'/'+s:s}
+const prefixFor=name=>{const m=String(name).match(/^(\d+)\w*\s+elec/i);if(m)return m[1]+'E-';return (String(name).match(/[A-Za-z0-9]+/g)||['C']).map(w=>/^\d/.test(w)?w:w[0].toUpperCase()).join('').slice(0,4)+'-'};
+const maxDim=()=>Math.max(0,...show.hang.flatMap(p=>p.circuits.map(c=>+c.d||0)));
+const dimRange=p=>{const d=p.circuits.map(c=>+c.d).filter(x=>x>0);return d.length?(Math.min(...d)===Math.max(...d)?String(d[0]):Math.min(...d)+'–'+Math.max(...d)):''};
+show=newest()||sample();
 
+// ---------- checks ----------
 function check(){
- const out=[],add=(lvl,msg,ids)=>out.push({lvl,msg,ids}),seen={},map={};
+ const out=[],add=(lvl,msg,ids)=>out.push({lvl,msg,ids}),seen={},map={},hasCirc=show.hang.some(p=>p.circuits.length);
  show.rows.forEach(r=>{
   if(!r.pos||!r.unit)add('warn',`${lab(r)} needs a position and a unit number.`,[r.id]);
-  else{const k=r.pos.toLowerCase()+'|'+r.unit.toLowerCase();(seen[k]=seen[k]||[]).push(r)}
+  else{const k=low(r.pos)+'|'+low(r.unit);(seen[k]=seen[k]||[]).push(r)}
   if(!r.type)add('warn',`${lab(r)} has no instrument type.`,[r.id]);
   else if(T(r).unknown)add('warn',`${lab(r)}: type "${r.type}" isn't in the fixture types list, so its watts, footprint and gel frame are unknown.`,[r.id]);
   if(r.ch==='')add('warn',`${lab(r)} has no channel, so the board can't control it.`,[r.id]);
   else if(isNaN(+r.ch)||+r.ch<1)add('error',`${lab(r)}: channel "${r.ch}" isn't a channel number.`,[r.id]);
-  if(r.addr==='')add('warn',`${lab(r)} isn't patched to an address (dimmer).`,[r.id]);
+  if(r.addr==='')add('warn',`${lab(r)} isn't patched to a dimmer or address.`,[r.id]);
   else{const a=+r.addr,f=FP(r);if(isNaN(a)||a<1||a+f-1>512)add('error',`${lab(r)}: address ${fA(r)} doesn't fit in 1–512 in universe ${U(r)}.`,[r.id]);else for(let i=a;i<a+f;i++){const k=U(r)+'/'+i;(map[k]=map[k]||[]).push(r)}}
   if(!conv(r)&&r.color&&(gelOf(r.color)||[])[0]!=='N/C')add('warn',`${lab(r)} is ${T(r).k==='led'?'an LED':'a moving light'}; it mixes its own color and usually doesn't take gel.`,[r.id]);
+  if(hasCirc&&r.circuit){const f=circOf(r);
+   if(!f)add('warn',`${lab(r)}: circuit ${r.circuit} isn't in the circuit list under Positions & dimmers.`,[r.id]);
+   else{if(!f.here&&hangOf(r.pos))add('warn',`${lab(r)} hangs on ${r.pos}, but circuit ${f.c.c} is on ${f.p.name}.`,[r.id]);
+    if(conv(r)&&f.c.d&&r.addr!==''&&U(r)===1&&String(+r.addr)!==String(+f.c.d))add('warn',`${lab(r)} is plugged into ${f.c.c} (dimmer ${f.c.d}) but patched to ${r.addr}.`,[r.id])}}
  });
  Object.values(seen).forEach(g=>{if(g.length>1)add('error',`${g[0].pos} unit ${g[0].unit} is used ${g.length} times. Unit numbers on a position should be unique.`,g.map(r=>r.id))});
  const done=new Set();
  Object.entries(map).forEach(([k,g])=>{if(g.length<2)return;const ids=g.map(r=>r.id),key=[...ids].sort().join();if(done.has(key))return;done.add(key);const at=k.replace(/^1\//,'');
-  if(g.every(conv)){const chs=[...new Set(g.map(r=>r.ch))];if(chs.length>1)add('error',`Address ${at} drives ${g.map(lab).join(' and ')}, but they're on different channels (${chs.join(', ')}). Lights on one dimmer always move together.`,ids);
+  if(g.every(conv)){const chs=[...new Set(g.map(r=>r.ch))];if(chs.length>1)add('error',`Dimmer ${at} drives ${g.map(lab).join(' and ')}, but they're on different channels (${chs.join(', ')}). Lights on one dimmer always move together.`,ids);
    const w=g.reduce((s,r)=>s+Wt(r),0);if(w>show.dimCap)add('error',`Dimmer ${at} is loaded to ${w} W, over its ${show.dimCap} W limit.`,ids)}
   else add('error',`Addresses overlap at ${at}: ${g.map(lab).join(', ')}. A multi-channel fixture needs its whole footprint to itself.`,ids)});
  show.rows.forEach(r=>{if(conv(r)&&r.addr!==''&&!(map[U(r)+'/'+r.addr]||[]).some(x=>x!==r)&&Wt(r)>show.dimCap)add('error',`${lab(r)} draws ${Wt(r)} W, more than one ${show.dimCap} W dimmer can carry.`,[r.id])});
  return out.sort((a,b)=>(a.lvl==='error'?0:1)-(b.lvl==='error'?0:1))}
 
+// ---------- saving ----------
+const mode=()=>inClaude&&db?'claude':acct.user?'account':'local';
+const hhmm=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 function status(t){$('#status').textContent=t}
 function local(){try{localStorage.setItem('lpw.lib',JSON.stringify(lib))}catch(e){}}
 function col(){return db.collection('data/users/'+uid)}
-function save(){show.updated=Date.now();lib[show.id]=show;local();pend.add(show.id);clearTimeout(saveT);saveT=setTimeout(push,700);status('Saving…')}
+function save(){show.updated=Date.now();if(acct.user)show.owner=acct.user.id;lib[show.id]=show;local();pend.add(show.id);clearTimeout(saveT);saveT=setTimeout(push,700);status('Saving…')}
 async function push(){
- if(!db){status('Saved on this device '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));return}
- if(busy){again=true;return}busy=true;
- for(const id of [...pend]){pend.delete(id);try{if(lib[id])await col().doc(id).set(clone(lib[id]));else await col().doc(id).delete();status('Saved to your account '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}catch(e){status('Not saved to your account yet; kept in this browser')}}
- busy=false;if(again){again=false;push()}}
-function commit(fn){hist.push(JSON.stringify(show));if(hist.length>80)hist.shift();fn();dirty=true;if(show.sample)show.sample=false;save();refresh()}
-function undo(){if(!hist.length)return;show=JSON.parse(hist.pop());lib[show.id]=show;save();renderAll()}
+ const md=mode();
+ if(md==='local'){pend.clear();status('Saved on this device '+hhmm()+(API?' · sign in to save to an account':''));return}
+ if(busy){again=true;return}busy=true;let failed=false;
+ for(const id of [...pend]){pend.delete(id);
+  try{
+   if(md==='claude'){if(lib[id])await col().doc(id).set(clone(lib[id]));else await col().doc(id).delete()}
+   else{if(lib[id]){const s=clone(lib[id]);delete s.owner;await api('PUT','/shows/'+encodeURIComponent(id),{show:s})}else await api('DELETE','/shows/'+encodeURIComponent(id))}
+  }catch(e){failed=true;pend.add(id);if(e.status===401)break}}
+ busy=false;
+ if(failed){status(mode()==='account'?'Couldn’t reach your account; kept on this device, retrying…':'Not saved to your account yet; kept on this device');clearTimeout(retryT);if(mode()!=='local')retryT=setTimeout(push,20000)}
+ else status((md==='claude'?'Saved to your account ':'Saved to '+(acct.user.name||acct.user.email)+'’s account ')+hhmm());
+ if(again){again=false;push()}}
+function commit(fn,keep){hist.push(JSON.stringify(show));if(hist.length>80)hist.shift();fn();dirty=true;if(show.sample)show.sample=false;save();refresh(keep)}
+function undo(){if(!hist.length)return;show=normalize(JSON.parse(hist.pop()));lib[show.id]=show;save();renderAll()}
 
+// ---------- account ----------
+async function api(m,p,b){
+ const r=await fetch(API+p,{method:m,headers:Object.assign({'Content-Type':'application/json'},acct.token?{Authorization:'Bearer '+acct.token}:{}),body:b?JSON.stringify(b):undefined});
+ let d={};try{d=await r.json()}catch(e){}
+ if(r.status===401&&acct.token&&!p.startsWith('/auth')){signedOut('Your sign-in expired. Sign in again to keep saving to your account.')}
+ if(!r.ok){const e=new Error(d.error||('Server error '+r.status));e.status=r.status;throw e}
+ return d}
+function acctUI(){
+ const on=!!API&&!inClaude;$('#signinBtn').hidden=!on||!!acct.user;$('#acctMenu').hidden=!on||!acct.user;
+ if(acct.user){$('#acctName').textContent=(acct.user.name||acct.user.email.split('@')[0]).split(' ')[0];$('#acctEmail').textContent='Signed in as '+acct.user.email+(acct.user.admin?' (teacher)':'')}}
+let gisLoaded=false;
+function openSignin(){
+ const d=$('#signin');$('#sinErr').textContent='';$('#codeRow').hidden=true;
+ const g=cfg&&cfg.google_client_id,e=cfg&&cfg.email;
+ $('#gwrap').hidden=!g;$('#ewrap').hidden=!e;$('#orline').hidden=!(g&&e);
+ if(!cfg)$('#sinErr').textContent='Can’t reach the Light Lab server right now. Your work still saves on this device.';
+ else if(!g&&!e)$('#sinErr').textContent='Sign-in isn’t set up on the server yet.';
+ if(g&&!gisLoaded){gisLoaded=true;const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>{try{google.accounts.id.initialize({client_id:g,callback:x=>finishSignin(api('POST','/auth/google',{credential:x.credential}))});google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',width:280});$('#gnote').hidden=false}catch(err){$('#gnote').hidden=false}};s.onerror=()=>{$('#gnote').hidden=false;$('#gnote').textContent='Google sign-in didn’t load. Use an email code instead.'};document.head.appendChild(s)}
+ try{d.showModal()}catch(err){d.setAttribute('open','')}
+ setTimeout(()=>{if(e&&!g)$('#em').focus()},50)}
+async function finishSignin(promise){
+ $('#sinErr').textContent='Signing in…';
+ try{const d=await promise;acct={token:d.token,user:d.user};try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}
+  $('#signin').close();acctUI();await syncAll(true)}
+ catch(e){$('#sinErr').textContent=e.message||'Sign-in failed.'}}
+async function syncAll(fresh){
+ if(!acct.user)return;
+ status('Loading your shows…');
+ let shows;try{shows=(await api('GET','/shows')).shows}catch(e){if(acct.user)status('Couldn’t reach your account; working on this device');return}
+ const uidA=acct.user.id,server=new Map(shows.map(s=>[s.id,s]));
+ for(const s of shows){const l=lib[s.id];if(!l||(l.updated||0)<(s.updated||0)){lib[s.id]=normalize(Object.assign(s,{owner:uidA}))}}
+ let up=0;
+ for(const l of Object.values(lib)){if(l.owner&&l.owner!==uidA)continue;if(l.sample)continue;
+  const s=server.get(l.id);if(!s||(l.updated||0)>(s.updated||0)){l.owner=uidA;pend.add(l.id);if(!s)up++}else l.owner=uidA}
+ local();
+ if(lib[show.id]&&lib[show.id]!==show&&!dirty)show=lib[show.id];
+ if((show.sample||!lib[show.id])&&!dirty){const n=newest();if(n&&!n.sample)show=n}
+ hist=[];renderAll();
+ if(pend.size)await push();
+ status(`Signed in · ${shows.length+up} show${shows.length+up===1?'':'s'} in your account`+(up?` (${up} moved from this device)`:''))}
+async function signedOut(msg){
+ const id=acct.user&&acct.user.id;acct={token:'',user:null};try{localStorage.removeItem('lpw.acct')}catch(e){}
+ if(id){for(const k in lib)if(lib[k].owner===id)delete lib[k];local();pend.clear()}
+ if(!lib[show.id]){show=newest()||sample();hist=[]}
+ acctUI();renderAll();status(msg||'Signed out. Shows from your account were removed from this device.')}
+
+// ---------- header & plot ----------
 function figs(){
  const is=check(),er=is.filter(i=>i.lvl==='error').length;
  const chs=new Set(show.rows.filter(r=>r.ch!=='').map(r=>r.ch)).size;
- const used=new Set();show.rows.forEach(r=>{if(r.addr!==''&&!isNaN(+r.addr))for(let i=0;i<FP(r);i++)used.add(U(r)+'/'+(+r.addr+i))});
+ const circ=show.hang.reduce((s,p)=>s+p.circuits.length,0),usedC=show.hang.reduce((s,p)=>s+p.circuits.filter(c=>plugged(p,c).length).length,0);
  const w=show.rows.reduce((s,r)=>s+Wt(r),0);
- $('#figs').innerHTML=`<div class="fg"><b>${show.rows.length}</b><span>instruments</span></div><div class="fg"><b>${chs}</b><span>channels used</span></div><div class="fg"><b>${used.size}</b><span>DMX addresses used</span></div><div class="fg"><b>${(w/1000).toFixed(1)} kW</b><span>${Math.round(w/show.volts)} A at ${show.volts} V</span></div><button class="fg" data-go="check"><b>${er} / ${is.length-er}</b><span>errors / warnings</span></button>`;
+ $('#figs').innerHTML=`<div class="fg"><b>${show.rows.length}</b><span>instruments</span></div><div class="fg"><b>${chs}</b><span>channels used</span></div><div class="fg"><b>${circ?usedC+' / '+circ:'—'}</b><span>circuits in use</span></div><div class="fg"><b>${(w/1000).toFixed(1)} kW</b><span>${Math.round(w/show.volts)} A at ${show.volts} V</span></div><button class="fg" data-go="check"><b>${er} / ${is.length-er}</b><span>errors / warnings</span></button>`;
  return is}
 function header(){
  $('#showName').textContent=show.name||'Untitled show';
@@ -230,31 +372,35 @@ function header(){
  const is=figs();
  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${l}${k==='check'&&is.length?`<span class="badge">${is.length}</span>`:''}</button>`).join('');
  const uniq=k=>[...new Set(show.rows.map(r=>r[k]).filter(Boolean))].sort(nat);
- $('#lists').innerHTML=`<datalist id="dl-pos">${uniq('pos').map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl-type">${show.types.map(t=>`<option value="${esc(t.n)}">`).join('')}</datalist><datalist id="dl-color">${GELS.map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('')}</datalist><datalist id="dl-gobo">${uniq('gobo').map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl-acc">${['Top hat','Half hat','Barn doors','Iris','Color scroller','Donut'].concat(uniq('acc')).filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`}
+ const posNames=[...new Set(show.hang.map(p=>p.name).concat(uniq('pos')))];
+ $('#lists').innerHTML=`<datalist id="dl-pos">${posNames.map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl-type">${show.types.map(t=>`<option value="${esc(t.n)}">`).join('')}</datalist><datalist id="dl-color">${GELS.map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('')}</datalist><datalist id="dl-gobo">${uniq('gobo').map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl-acc">${['Top hat','Half hat','Barn doors','Iris','Color scroller','Donut'].concat(uniq('acc')).filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`+
+ show.hang.map((p,i)=>`<datalist id="dl-c-${i}">${p.circuits.map(c=>`<option value="${esc(c.c)}">${c.d?'Dimmer '+esc(c.d):''}${plugged(p,c).length?' · in use':''}</option>`).join('')}</datalist>`).join('')+
+ `<datalist id="dl-c-all">${show.hang.flatMap(p=>p.circuits.map(c=>`<option value="${esc(c.c)}">${esc(p.name)}${c.d?' · dimmer '+esc(c.d):''}</option>`)).join('')}</datalist>`}
+const cList=r=>{const i=show.hang.findIndex(p=>low(p.name)===low(r.pos));return i<0?'dl-c-all':'dl-c-'+i};
 
 const plot=$('#plot'),svg=$('#psvg');
 function sym(r,x,y,z){
  const k=T(r).k,g=gelOf(r.color),fill=k==='led'?'url(#ledg)':g?g[2]:r.color?'#d9d9d9':'var(--bg)',st=`fill="${fill}" stroke="var(--ink)" stroke-width="1.4"`;
- let s='';
- if(k==='ers')s=`<rect x="${x-z*.55}" y="${y-z*.95}" width="${z*1.1}" height="${z*1.25}" rx="2" ${st}/><path d="M${x-z*.42} ${y+z*.3}h${z*.84}l${z*.24} ${z*.8}h${-z*1.32}z" ${st}/>`;
- else if(k==='fres')s=`<rect x="${x-z*.75}" y="${y-z*.8}" width="${z*1.5}" height="${z*1.55}" rx="${z*.45}" ${st}/><path d="M${x-z*.55} ${y+z*.5}q${z*.55} ${z*.35} ${z*1.1} 0" fill="none" stroke="var(--ink)"/>`;
- else if(k==='par')s=`<circle cx="${x}" cy="${y}" r="${z*.85}" ${st}/><circle cx="${x}" cy="${y}" r="${z*.4}" fill="none" stroke="var(--ink)"/>`;
- else if(k==='led')s=`<rect x="${x-z*.9}" y="${y-z*.65}" width="${z*1.8}" height="${z*1.3}" rx="3" ${st}/>`;
- else if(k==='mover')s=`<path d="M${x-z} ${y-z*.9}v${z*.9}a${z} ${z} 0 0 0 ${z*2} 0v${-z*.9}" fill="none" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="${z*.7}" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/><circle cx="${x}" cy="${y+z*.15}" r="${z*.3}" fill="var(--ink)"/>`;
- else s=`<rect x="${x-z*.7}" y="${y-z*.7}" width="${z*1.4}" height="${z*1.4}" ${st}/>`;
- return s}
+ if(k==='ers')return `<rect x="${x-z*.55}" y="${y-z*.95}" width="${z*1.1}" height="${z*1.25}" rx="2" ${st}/><path d="M${x-z*.42} ${y+z*.3}h${z*.84}l${z*.24} ${z*.8}h${-z*1.32}z" ${st}/>`;
+ if(k==='fres')return `<rect x="${x-z*.75}" y="${y-z*.8}" width="${z*1.5}" height="${z*1.55}" rx="${z*.45}" ${st}/><path d="M${x-z*.55} ${y+z*.5}q${z*.55} ${z*.35} ${z*1.1} 0" fill="none" stroke="var(--ink)"/>`;
+ if(k==='par')return `<circle cx="${x}" cy="${y}" r="${z*.85}" ${st}/><circle cx="${x}" cy="${y}" r="${z*.4}" fill="none" stroke="var(--ink)"/>`;
+ if(k==='led')return `<rect x="${x-z*.9}" y="${y-z*.65}" width="${z*1.8}" height="${z*1.3}" rx="3" ${st}/>`;
+ if(k==='mover')return `<path d="M${x-z} ${y-z*.9}v${z*.9}a${z} ${z} 0 0 0 ${z*2} 0v${-z*.9}" fill="none" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="${z*.7}" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/><circle cx="${x}" cy="${y+z*.15}" r="${z*.3}" fill="var(--ink)"/>`;
+ return `<rect x="${x-z*.7}" y="${y-z*.7}" width="${z*1.4}" height="${z*1.4}" ${st}/>`}
 function drawPlot(){
  const W=plot.clientWidth||800,pos=positions(),nar=W<560,rh=nar?104:86;
  const H=Math.max(140,pos.length*rh+12);plot.style.height=H+'px';
  const gx=nar?14:160,right=W-14;let s='<defs><linearGradient id="ledg" x1="0" x2="1"><stop offset="0" stop-color="#ff5c8a"/><stop offset=".5" stop-color="#ffd25c"/><stop offset="1" stop-color="#5cc8ff"/></linearGradient></defs>';
- if(!show.rows.length)s+=`<text x="${W/2}" y="74" text-anchor="middle" class="pl">Add instruments in the worksheet and they appear here</text>`;
+ if(!pos.length)s+=`<text x="${W/2}" y="74" text-anchor="middle" class="pl">Add positions or instruments and they appear here</text>`;
  pos.forEach((p,pi)=>{
-  const y0=6+pi*rh,py=y0+(nar?64:46),rs=show.rows.filter(r=>P(r)===p).sort((a,b)=>nat(a.unit,b.unit));
+  const y0=6+pi*rh,py=y0+(nar?64:46),rs=show.rows.filter(r=>low(P(r))===low(p)).sort((a,b)=>nat(a.unit,b.unit)),hp=hangOf(p);
   const sp=(right-gx)/Math.max(rs.length,1),z=Math.max(5,Math.min(14,sp*.34));
   s+=nar?`<text class="pl" x="${gx}" y="${y0+15}">${esc(p)}</text>`:`<text class="pl" x="${gx-16}" y="${py+5}" text-anchor="end">${esc(p.length>18?p.slice(0,17)+'…':p)}</text>`;
+  if(hp&&hp.circuits.length&&!nar)s+=`<text class="fr" x="${gx-16}" y="${py+21}" text-anchor="end">${hp.circuits.length} circuits${dimRange(hp)?' · dim '+dimRange(hp):''}</text>`;
   s+=`<line x1="${gx}" x2="${right}" y1="${py}" y2="${py}" stroke="var(--blue)" stroke-width="2.4" stroke-linecap="round"/>`;
+  if(!rs.length)s+=`<text class="fr" x="${(gx+right)/2}" y="${py+20}" text-anchor="middle">No instruments hung here yet</text>`;
   rs.forEach((r,i)=>{const x=gx+sp*(i+.5),on=r.id===sel;
-   s+=`<g data-id="${r.id}"><title>${esc(lab(r)+' · '+(r.type||'no type')+' · ch '+(r.ch||'—')+(r.color?' · '+r.color:'')+(r.purpose?' · '+r.purpose:''))}</title><rect x="${x-sp/2}" y="${py-40}" width="${sp}" height="78" fill="transparent"/>`;
+   s+=`<g data-id="${r.id}"><title>${esc(lab(r)+' · '+(r.type||'no type')+' · ch '+(r.ch||'—')+(r.circuit?' · circuit '+r.circuit:'')+(r.color?' · '+r.color:'')+(r.purpose?' · '+r.purpose:''))}</title><rect x="${x-sp/2}" y="${py-40}" width="${sp}" height="78" fill="transparent"/>`;
    if(on)s+=`<circle cx="${x}" cy="${py+2}" r="${z*1.7}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
    s+=sym(r,x,py+3,z);
    if(sp>=18){const cr=sp>=26?10:7;s+=r.ch!==''?`<circle cx="${x}" cy="${py-30}" r="${cr}" fill="var(--bg)" stroke="var(--blue)" stroke-width="1.4"/><text class="chn" x="${x}" y="${py-26}" text-anchor="middle" ${sp<26?'style="font-size:9px"':''}>${esc(String(r.ch).slice(0,3))}</text>`:`<circle cx="${x}" cy="${py-30}" r="${cr}" fill="none" stroke="var(--acc)" stroke-dasharray="3 2" stroke-width="1.4"/>`}
@@ -263,15 +409,17 @@ function drawPlot(){
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s}
 const ro=new ResizeObserver(()=>drawPlot());ro.observe(plot);
 
+// ---------- reports ----------
 function tbl(heads,rows){return `<div class="scroll"><table><thead><tr>${heads.map(h=>`<th class="${h[1]||''}">${h[0]}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
 const td=(v,c)=>`<td class="${c||''}">${esc(v)}</td>`;
 const colTd=c=>`<td>${c?`<i class="sw" style="background:${swatch(c)}"></i>`:''}${esc(c)}</td>`;
-function schedHTML(){return positions().map(p=>{const rs=byPos().filter(r=>P(r)===p);return `<h3>${esc(p)}<span>${rs.length} unit${rs.length===1?'':'s'}</span></h3>`+tbl([['U#','n'],['Type'],['Watts','n'],['Purpose'],['Color'],['Gobo'],['Ch','n'],['Addr','n'],['Circuit'],['Accessory']],rs.map(r=>`<tr>${td(r.unit,'n')}${td(r.type)}${td(Wt(r)||'','n')}${td(r.purpose)}${colTd(r.color)}${td(r.gobo)}${td(r.ch,'n')}${td(fA(r),'n')}${td(r.circuit)}${td(r.acc)}</tr>`))}).join('')||'<p class="empty">No instruments yet.</p>'}
-function hookHTML(){let prev=null;return tbl([['Ch','n'],['Addr','n'],['Position'],['U#','n'],['Type'],['Purpose'],['Color'],['Gobo']],byCh().map(r=>{const st=r.ch!==prev;prev=r.ch;return `<tr class="${st?'g':''}">${td(st?(r.ch||'none'):'','n')}${td(fA(r),'n')}${td(r.pos)}${td(r.unit,'n')}${td(r.type)}${td(r.purpose)}${colTd(r.color)}${td(r.gobo)}</tr>`}))}
+function schedHTML(){return positions().map(p=>{const rs=byPos().filter(r=>low(P(r))===low(p));if(!rs.length)return '';return `<h3>${esc(p)}<span>${rs.length} unit${rs.length===1?'':'s'}</span></h3>`+tbl([['U#','n'],['Type'],['Watts','n'],['Purpose'],['Color'],['Gobo'],['Ch','n'],['Circuit'],['Dim/Addr','n'],['Accessory']],rs.map(r=>`<tr>${td(r.unit,'n')}${td(r.type)}${td(Wt(r)||'','n')}${td(r.purpose)}${colTd(r.color)}${td(r.gobo)}${td(r.ch,'n')}${td(r.circuit)}${td(fA(r),'n')}${td(r.acc)}</tr>`))}).join('')||'<p class="empty">No instruments yet.</p>'}
+function hookHTML(){let prev=null;return tbl([['Ch','n'],['Dim/Addr','n'],['Position'],['U#','n'],['Type'],['Purpose'],['Color'],['Gobo']],byCh().map(r=>{const st=r.ch!==prev;prev=r.ch;return `<tr class="${st?'g':''}">${td(st?(r.ch||'none'):'','n')}${td(fA(r),'n')}${td(r.pos)}${td(r.unit,'n')}${td(r.type)}${td(r.purpose)}${colTd(r.color)}${td(r.gobo)}</tr>`}))}
 function patchHTML(){
  const rs=byAddr(),pat=rs.filter(r=>r.addr!==''),un=rs.filter(r=>r.addr==='');let prev=null;
  const load=r=>show.rows.filter(x=>x.addr===r.addr&&U(x)===U(r)&&conv(x)).reduce((s,x)=>s+Wt(x),0);
- return tbl([['Address','n'],['Footprint','n'],['Ch','n'],['Position'],['U#','n'],['Type'],['Dimmer load','n']],pat.map(r=>{const k=U(r)+'/'+r.addr,st=k!==prev;prev=k;return `<tr class="${st?'g':''}">${td(st?fA(r):'','n')}${td(FP(r),'n')}${td(r.ch,'n')}${td(r.pos)}${td(r.unit,'n')}${td(r.type)}${td(st&&conv(r)?load(r)+' W':'','n')}</tr>`}))+(un.length?`<h3>Not patched yet<span>${un.length}</span></h3>`+tbl([['Position'],['U#','n'],['Type'],['Ch','n']],un.map(r=>`<tr>${td(r.pos)}${td(r.unit,'n')}${td(r.type)}${td(r.ch,'n')}</tr>`)):'')}
+ return tbl([['Dim/Addr','n'],['Footprint','n'],['Ch','n'],['Circuit'],['Position'],['U#','n'],['Type'],['Load','n']],pat.map(r=>{const k=U(r)+'/'+r.addr,st=k!==prev;prev=k;return `<tr class="${st?'g':''}">${td(st?fA(r):'','n')}${td(FP(r),'n')}${td(r.ch,'n')}${td(r.circuit)}${td(r.pos)}${td(r.unit,'n')}${td(r.type)}${td(st&&conv(r)?load(r)+' W':'','n')}</tr>`}))+(un.length?`<h3>Not patched yet<span>${un.length}</span></h3>`+tbl([['Position'],['U#','n'],['Type'],['Ch','n']],un.map(r=>`<tr>${td(r.pos)}${td(r.unit,'n')}${td(r.type)}${td(r.ch,'n')}</tr>`)):'')}
+function circHTML(){if(!show.hang.length)return '<p class="empty">No hang positions set up.</p>';return show.hang.map(p=>`<h3>${esc(p.name)}<span>${esc(PKINDS[p.kind]||'')} · ${p.circuits.length} circuits</span></h3>`+(p.circuits.length?tbl([['Circuit'],['Dimmer','n'],['Plugged in'],['Ch','n'],['Load','n']],p.circuits.map(c=>{const u=plugged(p,c);return `<tr>${td(c.c)}${td(c.d,'n')}${td(u.map(r=>'#'+r.unit+' '+(r.type||'')).join(', ')||'free')}${td([...new Set(u.map(r=>r.ch).filter(Boolean))].join(', '),'n')}${td(u.length?u.reduce((s,r)=>s+(conv(r)?Wt(r):0),0)+' W':'','n')}</tr>`})):'<p class="note">No circuits listed.</p>')).join('')}
 function cuts(){const m={};show.rows.forEach(r=>{const f=+T(r).f;if(!f||!conv(r))return;gelCodes(r.color).forEach(c=>{if(c.toUpperCase()==='N/C')return;const k=c.toUpperCase()+'|'+f;(m[k]=m[k]||{c:c.toUpperCase(),f,n:0}).n++})});return Object.values(m).sort((a,b)=>nat(a.c,b.c)||a.f-b.f)}
 function colorHTML(){
  const cs=cuts(),per=f=>Math.max(1,Math.floor(20/f)*Math.floor(24/f));
@@ -286,96 +434,185 @@ function equipHTML(){
  const tw=show.rows.reduce((s,r)=>s+Wt(r),0);
  return `<div class="cols2"><div><h3>Instruments by type</h3>`+tbl([['Type'],['Kind'],['Qty','n'],['Total watts','n']],Object.entries(m).sort((a,b)=>nat(a[0],b[0])).map(([k,v])=>`<tr>${td(k)}${td(KINDS[T({type:k}).k])}${td(v.n,'n')}${td(v.w.toLocaleString()+' W','n')}</tr>`).concat(`<tr class="g"><td><b>Total</b></td><td></td>${td(show.rows.length,'n')}<td class="n"><b>${tw.toLocaleString()} W</b></td></tr>`))+
  `<p class="note">About ${Math.round(tw/show.volts)} A at ${show.volts} V if everything is at full.</p></div><div><h3>Accessories</h3>`+(Object.keys(acc).length?tbl([['Accessory'],['Qty','n']],Object.entries(acc).sort((a,b)=>nat(a[0],b[0])).map(([k,v])=>`<tr>${td(k)}${td(v,'n')}</tr>`)):'<p class="empty">No accessories listed.</p>')+
- `<h3>By position</h3>`+tbl([['Position'],['Units','n']],positions().map(p=>`<tr>${td(p)}${td(show.rows.filter(r=>P(r)===p).length,'n')}</tr>`))+'</div></div>'}
+ `<h3>By position</h3>`+tbl([['Position'],['Units','n']],positions().map(p=>`<tr>${td(p)}${td(show.rows.filter(r=>low(P(r))===low(p)).length,'n')}</tr>`))+'</div></div>'}
 
+// ---------- worksheet ----------
 const view=$('#view');
-function rowHTML(r){return `<tr data-id="${r.id}" class="${sel===r.id?'sel':''}">${COLS.map(([k,l])=>`<td>${k==='color'?`<div class="cw"><i class="sw" style="background:${swatch(r.color)}"></i>`:''}<input id="${r.id}-${k}" data-k="${k}" value="${esc(r[k])}" aria-label="${l}"${LISTS[k]?` list="${LISTS[k]}"`:''}${k==='watt'?` placeholder="${T(r).w||''}"`:''}${['unit','ch','univ','addr','watt'].includes(k)?' inputmode="numeric"':''} autocomplete="off">${k==='color'?'</div>':''}</td>`).join('')}<td class="rowact"><button data-act="dup">Copy</button><button data-act="del">Delete</button></td></tr>`}
+function rowHTML(r){return `<tr data-id="${r.id}" class="${sel===r.id?'sel':''}">${COLS.map(([k,l])=>`<td>${k==='color'?`<div class="cw"><i class="sw" style="background:${swatch(r.color)}"></i>`:''}<input id="${r.id}-${k}" data-k="${k}" value="${esc(r[k])}" aria-label="${l}"${LISTS[k]?` list="${LISTS[k]}"`:k==='circuit'?` list="${cList(r)}"`:''}${k==='watt'?` placeholder="${T(r).w||''}"`:''}${['unit','ch','univ','addr','watt'].includes(k)?' inputmode="numeric"':''} autocomplete="off">${k==='color'?'</div>':''}</td>`).join('')}<td class="rowact"><button data-act="dup">Copy</button><button data-act="del">Delete</button></td></tr>`}
 function sheetRows(){let rs=sortBy==='ch'?byCh():sortBy==='addr'?byAddr():sortBy==='entry'?[...show.rows]:byPos();if(q){const k=q.toLowerCase();rs=rs.filter(r=>COLS.some(c=>String(r[c[0]]||'').toLowerCase().includes(k)))}return rs}
 function fillBody(){const rs=sheetRows();$('#sbody').innerHTML=rs.map(rowHTML).join('');$('#sempty').hidden=!!rs.length;$('#sempty').textContent=show.rows.length?'Nothing matches that search.':'No instruments yet. Add one, add several at once, or import a CSV from Export & import.'}
 function renderSheet(){
- view.innerHTML=`<div class="tool"><input id="q" type="search" placeholder="Search everything" value="${esc(q)}" aria-label="Search"><select id="sort" aria-label="Sort"><option value="pos">Sort by position & unit</option><option value="ch">Sort by channel</option><option value="addr">Sort by address</option><option value="entry">Order entered</option></select><button class="btn pri" id="addOne">Add instrument</button><button class="btn" id="addMany">Add several…</button></div>
- <div class="panel" id="multi" hidden><div class="fgrid"><label>Position<input id="m-pos" list="dl-pos"></label><label>Type<input id="m-type" list="dl-type"></label><label>How many<input id="m-n" inputmode="numeric" value="6"></label><label>First unit #<input id="m-u" inputmode="numeric" value="1"></label><label>First channel<input id="m-ch" inputmode="numeric"></label><label>First address<input id="m-a" inputmode="numeric"></label><label>Color<input id="m-c" list="dl-color"></label><button class="btn pri" id="m-go">Add these</button></div><p class="note">Channels count up by one; addresses count up by each fixture's footprint.</p></div>
+ view.innerHTML=`<div class="tool"><input id="q" type="search" placeholder="Search everything" value="${esc(q)}" aria-label="Search"><select id="sort" aria-label="Sort"><option value="pos">Sort by position & unit</option><option value="ch">Sort by channel</option><option value="addr">Sort by dimmer/address</option><option value="entry">Order entered</option></select><button class="btn pri" id="addOne">Add instrument</button><button class="btn" id="addMany">Add several…</button></div>
+ <div class="panel" id="multi" hidden><div class="fgrid"><label>Position<input id="m-pos" list="dl-pos"></label><label>Type<input id="m-type" list="dl-type"></label><label>How many<input id="m-n" inputmode="numeric" value="6"></label><label>First unit #<input id="m-u" inputmode="numeric" value="1"></label><label>First channel<input id="m-ch" inputmode="numeric"></label><label>Color<input id="m-c" list="dl-color"></label><label>First DMX address<input id="m-a" inputmode="numeric" placeholder="from circuits"></label><label class="ck"><input type="checkbox" id="m-plug" checked>Plug into the next free circuits</label><button class="btn pri" id="m-go">Add these</button></div><p class="note">Channels count up by one. With “next free circuits” on, each light takes the next unused circuit on that position and its dimmer. A DMX address (for LEDs and movers) counts up by each fixture's footprint instead.</p></div>
  <div class="scroll"><table class="sheet"><colgroup>${COLS.map(c=>`<col style="width:${c[2]}em">`).join('')}<col style="width:7.5em"></colgroup><thead><tr>${COLS.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody id="sbody"></tbody></table></div><p class="empty" id="sempty" hidden></p>
- <p class="note">Enter moves down the column, Shift+Enter moves up. Leave Watts blank to use the type's wattage. Universe/address are DMX; for a dimmer rack, use the dimmer number as the address.</p>`;
+ <p class="note">Enter moves down the column, Shift+Enter moves up. Pick a circuit and its dimmer fills in from Positions &amp; dimmers. LEDs and movers take a DMX address instead. Leave Watts blank to use the type's wattage.</p>`;
  $('#sort').value=sortBy;fillBody()}
+
+// ---------- positions & dimmers ----------
+function renderHang(){
+ const missing=[...new Set(show.rows.map(r=>r.pos).filter(Boolean))].filter(n=>!hangOf(n));
+ view.innerHTML=`<h2 class="v">Positions &amp; dimmers</h2><p class="lead">Set up each hanging position with its circuits and the dimmer each circuit feeds. On the worksheet, picking a circuit fills in the dimmer. ${show.venueId?`These came from the venue <b>${esc(show.venue)}</b>; changes here only affect this show.`:'Pick a venue from the Venue tab to load a real theatre’s positions.'}</p>
+ <div class="tool"><button class="btn pri" id="hadd">Add a position</button>${missing.length?`<button class="btn" id="hpull">Add ${missing.length} position${missing.length===1?'':'s'} used on the worksheet</button>`:''}<button class="btn" data-t="venue">Choose a venue…</button></div>
+ ${show.hang.length?show.hang.map((p,i)=>{const used=p.circuits.filter(c=>plugged(p,c).length).length,on=show.rows.filter(r=>low(r.pos)===low(p.name)).length;return `<section class="pcard" id="pc-${p.id}">
+  <div class="phead"><label class="nm">Position<input id="h${p.id}-name" data-h="${i}" data-hf="name" value="${esc(p.name)}"></label><label>Kind<select id="h${p.id}-kind" data-h="${i}" data-hf="kind">${Object.entries(PKINDS).map(([k,l])=>`<option value="${k}"${p.kind===k?' selected':''}>${l}</option>`).join('')}</select></label><label class="nt">Notes<input id="h${p.id}-notes" data-h="${i}" data-hf="notes" value="${esc(p.notes)}" placeholder="Trim height, pipe length, plugging boxes…"></label>
+  <span class="tool" style="margin:0"><button class="btn sm" data-hmove="${i}:-1"${i?'':' disabled'}>Move up</button><button class="btn sm" data-hmove="${i}:1"${i<show.hang.length-1?'':' disabled'}>Move down</button><button class="btn sm dng" data-hdel="${i}">${hDel===p.id?'Click again to remove':'Remove'}</button></span></div>
+  <p class="psum">${p.circuits.length} circuit${p.circuits.length===1?'':'s'}${dimRange(p)?' · dimmers '+dimRange(p):''} · ${used} in use · ${on} instrument${on===1?'':'s'} hung here</p>
+  <div class="cgrid">${p.circuits.map((c,j)=>{const u=plugged(p,c);return `<div class="cc${u.length?' on':''}"><input class="ci" id="c${p.id}-${j}" data-h="${i}" data-ci="${j}" data-cf="c" value="${esc(c.c)}" aria-label="Circuit name"><button class="x" data-cdel="${i}:${j}" aria-label="Remove circuit ${esc(c.c)}">×</button><span class="dl">Dim<input id="d${p.id}-${j}" data-h="${i}" data-ci="${j}" data-cf="d" value="${esc(c.d)}" inputmode="numeric" aria-label="Dimmer for ${esc(c.c)}"></span><span></span><span class="u">${u.length?esc(u.map(r=>'#'+r.unit+(r.ch?' ch '+r.ch:'')).join(', ')):'free'}</span></div>`}).join('')||'<p class="note" style="grid-column:1/-1;margin:0">No circuits yet. Add a run of them below.</p>'}</div>
+  <div class="gen"><label>Circuit prefix<input id="g${i}-p" value="${esc(p.circuits.length?(p.circuits[0].c.match(/^\D*/)||[''])[0]:prefixFor(p.name))}"></label><label>Start at<input id="g${i}-s" inputmode="numeric" value="${p.circuits.length+1}"></label><label>How many<input id="g${i}-n" inputmode="numeric" value="${p.circuits.length?6:12}"></label><label>First dimmer<input id="g${i}-d" inputmode="numeric" value="${maxDim()+1}"></label><button class="btn" data-gen="${i}">Add circuits</button></div>
+ </section>`}).join(''):'<p class="empty">No positions yet. Add one, or choose a venue to load its positions and dimmers.</p>'}
+ <p class="note">Dimmer numbers here are usually the dimmer’s DMX address too. If several instruments share a circuit (a two-fer), plug them all into the same circuit.</p>`}
+
+// ---------- venue ----------
+let vRes=null,vMine=null,vPend=null,vq='',vSearchT=null,vOpen=null;
+function vSummary(v){return `${v.positions} position${v.positions===1?'':'s'} · ${v.circuits} circuits${v.console?' · '+esc(v.console):''}`}
+function vPlace(v){return [v.city,v.state].filter(Boolean).map(esc).join(', ')}
+function vDetail(d){return d?(d.notes?`<p>${esc(d.notes)}</p>`:'')+`<ul>${d.hang.map(p=>`<li><b>${esc(p.name)}</b> · ${p.circuits.length} circuits${p.circuits.length?` (${esc(p.circuits[0].c)}–${esc(p.circuits[p.circuits.length-1].c)})`:''}${dimRange(p)?', dimmers '+dimRange(p):''}</li>`).join('')}</ul>`:'<p class="note">Loading…</p>'}
+const vCache={};
+function renderVenue(){
+ if(!API){view.innerHTML=`<h2 class="v">Venue</h2><p class="lead">The shared venue library lives on the Light Lab website, ${inClaude?'not in this preview':'which this copy can’t reach'}. You can still set up positions and dimmers by hand.</p><p><button class="btn" data-t="hang">Go to Positions &amp; dimmers</button></p>`;return}
+ const u=acct.user,adm=u&&u.admin;
+ const card=(v,acts)=>`<div class="item"><div><div class="t">${esc(v.name)} ${v.status&&v.status!=='approved'?`<span class="chip ${esc(v.status)}">${esc(v.status)}</span>`:''}</div><div class="s">${[vPlace(v),vSummary(v),v.submitted_email?'from '+esc(v.submitted_email):''].filter(Boolean).join(' · ')}</div>${v.note?`<div class="s">Note: ${esc(v.note)}</div>`:''}</div><div class="b"><button class="btn sm" data-vprev="${esc(v.id)}">${vOpen===v.id?'Hide':'Preview'}</button>${acts}</div>${vOpen===v.id?`<details open><summary class="note">Positions</summary>${vDetail(vCache[v.id])}</details>`:''}</div>`;
+ view.innerHTML=`<h2 class="v">Venue</h2><p class="lead">Pick the theatre this show is in, and its hang positions, circuits and dimmers load into Positions &amp; dimmers. ${show.venue?`This show is set for <b>${esc(show.venue)}</b>.`:'This show has no venue yet.'}</p>
+ <div class="tool"><input id="vq" type="search" placeholder="Search venues by name, city or state" value="${esc(vq)}" aria-label="Search venues" style="flex:1 1 18em"></div>
+ <div class="list" id="vres">${vRes==null?'<p class="note">Loading venues…</p>':vRes.error?`<p class="err">${esc(vRes.error)}</p>`:vRes.length?vRes.map(v=>card(v,`<button class="btn sm pri" data-vuse="${esc(v.id)}">${vArm==='use:'+v.id?'Replace this show’s positions?':'Use for this show'}</button>${adm?`<button class="btn sm" data-vupd="${esc(v.id)}">${vArm==='upd:'+v.id?'Overwrite with this show’s positions?':'Update from this show'}</button><button class="btn sm dng" data-vdel="${esc(v.id)}">${vArm==='del:'+v.id?'Click again to delete':'Delete'}</button>`:''}`)).join(''):`<p class="empty">${vq?'No venues match that search.':'No venues in the library yet.'}</p>`}</div>
+ <h3>Add a venue to the library</h3>
+ ${u?`<div class="panel"><p class="note" style="margin-top:0">Shares this show’s positions, circuits and dimmers (${show.hang.length} positions, ${show.hang.reduce((s,p)=>s+p.circuits.length,0)} circuits) as a venue everyone can pick. ${adm?'As the teacher, yours publish right away.':'Your teacher approves it before it appears for everyone.'}</p>
+  <div class="fgrid"><label>Venue name<input id="v-name" value="${esc(show.venue)}"></label><label>City<input id="v-city"></label><label>State<input id="v-state"></label><label>Lighting console<input id="v-console" placeholder="e.g. ETC Ion"></label></div>
+  <label style="margin-top:10px">Notes for other users<input id="v-notes" placeholder="Dimmer capacity, house plot date, anything odd"></label>
+  <p class="tool" style="margin:12px 0 0"><button class="btn pri" id="vsubmit"${show.hang.length?'':' disabled'}>${adm?'Publish venue':'Submit for approval'}</button>${show.hang.length?'':'<span class="note">Set up positions first.</span>'}</p><p class="err" id="verr"></p></div>
+  ${vMine&&vMine.length?`<h3>Your submissions</h3><div class="list">${vMine.map(v=>card(v,v.status!=='approved'?`<button class="btn sm dng" data-vdel="${esc(v.id)}">${vArm==='del:'+v.id?'Click again to withdraw':'Withdraw'}</button>`:'')).join('')}</div>`:''}
+  ${adm?`<h3>Waiting for your approval<span>${vPend?vPend.length:'…'}</span></h3><div class="list">${vPend==null?'<p class="note">Loading…</p>':vPend.length?vPend.map(v=>card(v,`<button class="btn sm pri" data-vok="${esc(v.id)}">Approve</button><button class="btn sm dng" data-vno="${esc(v.id)}">Reject</button>`)).join(''):'<p class="note">Nothing waiting.</p>'}</div>`:''}`
+ :`<div class="panel"><p style="margin:0 0 10px">Sign in to share a venue’s positions and dimmers with everyone.</p><button class="btn pri" data-signin="1">Sign in</button></div>`}`}
+async function loadVenues(){
+ if(!API)return;
+ try{vRes=(await api('GET','/venues?q='+encodeURIComponent(vq))).venues}catch(e){vRes={error:'Couldn’t load venues: '+e.message}}
+ if(acct.user){try{vMine=(await api('GET','/venues?status=mine')).venues}catch(e){}
+  if(acct.user&&acct.user.admin){try{vPend=(await api('GET','/venues?status=pending')).venues}catch(e){vPend=[]}}}
+ if(tab==='venue')keepFocus(renderVenue)}
+function keepFocus(fn){const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart;fn();if(id){const e=document.getElementById(id);if(e){e.focus();try{if(ss!=null)e.setSelectionRange(ss,ss)}catch(x){}}}}
+async function getVenue(id){if(!vCache[id])vCache[id]=(await api('GET','/venues/'+encodeURIComponent(id))).venue.data;return vCache[id]}
+const venueFromShow=extra=>Object.assign({dimCap:show.dimCap,volts:show.volts,hang:show.hang.map(p=>({name:p.name,kind:p.kind,notes:p.notes,circuits:p.circuits}))},extra);
+
+// ---------- tabs ----------
 function renderTab(){
  const H=(t,l)=>`<h2 class="v">${t}</h2><p class="lead">${l}</p>`;
  if(tab==='sheet')return renderSheet();
+ if(tab==='hang')return renderHang();
+ if(tab==='venue'){renderVenue();if(vRes==null)loadVenues();return}
  if(tab==='sched')view.innerHTML=H('Instrument schedule','Every instrument, grouped by hanging position and sorted by unit number. Hang and focus from this.')+schedHTML();
  if(tab==='hook')view.innerHTML=H('Channel hookup','Sorted by channel, so the programmer and board op can see what each channel controls.')+hookHTML();
- if(tab==='patch')view.innerHTML=H('Patch','Sorted by DMX address (or dimmer). A gap in the address column means instruments share a dimmer.')+patchHTML();
+ if(tab==='patch')view.innerHTML=H('Patch','Sorted by dimmer or DMX address. A blank in the first column means instruments share a dimmer.')+patchHTML()+`<h2 class="v" style="margin-top:36px">Circuits by position</h2><p class="lead">What is plugged into every circuit, and what is still free.</p>`+circHTML();
  if(tab==='color')view.innerHTML=H('Color &amp; gobos','The cut list for the gel room and the patterns to pull.')+colorHTML();
  if(tab==='equip')view.innerHTML=H('Equipment','What to pull from stock, and the power the rig draws.')+equipHTML();
  if(tab==='check'){const is=check();view.innerHTML=H('Check','Problems the electrics crew would catch at hang. Errors break the show; warnings are worth a look.')+(is.length?`<ul class="issues">${is.map(i=>`<li class="${i.lvl}"><span class="lvl">${i.lvl==='error'?'Error':'Warning'}</span><p>${esc(i.msg)}</p><button class="btn" data-jump="${i.ids[0]}">Go to it</button></li>`).join('')}</ul>`:'<p class="empty">No problems found. Nice paperwork.</p>')}
  if(tab==='show')renderShow()}
 function renderShow(){
  const F=(k,l)=>`<label>${l}<input id="s-${k}" data-s="${k}" value="${esc(show[k])}"></label>`;
- const list=Object.values(lib).filter(x=>x&&x.rows).sort((a,b)=>(b.updated||0)-(a.updated||0));
+ const list=mine().sort((a,b)=>(b.updated||0)-(a.updated||0));
+ const where=mode()==='account'?`Saved to your account (${esc(acct.user.email)}).`:mode()==='claude'?'Saved to your Claude account.':API?'Saved on this device only. Sign in to keep them in your account.':'Saved on this device.';
  view.innerHTML=`<h2 class="v">Show &amp; types</h2><p class="lead">Title block details, the fixture types this show uses, and your saved shows.</p>
  <div class="panel"><div class="fgrid">${F('name','Show title')}${F('designer','Lighting designer')}${F('asst','Assistant LD')}${F('me','Master electrician')}${F('venue','Venue')}${F('dates','Dates')}<label>Dimmer capacity (W)<input id="s-dimCap" data-s="dimCap" inputmode="numeric" value="${show.dimCap}"></label><label>Voltage<input id="s-volts" data-s="volts" inputmode="numeric" value="${show.volts}"></label></div></div>
  <h3>Fixture types<span>footprint = DMX channels; frame = gel frame size in inches (0 for no gel)</span></h3>
  <div class="scroll"><table class="types"><thead><tr><th>Type name</th><th>Kind</th><th class="n">Watts</th><th class="n">Footprint</th><th class="n">Frame</th><th></th></tr></thead><tbody>${show.types.map((t,i)=>`<tr><td><input id="t${i}-n" data-ti="${i}" data-tf="n" value="${esc(t.n)}" style="width:100%"></td><td><select id="t${i}-k" data-ti="${i}" data-tf="k">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}"${t.k===k?' selected':''}>${l}</option>`).join('')}</select></td>${['w','fp','f'].map(f=>`<td class="n"><input id="t${i}-${f}" data-ti="${i}" data-tf="${f}" value="${t[f]}" inputmode="decimal" style="width:5.5em;text-align:right"></td>`).join('')}<td><button class="btn" data-tdel="${i}">Remove</button></td></tr>`).join('')}</tbody></table></div>
  <p><button class="btn" id="tadd">Add a fixture type</button></p><p class="note">LED and moving light footprints here are generic; check the fixture's manual for the mode you use. Renaming a type updates every instrument using it.</p>
- <h3>Your shows<span>${list.length} saved</span></h3>
- <div class="showlist">${list.map(x=>`<div><span class="${x.id===show.id?'cur':''}">${esc(x.name||'Untitled show')} · ${x.rows.length} instruments${x.id===show.id?' (open)':''}</span><span>${x.id===show.id?'':`<button class="btn" data-open="${x.id}">Open</button>`}</span></div>`).join('')||'<p class="note">Nothing saved yet. The sample saves as soon as you change it.</p>'}</div>
- <p class="tool" style="margin-top:12px"><button class="btn pri" id="newShow">New blank show</button><button class="btn" id="dupShow">Duplicate this show</button><button class="btn" id="sampShow">Load the sample show</button><button class="btn dng" id="delShow">${delArm===show.id?'Click again to delete':'Delete this show'}</button></p>`}
-function renderAll(){header();drawPlot();renderTab()}
-function refresh(){header();drawPlot();if(tab!=='sheet')renderTab()}
-function openShow(s){show=s;hist=[];sel=null;q='';renderAll();window.scrollTo(0,0)}
+ <h3>Your shows<span>${list.length} saved · ${where}</span></h3>
+ <div class="list">${list.map(x=>`<div class="item"><span class="${x.id===show.id?'cur':''}">${esc(x.name||'Untitled show')} · ${x.rows.length} instruments${x.id===show.id?' (open)':''}</span><span>${x.id===show.id?'':`<button class="btn sm" data-open="${esc(x.id)}">Open</button>`}</span></div>`).join('')||'<p class="note">Nothing saved yet. The sample saves as soon as you change it.</p>'}</div>
+ <p class="tool" style="margin-top:12px"><button class="btn pri" id="newShow">New blank show</button><button class="btn" id="dupShow">Duplicate this show</button><button class="btn" id="sampShow">Load the sample show</button><button class="btn dng" id="delShow">${delArm===show.id?'Click again to delete':'Delete this show'}</button>${API&&!acct.user?'<button class="btn" data-signin="1">Sign in to save to an account</button>':''}</p>`}
+function renderAll(){acctUI();header();drawPlot();renderTab()}
+function refresh(keep){header();drawPlot();if(tab!=='sheet'&&!keep)renderTab()}
+function openShow(s){show=s;hist=[];sel=null;q='';delArm=null;hDel=null;renderAll();window.scrollTo(0,0)}
 function jump(id){tab='sheet';q='';header();renderTab();const tr=view.querySelector(`tr[data-id="${id}"]`);if(!tr)return;sel=id;tr.classList.add('sel','flash');tr.scrollIntoView({block:'center'});tr.querySelector('input').focus({preventScroll:true});drawPlot()}
 function newRow(o){const r=blankRow(o);show.rows.push(r);return r}
+function plugRow(r){const f=circOf(r);if(f&&f.c.d&&conv(r))r.addr=f.c.d}
 
-document.addEventListener('click',e=>{
+// ---------- events ----------
+document.addEventListener('click',async e=>{
  const t=e.target.closest('button,[data-id]');if(!t)return;
- if(t.dataset.t){tab=t.dataset.t;header();renderTab();return}
+ if(t.dataset.t){tab=t.dataset.t;header();renderTab();if(!t.closest('#tabs'))$('#tabs').scrollIntoView({block:'start'});return}
  if(t.dataset.go){tab=t.dataset.go;header();renderTab();$('#tabs').scrollIntoView({block:'start'});return}
  if(t.closest('#psvg')&&t.dataset.id){jump(t.dataset.id);return}
  if(t.dataset.jump){jump(t.dataset.jump);return}
+ if(t.dataset.signin||t.id==='signinBtn'){openSignin();return}
+ if(t.id==='sinClose'){$('#signin').close();return}
+ if(t.id==='emSend'){const em=$('#em').value.trim();$('#sinErr').textContent='Sending…';t.disabled=true;
+  try{const d=await api('POST','/auth/email/start',{email:em});$('#codeRow').hidden=false;$('#sinErr').textContent=d.dev_code?'Test mode code: '+d.dev_code:'Check your email for a 6-digit code (look in spam too).';$('#emCode').focus()}catch(err){$('#sinErr').textContent=err.message}
+  setTimeout(()=>{t.disabled=false},2000);return}
+ if(t.id==='emVerify'){finishSignin(api('POST','/auth/email/verify',{email:$('#em').value.trim(),code:$('#emCode').value.trim()}));return}
+ if(t.id==='signoutBtn'){$('#acctMenu').open=false;await push();try{await api('POST','/auth/logout')}catch(err){}signedOut();return}
  if(t.id==='undo')return undo();
  if(t.dataset.act){const id=t.closest('tr').dataset.id,i=show.rows.findIndex(r=>r.id===id),r=show.rows[i];
   if(t.dataset.act==='del')commit(()=>show.rows.splice(i,1));
-  else commit(()=>show.rows.splice(i+1,0,Object.assign(clone(r),{id:rid(),unit:isNaN(+r.unit)?r.unit:String(+r.unit+1)})));
+  else commit(()=>show.rows.splice(i+1,0,Object.assign(clone(r),{id:rid(),unit:isNaN(+r.unit)?r.unit:String(+r.unit+1),circuit:''})));
   fillBody();return}
- if(t.id==='addOne'){const b=show.rows.find(r=>r.id===sel)||show.rows[show.rows.length-1];const u=b?Math.max(0,...show.rows.filter(r=>r.pos===b.pos).map(r=>+r.unit||0))+1:1;let r;commit(()=>{r=newRow({pos:b?b.pos:'',type:b?b.type:'',unit:String(u)})});jump(r.id);return}
+ if(t.id==='addOne'){const b=show.rows.find(r=>r.id===sel)||show.rows[show.rows.length-1];const u=b?Math.max(0,...show.rows.filter(r=>r.pos===b.pos).map(r=>+r.unit||0))+1:1;let r;commit(()=>{r=newRow({pos:b?b.pos:(show.hang[0]?show.hang[0].name:''),type:b?b.type:'',unit:String(u)})});jump(r.id);return}
  if(t.id==='addMany'){const m=$('#multi');m.hidden=!m.hidden;if(!m.hidden)$('#m-pos').focus();return}
- if(t.id==='m-go'){const v=k=>$('#m-'+k).value.trim(),n=Math.min(100,Math.max(1,+v('n')||1)),u=+v('u')||1,ch=v('ch'),a=v('a');let last;
-  commit(()=>{let ad=+a;for(let i=0;i<n;i++){last=newRow({pos:v('pos'),type:v('type'),unit:String(u+i),color:v('c'),ch:ch&&!isNaN(+ch)?String(+ch+i):'',addr:a&&!isNaN(+a)?String(ad):''});ad+=FP(last)}});
+ if(t.id==='m-go'){const v=k=>$('#m-'+k).value.trim(),n=Math.min(100,Math.max(1,+v('n')||1)),u=+v('u')||1,ch=v('ch'),a=v('a'),plug=$('#m-plug').checked;let last;
+  commit(()=>{let ad=+a;const hp=hangOf(v('pos'));const free=hp&&plug?hp.circuits.filter(c=>!plugged(hp,c).length):[];
+   for(let i=0;i<n;i++){last=newRow({pos:v('pos'),type:v('type'),unit:String(u+i),color:v('c'),ch:ch&&!isNaN(+ch)?String(+ch+i):''});
+    if(a&&!isNaN(+a)){last.addr=String(ad);ad+=FP(last)}else if(free[i]){last.circuit=free[i].c;plugRow(last)}}});
   sortBy='pos';renderSheet();if(last)jump(last.id);return}
- if(t.id==='tadd'){commit(()=>show.types.push({n:'New type '+(show.types.length+1),w:575,fp:1,f:6.25,k:'ers'}));renderShow();return}
- if(t.dataset.tdel){commit(()=>show.types.splice(+t.dataset.tdel,1));renderShow();return}
+ if(t.id==='hadd'){let p;commit(()=>{p={id:rid(),name:'New position '+(show.hang.length+1),kind:'electric',notes:'',circuits:[]};show.hang.push(p)});renderHang();const el=document.getElementById('h'+p.id+'-name');el.focus();el.select();el.scrollIntoView({block:'center'});return}
+ if(t.id==='hpull'){commit(()=>{[...new Set(show.rows.map(r=>r.pos).filter(Boolean))].filter(n=>!hangOf(n)).forEach(n=>show.hang.push({id:rid(),name:n,kind:/elec/i.test(n)?'electric':/foh|cove|balc/i.test(n)?'foh':/boom/i.test(n)?'boom':'other',notes:'',circuits:[]}))});return}
+ if(t.dataset.hmove){const [i,d]=t.dataset.hmove.split(':').map(Number);commit(()=>{const [p]=show.hang.splice(i,1);show.hang.splice(i+d,0,p)});return}
+ if(t.dataset.hdel){const i=+t.dataset.hdel,p=show.hang[i];if(hDel!==p.id){hDel=p.id;renderHang();return}hDel=null;commit(()=>show.hang.splice(i,1));return}
+ if(t.dataset.cdel){const [i,j]=t.dataset.cdel.split(':').map(Number);commit(()=>show.hang[i].circuits.splice(j,1));return}
+ if(t.dataset.gen){const i=+t.dataset.gen,g=k=>$('#g'+i+'-'+k).value.trim(),n=Math.min(400,Math.max(1,+g('n')||1)),s=+g('s')||1,d=g('d');
+  commit(()=>{const p=show.hang[i];for(let k=0;k<n;k++)p.circuits.push({c:g('p')+(s+k),d:d&&!isNaN(+d)?String(+d+k):''})});return}
+ if(t.dataset.vprev){const id=t.dataset.vprev;vOpen=vOpen===id?null:id;renderVenue();if(vOpen&&!vCache[id]){try{await getVenue(id)}catch(err){vCache[id]={notes:'Couldn’t load: '+err.message,hang:[]}}renderVenue()}return}
+ if(t.dataset.vuse){const id=t.dataset.vuse,v=(vRes||[]).find(x=>x.id===id);if(show.hang.some(p=>p.circuits.length)&&vArm!=='use:'+id){vArm='use:'+id;renderVenue();return}vArm=null;
+  try{const d=await getVenue(id);commit(()=>{show.hang=normalize({hang:clone(d.hang),rows:[]}).hang;show.venue=[v?v.name:d.name,v&&v.city].filter(Boolean).join(', ');show.venueId=id;if(d.dimCap)show.dimCap=d.dimCap;if(d.volts)show.volts=d.volts;show.rows.forEach(r=>{if(r.circuit)plugRow(r)})});tab='hang';renderAll();status('Loaded positions and dimmers from '+(v?v.name:'the venue'))}catch(err){status('Couldn’t load that venue: '+err.message)}return}
+ if(t.dataset.vupd){const id=t.dataset.vupd,v=(vRes||[]).find(x=>x.id===id);if(vArm!=='upd:'+id){vArm='upd:'+id;renderVenue();return}vArm=null;
+  try{const d=await getVenue(id);await api('PUT','/venues/'+encodeURIComponent(id),{venue:venueFromShow({name:v.name,city:v.city,state:v.state,console:d.console||'',notes:d.notes||''})});delete vCache[id];status('Venue updated');loadVenues()}catch(err){status(err.message)}return}
+ if(t.dataset.vdel){const id=t.dataset.vdel;if(vArm!=='del:'+id){vArm='del:'+id;renderVenue();return}vArm=null;try{await api('DELETE','/venues/'+encodeURIComponent(id));status('Venue removed');loadVenues()}catch(err){status(err.message)}return}
+ if(t.dataset.vok||t.dataset.vno){const id=t.dataset.vok||t.dataset.vno;try{await api('POST',`/venues/${encodeURIComponent(id)}/${t.dataset.vok?'approve':'reject'}`,{});status(t.dataset.vok?'Venue approved':'Venue rejected');loadVenues()}catch(err){status(err.message)}return}
+ if(t.id==='vsubmit'){const g=k=>$('#v-'+k).value.trim();if(!g('name')){$('#verr').textContent='Give the venue a name.';return}t.disabled=true;
+  try{const r=await api('POST','/venues',{venue:venueFromShow({name:g('name'),city:g('city'),state:g('state'),console:g('console'),notes:g('notes')})});status(r.status==='approved'?'Venue published':'Venue submitted for approval');if(r.status==='approved'){commit(()=>{show.venueId=r.id;show.venue=g('name')})}loadVenues()}catch(err){$('#verr').textContent=err.message;t.disabled=false}return}
+ if(t.id==='tadd'){commit(()=>show.types.push({n:'New type '+(show.types.length+1),w:575,fp:1,f:6.25,k:'ers'}));return}
+ if(t.dataset.tdel){commit(()=>show.types.splice(+t.dataset.tdel,1));return}
  if(t.dataset.open){openShow(lib[t.dataset.open]);status('Opened');return}
- if(t.id==='newShow'){const s=blankShow();lib[s.id]=s;openShow(s);tab='show';save();renderAll();$('#s-name').focus();$('#s-name').select();return}
+ if(t.id==='newShow'){const s=blankShow();if(acct.user)s.owner=acct.user.id;lib[s.id]=s;openShow(s);tab='show';save();renderAll();$('#s-name').focus();$('#s-name').select();return}
  if(t.id==='dupShow'){const s=Object.assign(clone(show),{id:rid(),name:show.name+' copy',sample:false});lib[s.id]=s;openShow(s);save();return}
  if(t.id==='sampShow'){openShow(sample());status('Sample loaded; it saves as a new show when you change it');return}
- if(t.id==='delShow'){if(delArm!==show.id){delArm=show.id;renderShow();return}delArm=null;const id=show.id;delete lib[id];local();pend.add(id);push();const next=Object.values(lib).filter(x=>x&&x.rows).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];openShow(next||sample());tab='show';renderAll();status('Show deleted');return}
+ if(t.id==='delShow'){if(delArm!==show.id){delArm=show.id;renderShow();return}delArm=null;const id=show.id;delete lib[id];local();pend.add(id);push();openShow(newest()||sample());tab='show';renderAll();status('Show deleted');return}
  if(t.dataset.x){$('#menu').open=false;doX(t.dataset.x)}
 });
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.dataset.k){const id=t.closest('tr').dataset.id,r=show.rows.find(x=>x.id===id);if(!r)return;const v=t.value.trim();if(r[t.dataset.k]===v)return;
-  commit(()=>{r[t.dataset.k]=v});const tr=t.closest('tr');if(t.dataset.k==='color')tr.querySelector('.sw').style.background=swatch(v);if(t.dataset.k==='type')tr.querySelector('[data-k=watt]').placeholder=T(r).w||'';return}
- if(t.dataset.s){const k=t.dataset.s,v=(k==='dimCap'||k==='volts')?(Math.max(1,+t.value)||show[k]):t.value.trim();commit(()=>{show[k]=v});return}
- if(t.dataset.tf){const ty=show.types[+t.dataset.ti],f=t.dataset.tf;let v=t.value.trim();if(f!=='n'&&f!=='k')v=Math.max(0,+v||0);if(f==='n'&&!v)return renderShow();commit(()=>{if(f==='n')show.rows.forEach(r=>{if(r.type===ty.n)r.type=v});ty[f]=v});return}
+ if(t.dataset.k){const tr=t.closest('tr'),id=tr.dataset.id,r=show.rows.find(x=>x.id===id);if(!r)return;const k=t.dataset.k,v=t.value.trim();if(r[k]===v)return;
+  commit(()=>{r[k]=v;if(k==='circuit'&&v)plugRow(r)});
+  if(k==='color')tr.querySelector('.sw').style.background=swatch(v);
+  if(k==='type')tr.querySelector('[data-k=watt]').placeholder=T(r).w||'';
+  if(k==='pos')tr.querySelector('[data-k=circuit]').setAttribute('list',cList(r));
+  if(k==='circuit')tr.querySelector('[data-k=addr]').value=r.addr;return}
+ if(t.dataset.s){const k=t.dataset.s,v=(k==='dimCap'||k==='volts')?(Math.max(1,+t.value)||show[k]):t.value.trim();commit(()=>{show[k]=v},true);return}
+ if(t.dataset.tf){const ty=show.types[+t.dataset.ti],f=t.dataset.tf;let v=t.value.trim();if(f!=='n'&&f!=='k')v=Math.max(0,+v||0);if(f==='n'&&!v)return renderShow();commit(()=>{if(f==='n')show.rows.forEach(r=>{if(r.type===ty.n)r.type=v});ty[f]=v},true);return}
+ if(t.dataset.hf){const p=show.hang[+t.dataset.h],f=t.dataset.hf,v=t.value.trim();if(f==='name'){if(!v||hangOf(v)&&hangOf(v)!==p){t.value=p.name;status(v?'Another position already has that name':'A position needs a name');return}commit(()=>{show.rows.forEach(r=>{if(low(r.pos)===low(p.name))r.pos=v});p.name=v},true);const g=$('#g'+t.dataset.h+'-p');if(g&&!p.circuits.length)g.value=prefixFor(v)}else commit(()=>{p[f]=v},true);return}
+ if(t.dataset.cf){const p=show.hang[+t.dataset.h],c=p.circuits[+t.dataset.ci],f=t.dataset.cf,v=t.value.trim();const users=plugged(p,c);
+  commit(()=>{if(f==='c')users.forEach(r=>r.circuit=v);c[f]=v;if(f==='d')users.forEach(r=>{if(conv(r))r.addr=v})},true);return}
  if(t.id==='sort'){sortBy=t.value;fillBody();return}
  if(t.id==='fileIn')readFile(t.files[0]);
 });
-document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;fillBody()}});
+document.addEventListener('input',e=>{
+ if(e.target.id==='q'){q=e.target.value;fillBody()}
+ if(e.target.id==='vq'){vq=e.target.value;clearTimeout(vSearchT);vSearchT=setTimeout(loadVenues,300)}});
 document.addEventListener('keydown',e=>{
  const t=e.target;
  if(e.key==='Enter'&&t.dataset&&t.dataset.k){e.preventDefault();const tr=t.closest('tr'),nx=e.shiftKey?tr.previousElementSibling:tr.nextElementSibling;t.dispatchEvent(new Event('change',{bubbles:true}));if(nx){const i=nx.querySelector(`[data-k="${t.dataset.k}"]`);i.focus();i.select()}return}
+ if(e.key==='Enter'&&t.id==='em'){$('#emSend').click();return}
+ if(e.key==='Enter'&&t.id==='emCode'){$('#emVerify').click();return}
  if((e.metaKey||e.ctrlKey)&&e.key==='z'&&!e.shiftKey&&!/INPUT|SELECT|TEXTAREA/.test(t.tagName)){e.preventDefault();undo()}
- if(e.key==='Escape')$('#menu').open=false;
+ if(e.key==='Escape'){$('#menu').open=false;$('#acctMenu').open=false}
 });
 document.addEventListener('focusin',e=>{const tr=e.target.closest&&e.target.closest('.sheet tr[data-id]');if(tr&&tr.dataset.id!==sel){sel=tr.dataset.id;view.querySelectorAll('.sheet tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');drawPlot()}});
 
+// ---------- export & import ----------
 const csvCell=v=>/[",\n]/.test(v=String(v??''))?'"'+v.replace(/"/g,'""')+'"':v;
 const csv=(sep=',')=>[COLS.map(c=>c[1])].concat(byPos().map(r=>COLS.map(([k])=>k==='watt'?Wt(r)||'':r[k]))).map(a=>a.map(sep===','?csvCell:v=>String(v??'').replace(/[\t\n]/g,' ')).join(sep)).join('\n');
 const fname=ext=>(String(show.name||'show').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'show')+' lighting'+ext;
 function reportHTML(){
  const css='body{font:11pt/1.4 Helvetica,Arial,sans-serif;color:#111;margin:24px}h1{font-size:22pt;margin:0}h2{font-size:15pt;color:#2236a8;border-bottom:2px solid #2236a8;padding-bottom:4px;margin-top:28px;break-before:page}h2:first-of-type{break-before:auto}h3{font-size:12pt;margin:16px 0 4px}h3 span{font-weight:400;color:#555;margin-left:8px}table{border-collapse:collapse;width:100%;font-size:10pt}th{text-align:left;border-bottom:1.5px solid #2236a8;padding:4px}td{border-bottom:1px solid #ccd;padding:4px;vertical-align:top}.n{text-align:right;white-space:nowrap}tr.g td{border-top:1.5px solid #99a}.sw{display:inline-block;width:10px;height:10px;border:1px solid #555;border-radius:50%;margin-right:4px}.cols2{display:block}.note{color:#555;font-size:9pt}.empty{color:#777}tr{break-inside:avoid}';
  const meta=[show.designer&&'Lighting design: '+show.designer,show.asst&&'Assistant: '+show.asst,show.me&&'Master electrician: '+show.me,show.venue,show.dates].filter(Boolean).map(esc).join(' · ');
- return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} lighting paperwork</title><style>${css}</style></head><body><h1>${esc(show.name)}</h1><p>${meta}<br>Printed ${new Date().toLocaleDateString()}</p><h2>Instrument schedule</h2>${schedHTML()}<h2>Channel hookup</h2>${hookHTML()}<h2>Patch</h2>${patchHTML()}<h2>Color &amp; gobos</h2>${colorHTML()}<h2>Equipment</h2>${equipHTML()}</body></html>`}
-const inClaude=!!(window.claude&&window.claude.use);
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} lighting paperwork</title><style>${css}</style></head><body><h1>${esc(show.name)}</h1><p>${meta}<br>Printed ${new Date().toLocaleDateString()}</p><h2>Instrument schedule</h2>${schedHTML()}<h2>Channel hookup</h2>${hookHTML()}<h2>Patch</h2>${patchHTML()}<h2>Circuits &amp; dimmers</h2>${circHTML()}<h2>Color &amp; gobos</h2>${colorHTML()}<h2>Equipment</h2>${equipHTML()}</body></html>`}
 function blobOf(filename,data){return new Blob([data],{type:/\.html$/.test(filename)?'text/html':/\.json$/.test(filename)?'application/json':'text/csv'})}
 async function dlSave(filename,data){
  if(dl){try{await dl.save({filename,data});status('Downloaded '+filename)}catch(e){status('Download cancelled')}return}
@@ -384,31 +621,39 @@ async function dlSave(filename,data){
 async function doX(x){
  if(x==='report'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('r.html',reportHTML().replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),300))<\/script></body>'))),'_blank');if(w){status('Paperwork opened in a new tab to print');return}}return dlSave(fname('.html'),reportHTML())}
  if(x==='csv')return dlSave(fname('.csv'),csv());
- if(x==='json')return dlSave(fname('.json'),JSON.stringify(Object.assign(clone(show),{format:'light-paperwork-lab'}),null,1));
+ if(x==='json'){const s=clone(show);delete s.owner;return dlSave(fname('.json'),JSON.stringify(Object.assign(s,{format:'light-paperwork-lab'}),null,1))}
  if(x==='copy'){try{await navigator.clipboard.writeText(csv('\t'));status('Copied. Paste into Google Sheets or Excel.')}catch(e){status('Copy was blocked by the browser')}return}
  if(x==='open'){$('#fileIn').value='';$('#fileIn').click()}}
 function parseCSV(t){const out=[];let row=[],f='',qd=false;for(let i=0;i<t.length;i++){const c=t[i];if(qd){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else qd=false}else f+=c}else if(c==='"')qd=true;else if(c===','||c==='\t'){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);out.push(row)}return out.filter(r=>r.some(v=>v.trim()))}
-const ALIAS={position:'pos',pos:'pos','hanging position':'pos',unit:'unit','unit#':'unit','u#':'unit','unit number':'unit',type:'type','instrument type':'type',instrument:'type',watts:'watt',wattage:'watt',watt:'watt',purpose:'purpose',focus:'purpose',color:'color',colour:'color',gel:'color',gobo:'gobo',template:'gobo',channel:'ch',ch:'ch',chan:'ch',universe:'univ',univ:'univ',address:'addr',addr:'addr',dimmer:'addr','dmx address':'addr',circuit:'circuit',accessory:'acc',accessories:'acc',notes:'notes',note:'notes'};
+const ALIAS={position:'pos',pos:'pos','hanging position':'pos',unit:'unit','unit#':'unit','u#':'unit','unit number':'unit',type:'type','instrument type':'type',instrument:'type',watts:'watt',wattage:'watt',watt:'watt',purpose:'purpose',focus:'purpose',color:'color',colour:'color',gel:'color',gobo:'gobo',template:'gobo',channel:'ch',ch:'ch',chan:'ch',universe:'univ',univ:'univ',address:'addr',addr:'addr',dimmer:'addr','dim/addr':'addr','dmx address':'addr',circuit:'circuit',accessory:'acc',accessories:'acc',notes:'notes',note:'notes'};
 function readFile(file){if(!file)return;const rd=new FileReader();rd.onload=()=>{const t=String(rd.result||'');
- if(/\.json$/i.test(file.name)||/^\s*\{/.test(t)){try{const s=JSON.parse(t);if(!s||!Array.isArray(s.rows))throw 0;const keys=['pos','unit','type','watt','purpose','color','gobo','ch','univ','addr','circuit','acc','notes'];
-   const ns=Object.assign(blankShow(),{name:String(s.name||'Imported show'),designer:String(s.designer||''),asst:String(s.asst||''),me:String(s.me||''),venue:String(s.venue||''),dates:String(s.dates||''),dimCap:+s.dimCap||2400,volts:+s.volts||120});
-   if(Array.isArray(s.types))ns.types=s.types.filter(x=>x&&x.n).map(x=>({n:String(x.n),w:+x.w||0,fp:+x.fp||1,f:+x.f||0,k:KINDS[x.k]?x.k:'other'}));
-   ns.rows=s.rows.map(r=>{const o=blankRow();keys.forEach(k=>o[k]=String(r[k]??''));return o});lib[ns.id]=ns;openShow(ns);save();status('Opened '+file.name)}catch(e){status('That file isn’t a show file from this page')}return}
+ if(/\.json$/i.test(file.name)||/^\s*\{/.test(t)){try{const s=JSON.parse(t);if(!s||!Array.isArray(s.rows))throw 0;
+   const ns=normalize(Object.assign(clone(s),{id:rid(),owner:acct.user?acct.user.id:undefined,sample:false,updated:Date.now()}));if(!ns.name)ns.name='Imported show';
+   lib[ns.id]=ns;openShow(ns);save();status('Opened '+file.name)}catch(e){status('That file isn’t a show file from this page')}return}
  const rows=parseCSV(t);if(rows.length<2){status('No rows found in that CSV');return}
- const map=rows[0].map(h=>ALIAS[h.trim().toLowerCase()]||null);if(!map.some(Boolean)){status('Couldn’t match the CSV headings (try Position, Unit, Type, Channel, Address…)');return}
+ const map=rows[0].map(h=>ALIAS[h.trim().toLowerCase()]||null);if(!map.some(Boolean)){status('Couldn’t match the CSV headings (try Position, Unit, Type, Channel, Circuit…)');return}
  commit(()=>rows.slice(1).forEach(r=>{const o={};map.forEach((k,i)=>{if(k)o[k]=String(r[i]||'').trim()});newRow(o)}));tab='sheet';renderAll();status(`Imported ${rows.length-1} instruments`)};rd.readAsText(file)}
 
+// ---------- boot ----------
 renderAll();
-status(Object.keys(lib).length?'Opened your last show':'Sample show loaded');
-(async()=>{
- if(!inClaude){status(Object.keys(lib).length?'Saved on this device':'Your work saves on this device');return}
+status(mine().length?'Opened your last show':'Sample show loaded');
+if(API){(async()=>{
+ const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code');
+ if(pe||pc)history.replaceState(null,'',location.pathname+location.hash);
+ try{cfg=await (await fetch(API+'/config')).json()}catch(e){cfg=null}
+ if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}acctUI();await syncAll()}catch(e){if(e.status!==401){acctUI();status('Couldn’t reach your account; working on this device')}}}
+ else{acctUI();if(cfg&&(cfg.google_client_id||cfg.email))status(mine().length?'Saved on this device · sign in to save to an account':'Sign in to save shows to your account')}
+ if(pe&&pc&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',{email:pe,code:pc}))}
+})()}
+else if(!inClaude)status(mine().length?'Saved on this device':'Your work saves on this device');
+if(inClaude)(async()=>{
  claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
  try{const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u){status('Saving in this browser only');return}
   uid=await u.id();if(!uid){status('Saving in this browser only');return}db=d;
   const tm=setTimeout(()=>status('Still loading your saved shows…'),10000);
   const snap=await col().get();clearTimeout(tm);
-  snap.docs.forEach(x=>{const v=x.data();if(v&&Array.isArray(v.rows)&&v.id&&(!lib[v.id]||(lib[v.id].updated||0)<(v.updated||0)))lib[v.id]=clone(v)});local();
-  if(!dirty){const best=Object.values(lib).filter(x=>x&&x.rows).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];if(best&&best.id!==show.id)openShow(best);else if(best)show=best;}
+  snap.docs.forEach(x=>{const v=x.data();if(v&&Array.isArray(v.rows)&&v.id&&(!lib[v.id]||(lib[v.id].updated||0)<(v.updated||0)))lib[v.id]=normalize(clone(v))});local();
+  if(!dirty){const best=newest();if(best&&best.id!==show.id)openShow(best);else if(best)show=best}
   if(tab==='show')renderShow();
   status(snap.docs.length?'Your shows are saved to your account':'Changes save to your account');if(pend.size)push();
  }catch(e){status('Saving in this browser only')}
