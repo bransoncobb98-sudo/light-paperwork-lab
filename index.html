@@ -144,6 +144,14 @@ table.sheet{min-width:1390px;table-layout:fixed}
 .sheet input{width:100%;border:0;border-radius:0;background:transparent;min-height:40px;padding:0 8px}
 .sheet input:focus{background:var(--field);outline:2px solid var(--acc);outline-offset:-2px}
 .sheet tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.sheet tr.aflag td{background:color-mix(in srgb,var(--acc) 16%,transparent)}.sheet tr.aflag [data-k=addr],.sheet tr.aflag [data-k=univ]{outline:2px solid var(--acc);outline-offset:-2px;font-weight:700}
+.sheet tr.awarn td{background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.apanel{border-radius:10px;padding:12px 14px;margin-bottom:12px;border:1px solid var(--rule);background:var(--paper)}.apanel.bad{border-color:var(--acc)}.apanel.ok{border-color:var(--okc)}
+.apanel h3{margin:0 0 6px}.apanel .issues li{padding:6px 10px}
+.amap{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin:8px 0 4px;max-width:760px}
+.amap i{display:block;aspect-ratio:1;background:var(--bg)}.amap i.u{background:var(--blue)}.amap i.u2{background:color-mix(in srgb,var(--blue) 55%,var(--bg))}.amap i.x{background:var(--acc)}
+.akey{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut)}.akey i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:4px;border:1px solid var(--rule)}
+tr.gap td{color:var(--mut);font-style:italic}tr.bad td{color:var(--acc);font-weight:600}
 .cw{display:flex;align-items:center;padding-left:8px}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid var(--mut);flex:none;vertical-align:-2px;margin-right:6px}
 .rowact{white-space:nowrap}.rowact button{border:0;background:none;color:var(--mut);font:500 13px Barlow,sans-serif;min-height:40px;padding:0 6px;cursor:pointer}
@@ -295,7 +303,7 @@ const KINDS={ers:'Ellipsoidal',fres:'Fresnel',par:'PAR',led:'LED',mover:'Moving 
 const PKINDS={electric:'Electric',foh:'Front of house',boxboom:'Box boom',boom:'Boom',ladder:'Ladder',floor:'Floor',other:'Other'};
 const COLS=[['pos','Position',9],['unit','U#',3.6],['type','Type',10.5],['purpose','Purpose',11],['aim','Aim°',4],['color','Color',6.2],['gobo','Gobo',8],['ch','Ch',3.8],['grp','Group',4.6],['circuit','Circuit',5.4],['univ','Univ',3.6],['addr','Dim/Addr',5],['watt','Watts',4.8],['acc','Accessory',7.5],['notes','Notes',10]];
 const LISTS={pos:'dl-pos',type:'dl-type',color:'dl-color',gobo:'dl-gobo',acc:'dl-acc'};
-const TABS=[['sheet','Worksheet'],['dnd','Drag & design'],['magic','Magic sheet'],['hang','Positions & dimmers'],['venue','Venue'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types']];
+const TABS=[['sheet','Worksheet'],['dnd','Drag & design'],['magic','Magic sheet'],['hang','Positions & dimmers'],['venue','Venue'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['addr','Addresses'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types']];
 function blankRow(o){return Object.assign({id:rid(),pos:'',unit:'',type:'',watt:'',purpose:'',aim:'',px:'',grp:'',color:'',gobo:'',ch:'',univ:'1',addr:'',circuit:'',acc:'',notes:''},o)}
 function blankShow(name){return {id:rid(),name:name||'Untitled show',designer:'',asst:'',me:'',venue:'',venueId:'',dates:'',dimCap:2400,volts:120,types:clone(DEFTYPES),hang:[],rows:[],plan:normPlan(),magic:normMagic(),inv:{},invLimit:false,style:normStyle(),updated:Date.now()}}
 function mkPos(name,kind,prefix,n,d0){return {id:rid(),name,kind,notes:'',circuits:Array.from({length:n},(_,i)=>({c:prefix+(i+1),d:d0?String(d0+i):''}))}}
@@ -612,7 +620,37 @@ function equipHTML(pr){
 
 // ---------- worksheet ----------
 const view=$('#view');
-function rowHTML(r){return `<tr data-id="${r.id}" class="${sel===r.id?'sel':''}">${COLS.map(([k,l])=>`<td>${k==='color'?`<div class="cw"><i class="sw" style="background:${swatch(r.color)}"></i>`:''}<input id="${r.id}-${k}" data-k="${k}" value="${esc(r[k])}" aria-label="${l}"${LISTS[k]?` list="${LISTS[k]}"`:k==='circuit'?` list="${cList(r)}"`:''}${k==='watt'?` placeholder="${T(r).w||''}"`:''}${['unit','ch','univ','addr','watt'].includes(k)?' inputmode="numeric"':''} autocomplete="off">${k==='color'?'</div>':''}</td>`).join('')}<td class="rowact"><button data-act="dup">Copy</button><button data-act="del">Delete</button></td></tr>`}
+// ---------- address check & schedule ----------
+let addrFlags=null;
+function addrScan(){const out=[],map={},add=(lvl,msg,ids)=>out.push({lvl,msg,ids});
+ show.rows.forEach(r=>{if(r.addr===''){if(r.ch!=='')add('warn',`${lab(r)} (ch ${r.ch}) has no dimmer or DMX address yet.`,[r.id]);return}
+  const a=+r.addr,f=FP(r);if(isNaN(a)||a<1||a+f-1>512){add('error',`${lab(r)}: address ${fA(r)}${f>1?` (needs ${f} addresses)`:''} doesn't fit in 1–512 in universe ${U(r)}.`,[r.id]);return}
+  for(let i=a;i<a+f;i++){const k=U(r)+'/'+i;(map[k]=map[k]||[]).push(r)}});
+ const done=new Set();Object.entries(map).forEach(([k,g])=>{if(g.length<2)return;const ids=g.map(r=>r.id),key=[...ids].sort().join();if(done.has(key))return;done.add(key);const at=(k.startsWith('1/')?'':'universe '+k.split('/')[0]+', ')+'address '+k.split('/')[1];
+  if(g.every(conv)){const chs=[...new Set(g.map(r=>r.ch))];if(chs.length>1)add('error',`Dimmer ${k.replace(/^1\//,'')} is shared by ${g.map(lab).join(' and ')}, but they're on different channels (${chs.join(', ')}). Instruments on one dimmer always move together.`,ids)}
+  else add('error',`Overlap at ${at}: ${g.map(r=>`${lab(r)} uses ${fA(r)}`).join('; ')}.`,ids)});
+ return {issues:out.sort((a,b)=>(a.lvl==='error'?0:1)-(b.lvl==='error'?0:1)),map}}
+function addrCheck(){const {issues}=addrScan();addrFlags={};issues.forEach(i=>i.ids.forEach(id=>{if(addrFlags[id]!=='error')addrFlags[id]=i.lvl}));
+ document.querySelectorAll('#sbody tr').forEach(tr=>{const f=addrFlags[tr.dataset.id];tr.classList.toggle('aflag',f==='error');tr.classList.toggle('awarn',f==='warn')});
+ const p=$('#addrPanel');if(!p)return issues;const er=issues.filter(i=>i.lvl==='error').length,patched=show.rows.filter(r=>r.addr!=='').length;
+ p.innerHTML=`<div class="apanel ${er?'bad':'ok'}"><h3>${er?`Address check: ${er} conflict${er===1?'':'s'} found`:`Address check: no overlaps in ${patched} patched instrument${patched===1?'':'s'}`}</h3>${issues.length?`<ul class="issues">${issues.map(i=>`<li class="${i.lvl}"><span class="lvl">${i.lvl==='error'?'Conflict':'Not patched'}</span><p>${esc(i.msg)}</p><button class="btn sm" data-jump="${i.ids[0]}">Go to</button></li>`).join('')}</ul>`:''}<p class="tool" style="margin:8px 0 0"><span class="note">Flags update as you fix things. Highlighted rows: red is a conflict, orange has no address.</span><button class="btn sm" data-t="addr">See the address schedule</button><button class="btn sm" id="addrClear">Clear flags</button></p></div>`;return issues}
+function addrHTML(pr){
+ const {issues,map}=addrScan(),bad=new Set();Object.entries(map).forEach(([k,g])=>{if(g.length>1&&!(g.every(conv)&&new Set(g.map(r=>r.ch)).size===1))bad.add(k)});
+ const univs=[...new Set(show.rows.filter(r=>r.addr!==''&&!isNaN(+r.addr)).map(U))].sort((a,b)=>a-b);if(!univs.length)return '<p class="empty">Nothing is patched yet. Give instruments a dimmer or DMX address on the Worksheet, or plug them into circuits.</p>';
+ const er=issues.filter(i=>i.lvl==='error').length;let h=er?`<p class="err" style="font-size:15px">${er} address conflict${er===1?'':'s'}: rows in red below. The Check addresses button on the Worksheet lists them.</p>`:'';
+ univs.forEach(u=>{const ents=show.rows.filter(r=>U(r)===u&&r.addr!==''&&!isNaN(+r.addr)).map(r=>({r,s:+r.addr,e:+r.addr+FP(r)-1})).sort((a,b)=>a.s-b.s||num(a.r.ch)-num(b.r.ch));
+  let used=0;for(let i=1;i<=512;i++)if(map[u+'/'+i])used++;
+  h+=`<h3>Universe ${u}<span>${used} of 512 addresses used · ${512-used} free</span></h3>`;
+  if(!pr)h+=`<div class="amap" role="img" aria-label="Universe ${u} address map">${Array.from({length:512},(_,i)=>{const k=u+'/'+(i+1),g=map[k];return `<i class="${!g?'':bad.has(k)?'x':g.some(r=>!conv(r))?'u2':'u'}" title="${i+1}${g?': '+esc(g.map(lab).join(', ')):' free'}"></i>`}).join('')}</div><div class="akey"><span><i style="background:var(--blue)"></i>Dimmer</span><span><i style="background:color-mix(in srgb,var(--blue) 55%,var(--bg))"></i>LED or moving light</span><span><i style="background:var(--acc)"></i>Conflict</span><span><i></i>Free</span><span>Each square is one address, 32 per row (1–32, 33–64, …)</span></div>`;
+  const rows=[];let next=1;
+  ents.forEach(x=>{if(x.s>next)rows.push(`<tr class="gap"><td class="n">${next===x.s-1?next:next+'–'+(x.s-1)}</td><td class="n">${x.s-next}</td><td colspan="6">free</td></tr>`);
+   const conflict=[...Array(x.e-x.s+1)].some((_,i)=>bad.has(u+'/'+(x.s+i)));
+   rows.push(`<tr class="${conflict?'bad':''}">${td(x.s===x.e?x.s:x.s+'–'+x.e,'n')}${td(x.e-x.s+1,'n')}${td(x.r.ch,'n')}${td(x.r.pos)}${td(x.r.unit,'n')}${td(x.r.type)}${td(x.r.purpose)}${td(conflict?'Conflict':conv(x.r)?'Dimmer':'Fixture')}</tr>`);next=Math.max(next,x.e+1)});
+  if(next<=512)rows.push(`<tr class="gap"><td class="n">${next===512?512:next+'–512'}</td><td class="n">${513-next}</td><td colspan="6">free</td></tr>`);
+  h+=tbl([['Addresses','n'],['Count','n'],['Ch','n'],['Position'],['U#','n'],['Type'],['Purpose'],['Kind']],rows)});
+ const un=show.rows.filter(r=>r.addr===''&&r.ch!=='');if(un.length)h+=`<h3>Not patched yet<span>${un.length}</span></h3>`+tbl([['Ch','n'],['Position'],['U#','n'],['Type']],un.sort((a,b)=>num(a.ch)-num(b.ch)).map(r=>`<tr>${td(r.ch,'n')}${td(r.pos)}${td(r.unit,'n')}${td(r.type)}</tr>`));
+ return h}
+function rowHTML(r){const af=addrFlags&&addrFlags[r.id];return `<tr data-id="${r.id}" class="${sel===r.id?'sel':''}${af?(af==='error'?' aflag':' awarn'):''}">${COLS.map(([k,l])=>`<td>${k==='color'?`<div class="cw"><i class="sw" style="background:${swatch(r.color)}"></i>`:''}<input id="${r.id}-${k}" data-k="${k}" value="${esc(r[k])}" aria-label="${l}"${LISTS[k]?` list="${LISTS[k]}"`:k==='circuit'?` list="${cList(r)}"`:''}${k==='watt'?` placeholder="${T(r).w||''}"`:''}${['unit','ch','univ','addr','watt'].includes(k)?' inputmode="numeric"':''} autocomplete="off">${k==='color'?'</div>':''}</td>`).join('')}<td class="rowact"><button data-act="dup">Copy</button><button data-act="del">Delete</button></td></tr>`}
 const grpsOf=r=>String(r.grp||'').split(/[,;/ ]+/).map(x=>x.trim()).filter(Boolean);
 const grpNum=r=>{const g=grpsOf(r)[0];return g==null?Infinity:num(g)};
 function byGroup(){const ix=posIdx();return [...show.rows].sort((a,b)=>grpNum(a)-grpNum(b)||nat(grpsOf(a)[0]||'',grpsOf(b)[0]||'')||num(a.ch)-num(b.ch)||ix(a)-ix(b)||nat(a.unit,b.unit))}
@@ -620,11 +658,11 @@ function byPurpose(){const ix=posIdx();return [...show.rows].sort((a,b)=>(a.purp
 function sheetRows(){let rs=sortBy==='ch'?byCh():sortBy==='addr'?byAddr():sortBy==='purpose'?byPurpose():sortBy==='grp'?byGroup():sortBy==='entry'?[...show.rows]:byPos();if(q){const k=q.toLowerCase();rs=rs.filter(r=>COLS.some(c=>String(r[c[0]]||'').toLowerCase().includes(k)))}return rs}
 function fillBody(){const rs=sheetRows();$('#sbody').innerHTML=rs.map(rowHTML).join('');$('#sempty').hidden=!!rs.length;$('#sempty').textContent=show.rows.length?'Nothing matches that search.':'No instruments yet. Add one, add several at once, or import a CSV from Export & import.'}
 function renderSheet(){
- view.innerHTML=`<div class="tool"><input id="q" type="search" placeholder="Search everything" value="${esc(q)}" aria-label="Search"><select id="sort" aria-label="Sort"><option value="pos">Sort by position & unit</option><option value="ch">Sort by channel</option><option value="addr">Sort by dimmer/address</option><option value="purpose">Sort by purpose</option><option value="grp">Sort by group</option><option value="entry">Order entered</option></select><button class="btn pri" id="addOne">Add instrument</button><button class="btn" id="addMany">Add several…</button></div>
+ view.innerHTML=`<div class="tool"><input id="q" type="search" placeholder="Search everything" value="${esc(q)}" aria-label="Search"><select id="sort" aria-label="Sort"><option value="pos">Sort by position & unit</option><option value="ch">Sort by channel</option><option value="addr">Sort by dimmer/address</option><option value="purpose">Sort by purpose</option><option value="grp">Sort by group</option><option value="entry">Order entered</option></select><button class="btn pri" id="addOne">Add instrument</button><button class="btn" id="addMany">Add several…</button><button class="btn" id="addrChk">Check addresses</button></div><div id="addrPanel"></div>
  <div class="panel" id="multi" hidden><div class="fgrid"><label>Position<input id="m-pos" list="dl-pos"></label><label>Type<input id="m-type" list="dl-type"></label><label>How many<input id="m-n" inputmode="numeric" value="6"></label><label>First unit #<input id="m-u" inputmode="numeric" value="1"></label><label>First channel<input id="m-ch" inputmode="numeric"></label><label>Color<input id="m-c" list="dl-color"></label><label>First DMX address<input id="m-a" inputmode="numeric" placeholder="from circuits"></label><label class="ck"><input type="checkbox" id="m-plug" checked>Plug into the next free circuits</label><button class="btn pri" id="m-go">Add these</button></div><p class="note">Channels count up by one. With “next free circuits” on, each light takes the next unused circuit on that position and its dimmer. A DMX address (for LEDs and movers) counts up by each fixture's footprint instead.</p></div>
  <div class="scroll"><table class="sheet"><colgroup>${COLS.map(c=>`<col style="width:${c[2]}em">`).join('')}<col style="width:7.5em"></colgroup><thead><tr>${COLS.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody id="sbody"></tbody></table></div><p class="empty" id="sempty" hidden></p>
  <p class="note">Enter moves down the column, Shift+Enter moves up. Pick a circuit and its dimmer fills in from Positions &amp; dimmers. LEDs and movers take a DMX address instead. Leave Watts blank to use the type's wattage.</p>`;
- $('#sort').value=sortBy;fillBody()}
+ $('#sort').value=sortBy;fillBody();if(addrFlags)addrCheck()}
 
 // ---------- positions & dimmers ----------
 function renderHang(){
@@ -684,6 +722,7 @@ function renderTab(){
  if(tab==='venue'){renderVenue();if(vRes==null)loadVenues();return}
  if(tab==='sched')view.innerHTML=H('Instrument schedule','Every instrument, grouped by hanging position and sorted by unit number. Hang and focus from this.')+'<p class="tool"><button class="btn" data-x="labels">Print hang labels (Avery 5160)</button></p>'+schedHTML();
  if(tab==='hook')view.innerHTML=H('Channel hookup','Sorted by channel, so the programmer and board op can see what each channel controls.')+hookHTML();
+ if(tab==='addr')view.innerHTML=H('Address schedule','Every DMX address in each universe: what uses it, how many addresses each fixture takes, and what is still free. Conflicts show in red.')+addrHTML(false);
  if(tab==='patch')view.innerHTML=H('Patch','Sorted by dimmer or DMX address. A blank in the first column means instruments share a dimmer.')+patchHTML()+`<h2 class="v" style="margin-top:36px">Circuits by position</h2><p class="lead">What is plugged into every circuit, and what is still free.</p>`+circHTML();
  if(tab==='color')view.innerHTML=H('Color &amp; gobos','The cut list for the gel room and the patterns to pull.')+colorHTML();
  if(tab==='equip')view.innerHTML=H('Equipment','What to pull from stock, what’s left in inventory, and the power the rig draws.')+equipHTML(false);
@@ -702,8 +741,8 @@ function renderShow(){
  <div class="list">${list.map(x=>`<div class="item"><span class="${x.id===show.id?'cur':''}">${esc(x.name||'Untitled show')} · ${x.rows.length} instruments${x.id===show.id?' (open)':''}</span><span>${x.id===show.id?'':`<button class="btn sm" data-open="${esc(x.id)}">Open</button>`}</span></div>`).join('')||'<p class="note">Nothing saved yet. The sample saves as soon as you change it.</p>'}</div>
  <p class="tool" style="margin-top:12px"><button class="btn pri" id="newShow">New blank show</button><button class="btn" id="dupShow">Duplicate this show</button><button class="btn" id="sampShow">Load the sample show</button><button class="btn dng" id="delShow">${delArm===show.id?'Click again to delete':'Delete this show'}</button>${API&&!acct.user?'<button class="btn" data-signin="1">Sign in to save to an account</button>':''}</p>`}
 function renderAll(){acctUI();header();drawPlot();renderTab()}
-function refresh(keep){header();drawPlot();if(tab!=='sheet'&&!keep)renderTab()}
-function openShow(s){rev=null;show=s;hist=[];sel=null;q='';delArm=null;hDel=null;renderAll();window.scrollTo(0,0)}
+function refresh(keep){header();drawPlot();if(tab!=='sheet'&&!keep)renderTab();if(tab==='sheet'&&addrFlags)addrCheck()}
+function openShow(s){rev=null;addrFlags=null;show=s;hist=[];sel=null;q='';delArm=null;hDel=null;renderAll();window.scrollTo(0,0)}
 function jump(id){tab='sheet';q='';header();renderTab();const tr=view.querySelector(`tr[data-id="${id}"]`);if(!tr)return;sel=id;tr.classList.add('sel','flash');tr.scrollIntoView({block:'center'});tr.querySelector('input').focus({preventScroll:true});drawPlot()}
 function newRow(o){const r=blankRow(o);show.rows.push(r);return r}
 // ---------- class: turn-in and teacher review ----------
@@ -1022,6 +1061,8 @@ document.addEventListener('click',async e=>{
  if(t.id==='lcReset'){commit(()=>{show.style=Object.assign(normStyle(),{font:show.style.font})},true);lcUI();if(tab==='magic')renderMagic();status('Line colors reset');return}
  if(t.dataset.pm){setPM(t.dataset.pm);return}
  if(t.dataset.pal)return;
+ if(t.id==='addrChk'){const is=addrCheck(),er=is.filter(i=>i.lvl==='error').length;status(er?`Found ${er} address conflict${er===1?'':'s'}. They're highlighted in red.`:'No address overlaps found');return}
+ if(t.id==='addrClear'){addrFlags=null;$('#addrPanel').innerHTML='';document.querySelectorAll('#sbody tr').forEach(tr=>tr.classList.remove('aflag','awarn'));return}
  if(t.id==='lblCancel'){$('#lblDlg').close();return}
  if(t.id==='psCancel'){$('#plotDlg').close();return}
  if(t.id==='psGo'){const v=(document.querySelector('input[name=psz]:checked')||{}).value||'letter';$('#plotDlg').close();const U=$('#psUsitt').checked;if(v==='letter'&&!U){doX('plotletter');return}
@@ -1335,7 +1376,7 @@ function plotHTML(){return `<!DOCTYPE html><html><head><meta charset="utf-8"><ti
 function reportHTML(){
  const css='body{font:11pt/1.4 Helvetica,Arial,sans-serif;color:#111;margin:24px}h1{font-size:22pt;margin:0}h2{font-size:15pt;color:#2236a8;border-bottom:2px solid #2236a8;padding-bottom:4px;margin-top:28px;break-before:page}h2:first-of-type{break-before:auto}h3{font-size:12pt;margin:16px 0 4px}h3 span{font-weight:400;color:#555;margin-left:8px}table{border-collapse:collapse;width:100%;font-size:10pt}th{text-align:left;border-bottom:1.5px solid #2236a8;padding:4px}td{border-bottom:1px solid #ccd;padding:4px;vertical-align:top}.n{text-align:right;white-space:nowrap}tr.g td{border-top:1.5px solid #99a}.sw{display:inline-block;width:10px;height:10px;border:1px solid #555;border-radius:50%;margin-right:4px}.cols2{display:block}.note{color:#555;font-size:9pt}.empty{color:#777}tr{break-inside:avoid}';
  const meta=[show.designer&&'Lighting design: '+show.designer,show.asst&&'Assistant: '+show.asst,show.me&&'Master electrician: '+show.me,show.venue,show.dates].filter(Boolean).map(esc).join(' · ');
- return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} lighting paperwork</title><style>@page{margin:.4in}@page plot{size:letter landscape}.plotpage,.magicpage{page:plot}.magicpage{break-after:page}.magicpage .msheet{border:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}${css}${PRINT_VARS}${PLOT_CSS}${MAGIC_CSS}</style>${fontHead()}</head><body>${show.rows.length?plotPage():''}${magicData().blocks.length?'<section class="magicpage">'+magicSheetHTML(true)+'</section>':''}<h1>${esc(show.name)}</h1><p>${meta}<br>Printed ${new Date().toLocaleDateString()}</p><h2>Instrument schedule</h2>${schedHTML()}<h2>Channel hookup</h2>${hookHTML()}<h2>Patch</h2>${patchHTML()}<h2>Circuits &amp; dimmers</h2>${circHTML()}<h2>Color &amp; gobos</h2>${colorHTML()}<h2>Equipment</h2>${equipHTML(true)}</body></html>`}
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} lighting paperwork</title><style>@page{margin:.4in}@page plot{size:letter landscape}.plotpage,.magicpage{page:plot}.magicpage{break-after:page}.magicpage .msheet{border:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}${css}${PRINT_VARS}${PLOT_CSS}${MAGIC_CSS}</style>${fontHead()}</head><body>${show.rows.length?plotPage():''}${magicData().blocks.length?'<section class="magicpage">'+magicSheetHTML(true)+'</section>':''}<h1>${esc(show.name)}</h1><p>${meta}<br>Printed ${new Date().toLocaleDateString()}</p><h2>Instrument schedule</h2>${schedHTML()}<h2>Channel hookup</h2>${hookHTML()}<h2>Patch</h2>${patchHTML()}<h2>Address schedule</h2>${addrHTML(true)}<h2>Circuits &amp; dimmers</h2>${circHTML()}<h2>Color &amp; gobos</h2>${colorHTML()}<h2>Equipment</h2>${equipHTML(true)}</body></html>`}
 function blobOf(filename,data){return new Blob([data],{type:/\.html$/.test(filename)?'text/html':/\.json$/.test(filename)?'application/json':'text/csv'})}
 async function dlSave(filename,data){
  if(dl){try{await dl.save({filename,data});status('Downloaded '+filename)}catch(e){status('Download cancelled')}return}
