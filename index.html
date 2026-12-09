@@ -233,6 +233,7 @@ dialog::backdrop{background:#0b1230aa}
     <button data-x="report">Printable paperwork</button>
     <button data-x="csv">Worksheet spreadsheet (.csv)</button>
     <button data-x="json">Show file backup (.json)</button>
+    <button data-x="jsonnoset">Show file backup without the set (.json)</button>
     <small>Copy</small>
     <button data-x="copy">Copy worksheet for Sheets or Excel</button>
     <small>Bring in</small>
@@ -275,6 +276,7 @@ dialog::backdrop{background:#0b1230aa}
  <label class="ck" style="margin-top:8px;border-top:1px solid var(--rule);padding-top:8px"><input type="checkbox" id="psUsitt">USITT style: black and white, standard instrument labels, legend and title block</label>
  <p class="note" id="psUsittNote" hidden>Follows USITT lighting graphics practice: channel in a circle, unit number in the body, color in front of the lens, circuit in a hexagon, dimmer in a square, units numbered from stage left, trim heights, centerline. Fill in Producing organization, Drafted by, Revision and Scale under Show &amp; types, and trim heights under Positions &amp; dimmers. Arch D or E reads best.</p>
  <p class="note" id="psCount"></p>
+ <label class="ck" id="psSetW"><input type="checkbox" id="psSet">Include the set (uploaded ground plan and drawing)</label>
  <p class="note">Print at 100% (Actual size) with Margins set to None.</p>
  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn" id="psCancel">Cancel</button><button class="btn pri" id="psGo">Print</button></div>
 </div></dialog>
@@ -445,6 +447,7 @@ function check(){
 // ---------- saving ----------
 const mode=()=>inClaude&&db?'claude':acct.user?'account':'local';
 const hhmm=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+let printSet=true;try{printSet=localStorage.getItem('lpw.noset')!=='1'}catch(e){}
 let navSide=false;try{navSide=localStorage.getItem('lpw.nav')==='side'}catch(e){}
 let stAt=0;function status(t,quiet){if(quiet&&Date.now()-stAt<3500)return;if(!quiet)stAt=Date.now();$('#status').textContent=t}
 function local(){try{localStorage.setItem('lpw.lib',JSON.stringify(lib))}catch(e){}}
@@ -562,9 +565,10 @@ function shapeSVG(h,i,hit){const c=okC(h.c),w=Math.min(12,Math.max(1,+h.w||2)),n
 function planMarkup(pr){
  const pl=show.plan,W=1200,H=pl.H,pos=positions(),n=pos.length,ctl=!pr&&plotMode==='pipes',erase=!pr&&plotMode==='draw'&&drawTool==='erase';
  let s=DEFS+`<rect width="${W}" height="${H}" fill="#fff"/>`,top='';
- if(pl.img)s+=`<image href="${esc(pl.img)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${pl.op}"/>`;
- else{s+='<g stroke="#e8ebf6" stroke-width="1">';for(let x=50;x<W;x+=50)s+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}"/>`;for(let y=50;y<H;y+=50)s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}"/>`;s+='</g>'}
- s+=`<g class="shapes">${pl.shapes.map((h,i)=>shapeSVG(h,i)).join('')}${erase?pl.shapes.map((h,i)=>shapeSVG(h,i,true)).join(''):''}</g>`;
+ const noSet=pr&&!printSet;
+ if(noSet){}else if(pl.img)s+=`<image href="${esc(pl.img)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${pl.op}"/>`;
+ else if(!pr){s+='<g stroke="#e8ebf6" stroke-width="1">';for(let x=50;x<W;x+=50)s+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}"/>`;for(let y=50;y<H;y+=50)s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}"/>`;s+='</g>'}
+ if(!noSet)s+=`<g class="shapes">${pl.shapes.map((h,i)=>shapeSVG(h,i)).join('')}${erase?pl.shapes.map((h,i)=>shapeSVG(h,i,true)).join(''):''}</g>`;
  if(!n)s+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" class="pl">Add positions or instruments and their pipes appear here</text>`;
  pos.forEach((p,pi)=>{const c=pipeAt(p,pi,n),dx=c.x2-c.x1,dy=c.y2-c.y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;let nx=uy,ny=-ux;if(ny>0||(Math.abs(ny)<.01&&nx>0)){nx=-nx;ny=-ny}
   const rs=show.rows.filter(r=>low(P(r))===low(p)).sort((a,b)=>nat(a.unit,b.unit)),sp=L/Math.max(rs.length,1),z=Math.max(5,Math.min(14,sp*.34)),vert=Math.abs(ux)<.35;
@@ -1125,6 +1129,7 @@ document.addEventListener('change',e=>{
  if(t.id==='thruChk'){addrThru=t.checked;try{localStorage.setItem('lpw.thru',addrThru?'1':'0')}catch(x){}fillBody();if(addrFlags)addrCheck();status(addrThru?'Showing full address ranges, like 312–315':'Showing starting addresses only');return}
  if(t.id==='planIn'){uploadPlan(t.files[0]);return}
  if(t.name==='psz'){plotDlgCount();return}
+ if(t.id==='psSet'){printSet=t.checked;try{localStorage.setItem('lpw.noset',printSet?'0':'1')}catch(x){}return}
  if(t.id==='psUsitt'){$('#psUsittNote').hidden=!t.checked;return}
  if(t.id==='fontSel'){const v=t.value;if(FONTS[v]){commit(()=>{show.style.font=v},true);lcUI();drawPlot();if(tab==='magic')renderMagic();status('Font: '+FONTS[v].n)}return}
  if(t.id==='lc-pipe'||t.id==='lc-border'){const k=t.id.slice(3),c=t.value;if(HEX.test(c)){commit(()=>{show.style[k]=c},true);lcUI();if(tab==='magic')renderMagic()}return}
@@ -1313,8 +1318,8 @@ function uList(W){const pos=positions(),rh=150,gx=175,right=W-25,H=Math.max(200,
  return [s,W,H]}
 function uPlan(){const pl=show.plan,W=1200,H=pl.H,pos=positions(),n=pos.length;
  let s=`<defs><filter id="ugs"><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="${W}" height="${H}" fill="#fff"/>`;
- if(pl.img)s+=`<image href="${esc(pl.img)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${Math.min(.4,pl.op)}" filter="url(#ugs)"/>`;
- s+=`<g>${pl.shapes.map((h,i)=>shapeSVG(Object.assign({},h,{c:'#8a8f99',w:Math.min(+h.w||2,2)}),i)).join('')}</g>`;
+ if(printSet&&pl.img)s+=`<image href="${esc(pl.img)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${Math.min(.4,pl.op)}" filter="url(#ugs)"/>`;
+ if(printSet)s+=`<g>${pl.shapes.map((h,i)=>shapeSVG(Object.assign({},h,{c:'#8a8f99',w:Math.min(+h.w||2,2)}),i)).join('')}</g>`;
  if(!pl.shapes.some(h=>h.label==='CL'))s+=`<line x1="600" y1="6" x2="600" y2="${H-6}" stroke="#000" stroke-width="1" stroke-dasharray="22 5 4 5"/>`+uT(606,20,12,'CL',{w:700});
  pos.forEach((p,pi)=>{const c=pipeAt(p,pi,n),dx=c.x2-c.x1,dy=c.y2-c.y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;let nx=uy,ny=-ux;if(ny>0||(Math.abs(ny)<.01&&nx>0)){nx=-nx;ny=-ny}
   const rs=show.rows.filter(r=>low(P(r))===low(p)).sort((a,b)=>nat(a.unit,b.unit)),sp=L/Math.max(rs.length,1),z=Math.max(6,Math.min(13,sp*.3)),vert=Math.abs(ux)<.35,hp=hangOf(p);
@@ -1386,7 +1391,7 @@ function tiledHTML(sz,u){const s=SIZES[sz],g=tileGeom(sz),W=s.w*100,H=s.h*100,PW
   ${c>0?T(14,PH/2,13,'✂ trim',{f:'#c8005a'}):''}${right?T(M+CW+B/2,M+vh+20,11,'overlap',{f:'#2236a8',a:'middle'}):''}</svg>`}
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} light plot ${s.n} tiled</title><style>@page{size:${g.pw}in ${g.ph}in;margin:0}${PRINT_VARS}${POSTER_CSS}</style>${fontHead()}</head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${posterSVG(sz,u)}</defs></svg>${map}${pages}</body></html>`}
 function openPlotDlg(){const d=$('#plotDlg');plotDlgCount();try{d.showModal()}catch(e){d.setAttribute('open','')}}
-function plotDlgCount(){const v=(document.querySelector('input[name=psz]:checked')||{}).value||'letter',[sz,mode]=v.split('-');let t='';
+function plotDlgCount(){const hasSet=show.plan.on&&(!!show.plan.img||show.plan.shapes.length>0);$('#psSetW').hidden=!hasSet;$('#psSet').checked=printSet;const v=(document.querySelector('input[name=psz]:checked')||{}).value||'letter',[sz,mode]=v.split('-');let t='';
  if(sz==='letter')t='One landscape letter page with the key and title block.';else if(mode==='tile'){const g=tileGeom(sz);t=`${g.n+1} letter pages: a map page plus ${g.n} sheets (${g.rows} × ${g.cols}, ${g.o}). Tape them together to make ${SIZES[sz].h}″ × ${SIZES[sz].w}″.`}else t=`One ${SIZES[sz].h}″ × ${SIZES[sz].w}″ sheet for a large-format printer or plotter.`;$('#psCount').textContent=t}
 
 function plotHTML(){return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} light plot</title><style>@page{size:letter landscape;margin:.35in}body{margin:0;font:11pt Helvetica,Arial,sans-serif;color:#111}${PRINT_VARS}${PLOT_CSS}@media screen{body{margin:20px}.plotpage{height:calc(100vh - 40px)}}</style>${fontHead()}</head><body>${plotPage()}</body></html>`}
@@ -1406,6 +1411,7 @@ async function doX(x){
  if(x==='plotletter'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('p.html',plotHTML().replace('</body>','<script>addEventListener("load",()=>(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(()=>print(),300)))<\/script></body>'))),'_blank');if(w){status('Light plot opened in a new tab to print');return}}return dlSave(fname(' plot.html'),plotHTML())}
  if(x==='report'){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('r.html',reportHTML().replace('</body>','<script>addEventListener("load",()=>(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(()=>print(),300)))<\/script></body>'))),'_blank');if(w){status('Paperwork opened in a new tab to print');return}}return dlSave(fname('.html'),reportHTML())}
  if(x==='csv')return dlSave(fname('.csv'),csv());
+ if(x==='jsonnoset'){const s=clone(show);delete s.owner;s.plan=Object.assign(s.plan||{},{img:'',iw:0,ih:0,shapes:[]});return dlSave(fname(' no set.json'),JSON.stringify(Object.assign(s,{format:'light-paperwork-lab'}),null,1))}
  if(x==='json'){const s=clone(show);delete s.owner;return dlSave(fname('.json'),JSON.stringify(Object.assign(s,{format:'light-paperwork-lab'}),null,1))}
  if(x==='copy'){try{await navigator.clipboard.writeText(csv('\t'));status('Copied. Paste into Google Sheets or Excel.')}catch(e){status('Copy was blocked by the browser')}return}
  if(x==='open'){$('#fileIn').value='';$('#fileIn').click()}}
