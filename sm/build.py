@@ -25,6 +25,7 @@ css+='''
 @media(max-width:600px){.rrow{grid-template-columns:1fr}.rb{flex:1;min-width:0}}
 .fpanel h3{font-size:17px}.flink{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.flink input{flex:1;min-width:14em;min-height:36px;font-size:13px}.fcode{margin:6px 0 0}.fcode .code{font:700 18px Barlow,sans-serif;letter-spacing:.12em;color:var(--blue)}
 .fresp{display:grid;gap:6px}.fr{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border:1px solid var(--rule);border-radius:8px;padding:8px 10px;background:var(--bg)}.frd{font-size:14px;margin-top:2px}
+.asmbox{margin:0 0 12px}.asmn{display:inline-flex!important;align-items:center;gap:8px}.asmn input{width:5em}.asmrows{display:grid;gap:6px;margin-top:6px}.asmrow{display:grid;grid-template-columns:4.5em 1fr 1.3fr auto;gap:6px;align-items:center}@media(max-width:600px){.asmrow{grid-template-columns:1fr 1fr auto}.asmrow .note{grid-column:1/-1}}
 .mailbox{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}.mailbox small{margin-left:2px}
 .pill{display:inline-block;border:1px solid var(--rule);border-radius:999px;padding:1px 9px;margin:2px 0;font-size:13px;background:color-mix(in srgb,var(--blue) 8%,var(--bg))}.pill.bad{border-color:#c8005a;background:#c8005a22;color:#a0004a;font-weight:600}
 .addwho{display:inline-flex;gap:6px;align-items:center;font-size:13px;margin-left:6px}.addwho select{min-height:30px;width:auto}
@@ -98,12 +99,12 @@ account=sec('// ---------- account')
 account=must(account,"api('GET','/shows')","api('GET','/shows?app=sm')")
 collab=sec('// ---------- working together')
 collab=must(collab,"aimDrag||pdrag||ddraw||pal||mDrag||","")
-collab=must(collab,"skip=new Set(['rows','updated','owner','_rev','_share','sample','id','cues','focus']);","skip=new Set(['rows','updated','owner','_rev','_share','sample','id','scenes','reh','pages','reports','dist','sent','ins','att','attn','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties']);")
+collab=must(collab,"skip=new Set(['rows','updated','owner','_rev','_share','sample','id','cues','focus']);","skip=new Set(['rows','updated','owner','_rev','_share','sample','id','scenes','reh','pages','reports','dist','sent','asms','ins','att','attn','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties']);")
 i=collab.index(" {const bC=new Map((b.cues||[])");j=collab.index(" out.updated=Date.now();return out}")
 collab=collab[:i]+''' const mergeArr=(B,M,Tt)=>{B=B||[];M=M||[];Tt=Tt||[];const bm=new Map(B.map(x=>[x.id,x])),mm=new Map(M.map(x=>[x.id,x])),tm=new Map(Tt.map(x=>[x.id,x])),o=[];
   Tt.forEach(tx=>{const bx=bm.get(tx.id),mx=mm.get(tx.id);if(!mx){if(bx&&S(bx)===S(tx))return;o.push(tx);return}if(!bx){o.push(mx);return}const r=Object.assign({},tx);for(const f in mx)if(S(mx[f])!==S(bx[f]))r[f]=mx[f];o.push(r)});
   M.forEach(mx=>{if(tm.has(mx.id))return;const bx=bm.get(mx.id);if(!bx||S(bx)!==S(mx))o.push(mx)});return o};
- ['scenes','reh','pages','reports','dist','sent','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties'].forEach(k=>{out[k]=mergeArr(b[k],m[k],t[k])});
+ ['scenes','reh','pages','reports','dist','sent','asms','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties'].forEach(k=>{out[k]=mergeArr(b[k],m[k],t[k])});
  ['ins','att','attn'].forEach(key=>{const bF=b[key]||{},mF=m[key]||{},f=Object.assign({},t[key]||{});new Set([...Object.keys(bF),...Object.keys(mF)]).forEach(k=>{if(S(mF[k])!==S(bF[k])){if(mF[k]==null)delete f[k];else f[k]=mF[k]}});out[key]=f});
 '''+collab[j:]
 hist_=sec('// ---------- revision history')
