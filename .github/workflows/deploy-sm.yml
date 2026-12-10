@@ -3,7 +3,7 @@ name: Deploy SM Lab
 on:
   push:
     branches: [main]
-    paths: ['sm/**', 'index.html', '.github/workflows/deploy-sm.yml']
+    paths: ['shared/**', 'sm/**', 'index.html', '.github/workflows/deploy-sm.yml']
   workflow_dispatch:
 
 concurrency: deploy-sm

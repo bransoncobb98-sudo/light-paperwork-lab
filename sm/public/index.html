@@ -249,6 +249,8 @@ tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
 .rextra{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rextra:empty{display:none}.rextra label{display:flex;gap:6px;align-items:center;margin:0;font-size:14px}.rextra input{min-height:36px}.rextra [data-rolln]{flex:1;min-width:12em}
 .rmore{margin-top:12px}.rmore summary{cursor:pointer;font-weight:600;color:var(--blue);margin-bottom:6px}
 @media(max-width:600px){.rrow{grid-template-columns:1fr}.rb{flex:1;min-width:0}}
+.fpanel h3{font-size:17px}.flink{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.flink input{flex:1;min-width:14em;min-height:36px;font-size:13px}.fcode{margin:6px 0 0}.fcode .code{font:700 18px Barlow,sans-serif;letter-spacing:.12em;color:var(--blue)}
+.fresp{display:grid;gap:6px}.fr{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border:1px solid var(--rule);border-radius:8px;padding:8px 10px;background:var(--bg)}.frd{font-size:14px;margin-top:2px}
 .mailbox{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}.mailbox small{margin-left:2px}
 .pill{display:inline-block;border:1px solid var(--rule);border-radius:999px;padding:1px 9px;margin:2px 0;font-size:13px;background:color-mix(in srgb,var(--blue) 8%,var(--bg))}.pill.bad{border-color:#c8005a;background:#c8005a22;color:#a0004a;font-weight:600}
 .addwho{display:inline-flex;gap:6px;align-items:center;font-size:13px;margin-left:6px}.addwho select{min-height:30px;width:auto}
@@ -473,7 +475,7 @@ function renderCal(){const rs=rehSorted();
   <div class="rhs"><span class="note">Scenes:</span>${show.scenes.map(s=>`<label class="ck chipck"><input type="checkbox" data-rhsc="${r.id}|${s.id}"${r.scenes.includes(s.id)?' checked':''}>${esc(s.name||'Scene')}</label>`).join('')||'<span class="note">add scenes on the Scenes page</span>'}<label class="ck chipck"><input type="checkbox" data-rhall="${r.id}"${r.all?' checked':''}>Full cast</label></div>
   <p class="psum">Called: ${r.all?'full cast':who.map(c=>`<span class="pill${cf.some(x=>x.cast===c.id)?' bad':''}">${esc(lab(c))}</span>`).join(' ')||'nobody yet'} <label class="addwho">Also call<select data-rhalso="${r.id}"><option value="">someone…</option>${byPos().filter(c=>!who.includes(c)).map(c=>`<option value="${c.id}">${esc(lab(c))}</option>`).join('')}</select></label>${r.also.map(id=>`<button class="btn sm" data-rhunalso="${r.id}|${id}">${esc(castName(id))} ×</button>`).join('')}</p>
   ${cf.length?`<p class="err" style="margin:4px 0">${cf.map(x=>`${esc(castName(x.cast))}: ${esc(x.note||'conflict')} (${esc(fmtTime(x.start))}–${esc(fmtTime(x.end))})`).join(' · ')}</p>`:''}<label>Notes${inp('data-rh="notes"',`rh-${r.id}-notes`,r.notes,{ph:'Bring scripts and pencils'})}</label></section>`}).join(''):'<p class="empty">No rehearsals yet.</p>')+
- `<h3>Actor conflicts<span>times people can’t be there</span></h3>`+gTable('conf','No conflicts entered. Collect them at the first rehearsal.')}
+ `<h3>Actor conflicts<span>times people can’t be there</span></h3>`+formPanel('conflicts')+gTable('conf','No conflicts entered. Collect them with a link, or at the first rehearsal.')}
 function renderPre(){view.innerHTML=H2('Pre-production','Everything to do before the first rehearsal.')+gTable('tasks','Add the jobs to finish before rehearsals start: reading the script, meeting the director, setting up the prompt book.')}
 function renderScenes(){const sc=show.scenes,cs=byPos().filter(c=>!c.crew);
  view.innerHTML=H2('Scenes','The scenic/location breakdown (where each scene happens, from the script and from the director) and the actor scene breakdown (who is in each scene). Rehearsal calls come from this.')+
@@ -483,9 +485,27 @@ function renderScenes(){const sc=show.scenes,cs=byPos().filter(c=>!c.crew);
 function renderCast(){const F=[['name','Name','11em'],['role','Role','11em'],['initials','Initials','5em'],['email','Email','14em'],['phone','Phone #','9em'],['ec','Emergency contact','11em'],['ecp','Emergency phone #','9em']];
  view.innerHTML=H2('Cast &amp; contacts','The cast list and the contact sheet in one place. Contact details are private: they’re left out of view-only links, and only people working on this show (and your teacher, if you turn it in) can see them.')+
  `<div class="fgrid" style="margin-bottom:10px"><label>Director<input data-s="director" id="s-director" value="${esc(show.director)}"></label><label>Tech director<input data-s="td" id="s-td" value="${esc(show.td)}"></label><label>Stage manager<input data-s="sm" id="s-sm" value="${esc(show.sm)}"></label><label>Assistant SM<input data-s="asm" id="s-asm" value="${esc(show.asm)}"></label></div>
- <div class="tool"><button class="btn pri" id="caAdd">Add a person</button><button class="btn" data-x="castlist">Print cast list</button><button class="btn" data-x="contacts">Print contact sheet</button></div>`+
+ ${formPanel('contacts')}<div class="tool"><button class="btn pri" id="caAdd">Add a person</button><button class="btn" data-x="castlist">Print cast list</button><button class="btn" data-x="contacts">Print contact sheet</button></div>`+
  (show.rows.length?`<div class="sheetbox"><table class="sheet"><thead><tr>${F.map(f=>`<th style="width:${f[2]}">${f[1]}</th>`).join('')}<th style="width:5em">Crew</th><th style="width:3em"></th></tr></thead><tbody>${byPos().map(c=>`<tr data-rid="${c.id}">${F.map(f=>`<td>${inp(`data-ca="${f[0]}"`,`ca-${c.id}-${f[0]}`,c[f[0]],{type:f[0]==='email'?'email':f[0].includes('p')&&f[0]!=='role'?'tel':'',al:f[1]})}</td>`).join('')}<td class="c"><input type="checkbox" data-ca="crew" id="ca-${c.id}-crew"${c.crew?' checked':''} aria-label="Crew"></td><td class="rowact"><button data-cadel="${c.id}" aria-label="Remove">${arm==='c'+c.id?'Sure?':'×'}</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Add the cast and crew.</p>')+
  `<p class="note">Tick <b>Crew</b> for crew members, so they aren’t counted in scenes or rehearsal calls. Ask before sharing anyone’s phone number, and follow your school’s rules for student contact information.</p>`}
+// ---------- forms the cast fill in (see shared/forms.js) ----------
+const findPerson=r=>show.rows.find(x=>x.id===r.person_id)||show.rows.find(x=>low(x.name)===low(r.name));
+const FORM_CFG={
+ conflicts:{label:'Collect conflicts from the cast',update:'Update names and dates on the form',privacy:'Each person only sees the names on the list and their own answers. Answers wait here until you add or dismiss them, then they’re deleted from the server.',
+  blurb:'Make a link or a code. Each person picks their name, then marks the rehearsals on the calendar they can’t make or will be late to, with a reason, plus anything not on the calendar yet.',
+  people:()=>byPos().filter(c=>c.name).map(c=>({id:c.id,name:c.name,role:c.role})),
+  extra:()=>({reh:rehSorted().filter(r=>r.date>=today()).map(r=>({id:r.id,date:r.date,start:r.start,end:r.end,kind:r.kind}))}),
+  summary:r=>{const d=r.data,it=(d.items||[]).map(x=>`${esc(fmtDay(x.date))}: ${x.all?'can’t come':esc((x.start?fmtTime(x.start):'start')+' to '+(x.end?fmtTime(x.end):'end'))}${x.note?' · '+esc(x.note):''}`);if(d.other)it.push('Other: '+esc(d.other));return it.join('<br>')||'No conflicts'},
+  apply:r=>{let c=findPerson(r),n=0;if(!c){c={id:rid(),name:r.name,role:'',initials:'',email:'',phone:'',ec:'',ecp:'',crew:0};show.rows.push(c)}
+   (r.data.items||[]).forEach(x=>{const st=x.all?'':x.start,en=x.all?'':x.end;if(show.conf.some(y=>y.cast===c.id&&y.date===x.date&&y.start===st&&y.end===en))return;show.conf.push({id:rid(),cast:c.id,date:x.date,start:st,end:en,note:x.note||''});n++});
+   if(r.data.other&&!show.conf.some(y=>y.cast===c.id&&y.note==='Other: '+r.data.other.slice(0,580))){show.conf.push({id:rid(),cast:c.id,date:'',start:'',end:'',note:'Other: '+r.data.other.slice(0,580)});n++}
+   show.conf.sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));return `Added ${n} conflict${n===1?'':'s'} for ${c.name}`}},
+ contacts:{label:'Collect contact information',update:'Update names on the form',privacy:'Each person only sees the names on the list and their own answers. Answers wait here until you add or dismiss them, then they’re deleted from the server.',
+  blurb:'Make a link or a code. Each person picks their name and types their email, phone number and an emergency contact. It fills in the contact sheet when you add it.',
+  people:()=>byPos().filter(c=>c.name).map(c=>({id:c.id,name:c.name,role:c.role})),extra:()=>({}),
+  summary:r=>{const d=r.data;return [d.role&&'Role: '+esc(d.role),d.email&&esc(d.email),d.phone&&esc(d.phone),(d.ec||d.ecp)&&'Emergency: '+esc([d.ec,d.ecp].filter(Boolean).join(', '))].filter(Boolean).join(' · ')||'Nothing filled in'},
+  apply:r=>{let c=findPerson(r);const d=r.data;if(!c){c={id:rid(),name:r.name,role:d.role||'',initials:r.name.split(/\s+/).map(w=>w[0]||'').join('').toUpperCase().slice(0,4),email:'',phone:'',ec:'',ecp:'',crew:0};show.rows.push(c)}
+   ['email','phone','ec','ecp'].forEach(k=>{if(d[k])c[k]=d[k]});return `Contact details added for ${c.name}`}}};
 // ---------- taking roll ----------
 let rollMode='roll',rollReh=null;
 const legKey=re=>{const L=show.legend.signin,x=L.find(y=>re.test(y.v));return x?x.k:''};
@@ -666,6 +686,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
  if(t.id==='verBtn'){openVer();return}
  if(t.id==='verBack'&&rev&&rev.subShow){show=rev.subShow;rev.subShow=null;rev.verView=null;sel=null;renderAll();status('Back to the turned-in version');return}
  if(await collabAct(t))return;
+ if(await formAct(t))return;
  if(await clsAct(t))return;
  if(t.id==='navMode'){navSide=!navSide;try{localStorage.setItem('lpw.nav',navSide?'side':'top')}catch(x){}header();$('#tabs').scrollIntoView({block:'start'});return}
  if(t.dataset.mailto){const [kind,ref]=t.dataset.mailto.split('|');openMailto(kind,ref);return}
@@ -789,6 +810,41 @@ const TUT=[
 const GLOSS=[['Prompt book','The stage manager’s binder for the production: everything someone would need to take over and run the show.'],['Blocking','Where and when actors move. Written in shorthand beside the script.'],['Calling script','The script with every cue marked where the stage manager calls it.'],['Warning','An early heads-up that a cue is coming: “Warning lights 5.”'],['Standby','“Standby lights 5”: get ready, the GO is next. The operator answers “Standing by.”'],['GO','The word that makes a cue happen: “Lights 5, GO.”'],['Daily call','The posted notice of who is called, when, where and for what.'],['Rehearsal report','The daily summary sent to the whole team: attendance, what happened, notes for every department.'],['Actor scene breakdown','A chart of which actors are in which scenes, used to plan rehearsals.'],['Conflict','A time an actor can’t attend rehearsal.'],['Places','The call for everyone to go to their starting positions.'],['Run sheet','The crew’s list of jobs, scene by scene.'],['Fly rail','Where the ropes or motors that raise and lower scenery are run.'],['Fight call','A short rehearsal of every fight before each performance, for safety.'],['Paper tech','A meeting where the SM and designers place every cue in the script before tech.'],['Spike','Tape marks on the floor showing where furniture and props go.']];
 
 const PRINT_DOCS=[['binder','Whole prompt book',1],['calendar','Rehearsal calendar',0],['castlist','Cast list',0],['contacts','Contact sheet',0],['signin','Sign-in sheet',0],['location','Scenic/location breakdown',0],['actorscene','Actor scene breakdown',0],['blocking','Blocking script',0],['calling','Calling script',0],['reports','All reports',0],['g:propt','Prop tracking',0],['g:cost','Costume tracking',0],['g:lx','Light cue sheet',0],['g:sq','Sound cue sheet',0],['g:run','Run sheet',0]].map(([k,l,d])=>[k,l,()=>printHTML(k),d]);
+
+// ---------- collect from the cast: a link or code anyone can fill in without an account ----------
+// Shared by SM Lab (conflicts, contact details) and Costume Lab (measurements). Each lab defines FORM_CFG.
+// The form itself lives on the landing page (labs.mchstheatre.com/?f=...); answers wait on the server
+// until the owner adds or dismisses them here, and are deleted then.
+const HUB_URL=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)?'http://127.0.0.1:8085/':'https://labs.mchstheatre.com/';
+const fst={};
+const fKey=kind=>show.id+'|'+kind;
+async function formLoad(kind,force){const k=fKey(kind);if(!force&&fst[k]&&(fst[k].loading||fst[k].loaded))return;fst[k]=Object.assign(fst[k]||{},{loading:true});
+ try{const d=await api('GET','/forms?show='+encodeURIComponent(show.id)),f=d.forms.find(x=>x.kind===kind);const s=fst[k];s.form=f||null;s.resp=f&&f.responses?(await api('GET',`/forms/${f.id}/responses`)).responses:[];s.err='';s.loaded=true;s.loading=false;if(force)status(s.resp.length?`${s.resp.length} answer${s.resp.length===1?'':'s'} to add`:'No new answers yet')}
+ catch(e){fst[k]={loaded:true,loading:false,err:e.status===404?'':e.message,form:null,resp:[]}}
+ formPaint(kind)}
+function formPaint(kind){const el=document.getElementById('fp-'+kind);if(el)el.outerHTML=formPanel(kind)}
+function formPanel(kind){const C=FORM_CFG[kind],s=fst[fKey(kind)];let inner;
+ if(inClaude||!API)inner='<p class="note" style="margin:0">Links work on the website when you’re signed in.</p>';
+ else if(!acct.user)inner=`<p style="margin:0">${C.blurb} <button class="btn sm" data-signin="1">Sign in to make a link</button></p>`;
+ else if(show.sample)inner=`<p style="margin:0">${C.blurb} <span class="note">This is the sample show: start your own show to make a link.</span></p>`;
+ else if(!s||!s.loaded){if(!s||!s.loading)setTimeout(()=>formLoad(kind),0);inner='<p class="note" style="margin:0">Loading…</p>'}
+ else if(s.err)inner=`<p class="err" style="margin:0">${esc(s.err)}</p>`;
+ else if(!s.form)inner=`<p style="margin:0 0 8px">${C.blurb}</p><button class="btn pri" data-fmake="${kind}">Make a link and code</button>`;
+ else{const f=s.form,link=HUB_URL+'?f='+f.id,R=s.resp||[];
+  inner=`<div class="flink"><input readonly value="${esc(link)}" id="fl-${kind}" aria-label="Link to the form"><button class="btn sm pri" data-fcopy="${kind}">Copy link</button></div><p class="fcode">Or go to <b>labs.mchstheatre.com</b> and type the code <b class="code">${esc(f.code)}</b></p>
+  <p class="tool" style="margin:6px 0 0">${f.open?`<span class="pill">Open</span><button class="btn sm" data-fopen="${kind}|0">Close the form</button>`:`<span class="pill bad">Closed</span><button class="btn sm" data-fopen="${kind}|1">Open it again</button>`}<button class="btn sm" data-fmake="${kind}">${C.update}</button><button class="btn sm" data-fload="${kind}">Check for new answers</button></p>
+  ${R.length?`<h4 style="margin:12px 0 4px">${R.length} answer${R.length===1?'':'s'} to add</h4><div class="fresp">${R.map(r=>`<div class="fr"><div><b>${esc(r.name)}</b>${r.person_id?'':' <small class="note">(not on the list)</small>'} <small class="note">${esc(new Date(r.created).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</small><div class="frd">${C.summary(r)}</div></div><span class="tool" style="margin:0"><button class="btn sm pri" data-fadd="${kind}|${r.id}">Add</button><button class="btn sm" data-fdis="${kind}|${r.id}">${arm==='fd'+r.id?'Sure?':'Dismiss'}</button></span></div>`).join('')}</div>${R.length>1?`<p class="tool" style="margin:8px 0 0"><button class="btn pri" data-faddall="${kind}">Add all ${R.length}</button></p>`:''}`:'<p class="note" style="margin:8px 0 0">No new answers yet.</p>'}`}
+ return `<div class="panel fpanel" id="fp-${kind}"><h3 style="margin:0 0 6px">${C.label}</h3>${inner}<p class="note" style="margin:8px 0 0">${C.privacy}</p></div>`}
+async function formAct(t){const d=t.dataset;
+ if(d.fmake){const kind=d.fmake,C=FORM_CFG[kind],k=fKey(kind);t.disabled=true;try{await push();const r=await api('POST','/forms',{show_id:show.id,kind,people:C.people(),extra:C.extra()}),s=fst[k]=fst[k]||{};const had=!!s.form;s.form=r.form;s.loaded=true;s.err='';if(!s.resp)s.resp=[];status(had?'The form now matches the show':'Link made. Copy it to your cast, or give them the code.')}catch(e){status(e.message)}formPaint(kind);return true}
+ if(d.fcopy){const v=$('#fl-'+d.fcopy).value;try{await navigator.clipboard.writeText(v);status('Link copied. Paste it into Remind, GroupMe or an email.')}catch(e){$('#fl-'+d.fcopy).select();status('Select the link and copy it')}return true}
+ if(d.fopen){const [kind,o]=d.fopen.split('|'),s=fst[fKey(kind)];try{await api('PUT','/forms/'+s.form.id,{open:o==='1'});s.form.open=o==='1';status(o==='1'?'The form is open again':'The form is closed. The link stops taking answers.')}catch(e){status(e.message)}formPaint(kind);return true}
+ if(d.fload){formLoad(d.fload,true);return true}
+ const one=async(kind,id,add)=>{const s=fst[fKey(kind)],r=(s.resp||[]).find(x=>x.id===id);if(!r)return '';let msg='';if(add)commit(()=>{msg=FORM_CFG[kind].apply(r)},true);try{await api('DELETE',`/forms/${s.form.id}/responses/${encodeURIComponent(id)}`)}catch(e){}s.resp=s.resp.filter(x=>x.id!==id);return msg};
+ if(d.fadd){const [kind,id]=d.fadd.split('|'),msg=await one(kind,id,true);renderTab();status(msg||'Added');return true}
+ if(d.faddall){const kind=d.faddall,ids=(fst[fKey(kind)].resp||[]).map(x=>x.id);for(const id of ids)await one(kind,id,true);renderTab();status(`Added ${ids.length} answer${ids.length===1?'':'s'}`);return true}
+ if(d.fdis){const [kind,id]=d.fdis.split('|');if(arm!=='fd'+id){arm='fd'+id;formPaint(kind);return true}arm=null;await one(kind,id,false);formPaint(kind);status('Dismissed');return true}
+ return false}
 
 // ---------- saving ----------
 const mode=()=>inClaude&&db?'claude':acct.user?'account':'local';

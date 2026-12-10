@@ -3,7 +3,7 @@ name: Deploy Costume Lab
 on:
   push:
     branches: [main]
-    paths: ['costume/**', 'index.html', '.github/workflows/deploy-costume.yml']
+    paths: ['shared/**', 'costume/**', 'index.html', '.github/workflows/deploy-costume.yml']
   workflow_dispatch:
 
 concurrency: deploy-costume

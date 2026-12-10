@@ -23,6 +23,8 @@ css+='''
 .rextra{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rextra:empty{display:none}.rextra label{display:flex;gap:6px;align-items:center;margin:0;font-size:14px}.rextra input{min-height:36px}.rextra [data-rolln]{flex:1;min-width:12em}
 .rmore{margin-top:12px}.rmore summary{cursor:pointer;font-weight:600;color:var(--blue);margin-bottom:6px}
 @media(max-width:600px){.rrow{grid-template-columns:1fr}.rb{flex:1;min-width:0}}
+.fpanel h3{font-size:17px}.flink{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.flink input{flex:1;min-width:14em;min-height:36px;font-size:13px}.fcode{margin:6px 0 0}.fcode .code{font:700 18px Barlow,sans-serif;letter-spacing:.12em;color:var(--blue)}
+.fresp{display:grid;gap:6px}.fr{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border:1px solid var(--rule);border-radius:8px;padding:8px 10px;background:var(--bg)}.frd{font-size:14px;margin-top:2px}
 .mailbox{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}.mailbox small{margin-left:2px}
 .pill{display:inline-block;border:1px solid var(--rule);border-radius:999px;padding:1px 9px;margin:2px 0;font-size:13px;background:color-mix(in srgb,var(--blue) 8%,var(--bg))}.pill.bad{border-color:#c8005a;background:#c8005a22;color:#a0004a;font-weight:600}
 .addwho{display:inline-flex;gap:6px;align-items:center;font-size:13px;margin-left:6px}.addwho select{min-height:30px;width:auto}
@@ -135,7 +137,7 @@ cm='\n'.join(l for l in evl if l.startswith(" if(t.name==='cmode'"))
 inp=ev[ev.index("document.addEventListener('input',e=>{"):ev.index("document.addEventListener('keydown',e=>{")]
 inp=inp.replace(" if(e.target.id==='q'){q=e.target.value;fillBody()}\n","").replace(" if(e.target.id==='vq'){vq=e.target.value;clearTimeout(vSearchT);vSearchT=setTimeout(loadVenues,300)}});","});")
 assert inp.strip().endswith('});'),inp[-200:]
-evs=open(D+'s3.js').read().replace('@@INFRA_CLICK@@',click).replace('@@INFRA_SHOW@@',shw).replace('@@INFRA_ACCT@@',acc).replace('@@CMODE@@',cm).replace('@@INPUT@@',inp)
+evs=(open(D+'s3.js').read()+'\n'+open(os.path.join(ROOT,'shared','forms.js')).read()).replace('@@INFRA_CLICK@@',click).replace('@@INFRA_SHOW@@',shw).replace('@@INFRA_ACCT@@',acc).replace('@@CMODE@@',cm).replace('@@INPUT@@',inp)
 js=pro+open(D+'s1.js').read()+'\n'+state+open(D+'s2.js').read()+'\n'+evs+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+psvc+'\n'+boot
 html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Stage Management &amp; Paperwork Lab</title>
 <meta property="og:type" content="website"><meta name="description" content="SM Lab: rehearsal calendars, daily calls, sign-in sheets, blocking and calling scripts, rehearsal and performance reports, and a Thespy-ready prompt book for student stage managers.">

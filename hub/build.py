@@ -13,6 +13,11 @@ assert 'Sign in to Theatre Lighting Design' in signin
 signin=signin.replace('Sign in to Theatre Lighting Design &amp; Paperwork Lab','Sign in to the theatre labs').replace("After you sign in, your classes are in the menu under your name.","It’s the same account in every lab.")
 css+='''
 a.btn{text-decoration:none;display:inline-flex;align-items:center}
+[hidden]{display:none!important}.codebox{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}.codebox label{margin:0}#fcode{text-transform:uppercase;letter-spacing:.1em;font-weight:600}
+.fform{margin-top:20px;max-width:760px}.fform>label{display:grid;gap:4px;margin:10px 0}.fform select{min-height:44px;font-size:16px}.fform h3{margin:16px 0 6px}
+.fconf{display:grid;gap:6px}.fc{display:grid;grid-template-columns:minmax(9em,1fr) minmax(12em,auto);gap:6px 10px;align-items:center;border:1px solid var(--rule);border-left:5px solid var(--rule);border-radius:10px;padding:8px 10px;background:var(--bg)}.fc.busy{border-left-color:var(--acc)}.fc b{display:block}.fc small{color:var(--mut)}.fc select{min-height:40px}.fcx{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.fcx label{display:flex;gap:6px;align-items:center;margin:0;font-size:14px}.fcn{grid-column:1/-1;min-height:38px}
+.fmeas{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+@media(max-width:600px){.fc{grid-template-columns:1fr}}
 .lead2{max-width:46em;margin:6px 0 0;opacity:.92}
 .labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:6px 0 4px}
 .lab{border:1px solid var(--rule);border-radius:14px;background:var(--bg);padding:14px 14px 10px;display:flex;flex-direction:column;border-top:5px solid var(--lc)}
@@ -50,7 +55,8 @@ html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
  </div>
 </div></header>
 <main class="band"><div class="wrap">
- <h2 class="v" style="margin-top:22px">Open a lab</h2>
+ <div class="panel codebox" id="codeBox"><label for="fcode"><b>Got a code</b> from your stage manager or costume designer?</label><span class="joinrow"><input id="fcode" maxlength="8" placeholder="Code" autocomplete="off" autocapitalize="characters"><button class="btn pri" id="fcodeGo">Open the form</button></span></div>
+ <h2 class="v" style="margin-top:22px" id="labsH">Open a lab</h2>
  <div class="labs" id="labs"></div>
  <div id="main"></div>
 </div></main>

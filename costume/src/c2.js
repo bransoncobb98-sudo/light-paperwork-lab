@@ -1,3 +1,10 @@
+// ---------- forms the cast fill in (see shared/forms.js) ----------
+const FORM_CFG={meas:{label:'Collect measurements',update:'Update names on the form',
+ privacy:'Each person only sees the names on the list and their own answers. Answers wait here until you add or dismiss them, then they’re deleted from the server. Measurements are private: they’re never on view-only links.',
+ blurb:'Make a link or a code. Each actor picks their name and types their measurements, with a helper doing the measuring. Anything they don’t know they can leave for the fitting.',
+ people:()=>actors().map(a=>({id:a.chars[0].id,name:a.name||lab(a.chars[0]),role:a.chars.map(lab).join(', ')})).filter(p=>p.name),extra:()=>({}),
+ summary:r=>MEAS.filter(([k])=>r.data[k]).map(([k,l])=>`${esc(l)} <b>${esc(r.data[k])}</b>`).join(' · ')||'Nothing filled in',
+ apply:r=>{let c=charOf(r.person_id)||show.rows.find(x=>low(x.actor)===low(r.name));if(!c){c={id:rid(),name:'',actor:r.name,notes:''};show.rows.push(c)}const m=show.meas[c.id]=Object.assign(show.meas[c.id]||{},r.data);m.date=today();return `Measurements added for ${c.actor||lab(c)}`}}};
 // ---------- pages ----------
 const H2=(t,l)=>`<h2 class="v">${t}</h2><p class="lead">${l}</p>`;
 const inp=(attr,id,v,o={})=>`<input ${attr} id="${id}" value="${esc(v??'')}"${o.type?` type="${o.type}"`:''}${o.list?` list="${o.list}"`:''}${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.num?' inputmode="decimal"':''} aria-label="${esc(o.al||'')}">`;
@@ -50,7 +57,7 @@ function renderPieces(){const all=allPieces(),F=[['all','All'],['need','Still ne
 // measurements
 function renderMeas(){const cs=show.rows.filter(c=>c.actor||show.meas[c.id]);
  view.innerHTML=H2('Measurements','Each actor’s measurements, in inches, taken at the measurement fitting. Measurements are private: they’re left out of view-only links. Ask before measuring, have a second person in the room, and let actors write their own numbers if they prefer.')+
- `<div class="tool"><button class="btn" data-x="meas">Print measurements</button><button class="btn" data-x="measform">Print blank measurement forms</button></div>`+
+ formPanel('meas')+`<div class="tool"><button class="btn" data-x="meas">Print measurements</button><button class="btn" data-x="measform">Print blank measurement forms</button></div>`+
  (cs.length?`<div class="sheetbox"><table class="sheet gt meas"><thead><tr><th style="width:10em">Character / actor</th><th style="width:8.5em">Taken</th>${MEAS.map(([k,l])=>`<th style="width:${k==='notes'?'14em':'5.5em'}">${l}</th>`).join('')}</tr></thead><tbody>${cs.map(c=>{const m=show.meas[c.id]||{};return `<tr data-rid="${c.id}"><td><b>${esc(lab(c))}</b><small style="display:block">${esc(c.actor)}</small></td><td><input type="date" data-ms="${c.id}|date" id="ms-${c.id}-date" value="${esc(m.date||'')}" aria-label="Date taken"></td>${MEAS.map(([k,l])=>`<td>${inp(`data-ms="${c.id}|${k}"`,`ms-${c.id}-${k}`,m[k],{al:l})}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`:'<p class="empty">Add actors to the characters first.</p>')+
  `<p class="note">An actor who plays two characters only needs one set of measurements. Fill in the first character and leave the other blank.</p>`}
 function renderFit(){const up=[...show.fit].filter(f=>!f.done&&f.date>=today()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));

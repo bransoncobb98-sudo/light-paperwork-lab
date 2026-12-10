@@ -91,6 +91,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
  if(t.id==='verBtn'){openVer();return}
  if(t.id==='verBack'&&rev&&rev.subShow){show=rev.subShow;rev.subShow=null;rev.verView=null;sel=null;renderAll();status('Back to the turned-in version');return}
  if(await collabAct(t))return;
+ if(await formAct(t))return;
  if(await clsAct(t))return;
  if(t.id==='navMode'){navSide=!navSide;try{localStorage.setItem('lpw.nav',navSide?'side':'top')}catch(x){}header();$('#tabs').scrollIntoView({block:'start'});return}
  if(t.dataset.mailto){const [kind,ref]=t.dataset.mailto.split('|');openMailto(kind,ref);return}

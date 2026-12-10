@@ -28,7 +28,7 @@ const DOCS={light:[['report','Plot, magic sheet and paperwork',1],['cuesheet','C
  props:[['list','Props list',1],['preset','Preset sheet',1],['running','Running sheet',1],['tracking','Tracking grid',1],['tablemap','Prop table maps',1],['shopping','Shopping list',1],['expenses','Expense sheet',1],['binder','Festival binder',0]],
  sm:[['binder','Whole prompt book',1],['calendar','Rehearsal calendar',0],['castlist','Cast list',0],['contacts','Contact sheet',0],['signin','Sign-in sheet',0],['location','Scenic/location breakdown',0],['actorscene','Actor scene breakdown',0],['blocking','Blocking script',0],['calling','Calling script',0],['reports','All reports',0],['g:propt','Prop tracking',0],['g:cost','Costume tracking',0],['g:lx','Light cue sheet',0],['g:sq','Sound cue sheet',0],['g:run','Run sheet',0]],
  costume:[['plot','Costume plot',1],['story','Color story',1],['pieces','Piece list',1],['pull','Pull list',0],['shopping','Shopping list',1],['meas','Measurements (private)',0],['g:fit','Fitting schedule',1],['g:alt','Alterations',0],['qc','Quick-change plot',1],['rack','Rack list',1],['g:run','Wardrobe run sheet',1],['expenses','Expense sheet',1],['renderings','Renderings',1],['packet','Thespy packet',0]]};
-let pOpen=false,pBusy='',pSel=new Set(),pDocs=Object.fromEntries(Object.entries(DOCS).map(([k,v])=>[k,new Set(v.filter(d=>d[2]).map(d=>d[0]))]));
+let fm=null,pOpen=false,pBusy='',pSel=new Set(),pDocs=Object.fromEntries(Object.entries(DOCS).map(([k,v])=>[k,new Set(v.filter(d=>d[2]).map(d=>d[0]))]));
 // ---------- state ----------
 let acct={},cfg=null,recent=null,cls=null,detail={},tCur=null,aCur=null,gOpen=null,form=null,recF='all',showAll=false,teachOpen=false;
 try{acct=JSON.parse(localStorage.getItem('lpw.acct')||'{}')||{}}catch(e){acct={}}
@@ -56,7 +56,7 @@ async function loadAll(){render();if(!acct.user)return;status('Loading…');
   status('')}catch(e){status(e.status===401?'':'Couldn’t load your account: '+e.message)}render()}
 async function reloadClass(id){try{detail[id]=(await api('GET','/classes/'+id)).class;const c=await api('GET','/classes');cls=c}catch(e){status(e.message)}}
 // ---------- render ----------
-function render(){acctUI();
+function render(){acctUI();if(fm){renderForm();return}$('#labsH').hidden=false;$('#labs').hidden=false;$('#codeBox').hidden=false;
  $('#labs').innerHTML=LABS.map(([k,n,d,t])=>`<article class="lab l-${k}"><div class="lh">${icon(k,30)}<div><h3>${n}</h3><p class="lsub">${d}</p></div></div><p>${t}</p><p class="lact"><a class="btn pri" href="${appURL(k)}">Open ${n}</a><a class="btn" href="${appURL(k)}?new=1">New show</a></p></article>`).join('');
  $('#main').innerHTML=acct.user?recentHTML()+printPanelHTML()+studentHTML()+teacherHTML():`<section class="panel hero"><h2 class="v">Your projects and classes</h2><p>Sign in with the same account you use in the labs to see your recent projects from every lab in one place, and open any of them with one click.</p><p>Teachers can make classes and assignments for any lab and grade everything here.</p><p><button class="btn pri" id="signinBig">Sign in</button></p><p class="note">Signing in is optional. Each lab works on its own, and saves on your device until you sign in.</p></section>`}
 function acctUI(){const on=!!API;$('#signinBtn').hidden=!on||!!acct.user;$('#acctMenu').hidden=!acct.user;if(acct.user){$('#acctName').textContent=(acct.user.name||acct.user.email.split('@')[0]).split(' ')[0];$('#acctEmail').textContent='Signed in as '+acct.user.email}}
@@ -114,6 +114,10 @@ function gradesCSV(c){const q=v=>/[",\n]/.test(v=String(v??''))?'"'+v.replace(/"
 function readForm(){if(!form)return;const g=id=>$(id);if(!g('#afTitle'))return;form.app=g('#afApp').value;form.title=g('#afTitle').value;form.due=g('#afDue').value;form.instructions=g('#afInst').value;form.rubric=form.rubric.map((r,i)=>({t:$(`[data-rt="${i}"]`).value,p:$(`[data-rp="${i}"]`).value,d:r.d||''}))}
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
  if(t.id==='signinBtn'||t.id==='signinBig'){openSignin();return}
+ if(t.id==='fcodeGo'){openForm($('#fcode').value);return}
+ if(t.id==='fSend'){sendForm(t);return}
+ if(t.id==='fAgain'){fm.sent=false;render();return}
+ if(t.id==='fHome'){closeForm();return}
  if(t.id==='sinClose'){$('#signin').close();return}
  if(t.id==='emSend'){const em=$('#em').value.trim();$('#sinErr').textContent='Sending…';t.disabled=true;try{const d=await api('POST','/auth/email/start',{email:em,app:APP});$('#codeRow').hidden=false;$('#sinErr').textContent=d.dev_code?'Test mode code: '+d.dev_code:'Check your email for a 6-digit code (look in spam too).';$('#emCode').focus()}catch(err){$('#sinErr').textContent=err.message}setTimeout(()=>{t.disabled=false},2000);return}
  if(t.id==='emVerify'){finishSignin(api('POST','/auth/email/verify',{email:$('#em').value.trim(),code:$('#emCode').value.trim()}));return}
@@ -152,10 +156,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.sc!==undefined){const c=curClass(),s=c&&c.submissions.find(x=>x.id===gOpen),a=s&&c.assignments.find(x=>x.id===s.assignment_id),v=rubTotal(a),g=$('#gGrade');if(v&&g&&(!g.value||/^[\d.]+\/[\d.]+$/.test(g.value)))g.value=v}
  if(t.id==='afApp'&&form){readForm();render()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.psel){t.checked?pSel.add(t.dataset.psel):pSel.delete(t.dataset.psel);render();return}if(t.dataset.pdoc){const [a,k]=t.dataset.pdoc.split('|');t.checked?pDocs[a].add(k):pDocs[a].delete(k);const o=t.closest('details');render();const d=document.querySelector(`[data-pdoc="${a}|${k}"]`);if(d){d.closest('details').open=true;d.focus()}return}if(e.target.id==='afApp'&&form){readForm();render()}});
-document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')return;if(t.id==='em')$('#emSend').click();if(t.id==='emCode')$('#emVerify').click();if(t.id==='joinCode')$('#joinBtn').click();if(t.id==='newCls')$('#newClsBtn').click()});
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')return;if(t.id==='em')$('#emSend').click();if(t.id==='emCode')$('#emVerify').click();if(t.id==='joinCode')$('#joinBtn').click();if(t.id==='newCls')$('#newClsBtn').click();if(t.id==='fcode')$('#fcodeGo').click()});
 // ---------- boot ----------
 render();
-(async()=>{if(!API){status('');return}const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code');if(pe||pc)history.replaceState(null,'',location.pathname);
+(async()=>{if(!API){status('');return}const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code'),fk=sp.get('f');if(pe||pc)history.replaceState(null,'',location.pathname);if(fk)openForm(fk);
  try{cfg=await (await fetch(API+'/config')).json()}catch(e){cfg=null}
  if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}await loadAll()}catch(e){if(e.status!==401)status('Couldn’t reach your account right now')}}
  if(pe&&pc&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',{email:pe,code:pc}))}})();
@@ -188,3 +192,38 @@ function showPrintout(got,fails){const area=$('#printArea'),pages=['@page{margin
   const host=document.createElement('div');host.className='pdoc';host.style.page=pn;if(/landscape/.test(size))host.classList.add('land');
   const root=host.attachShadow({mode:'open'});root.innerHTML=`<style>${scopeCSS(css)}</style><div class="dochtml"><div class="docbody">${d.body.innerHTML}</div></div>`;area.appendChild(host)}));
  $('#pvPages').textContent=pages.concat([...named]).join('\n');area.hidden=false;document.body.classList.add('pv');area.scrollTop=0;$('#pvPrint').focus()}
+
+// ---------- forms the cast fill in, without an account ----------
+const MEAS=[['height','Height'],['chest','Chest / bust'],['under','Under bust'],['waist','Waist'],['hips','Hips'],['neck','Neck'],['shoulder','Shoulder width'],['sleeve','Sleeve (center back to wrist)'],['nape','Nape to waist'],['inseam','Inseam'],['outseam','Outseam'],['girth','Girth'],['head','Head'],['shoe','Shoe size'],['shirt','Shirt size'],['pants','Pants size'],['dress','Dress / suit size'],['notes','Allergies, needs, notes']];
+const fmtT=t=>{if(!t)return '';const [h,m]=t.split(':').map(Number);return ((h%12)||12)+':'+String(m||0).padStart(2,'0')+(h<12?' am':' pm')};
+async function openForm(key){key=String(key||'').trim();if(!key)return;fm={key,loading:true};render();
+ try{const r=await fetch(API+'/f/'+encodeURIComponent(key)),d=await r.json();if(!r.ok)throw new Error(d.error||'That code didn’t work.');fm={key,form:d.form};try{const u=new URL(location.href);u.searchParams.set('f',key);history.replaceState(null,'',u.pathname+u.search)}catch(e){}}
+ catch(e){fm=null;render();status(e.message);const i=$('#fcode');if(i){i.value=key;i.focus()}return}render();window.scrollTo(0,0)}
+function closeForm(){fm=null;try{history.replaceState(null,'',location.pathname)}catch(e){}render()}
+function renderForm(){$('#labsH').hidden=true;$('#labs').hidden=true;$('#codeBox').hidden=true;const M=$('#main');
+ if(fm.loading){M.innerHTML='<p class="note" style="margin-top:24px">Opening the form…</p>';return}
+ const f=fm.form,who=n=>`${esc(f.show)} · ${esc(LAB[f.app]?LAB[f.app][1]:'')}`;
+ if(fm.sent){M.innerHTML=`<section class="panel fform"><p class="note">${who()}</p><h2 class="v">Thank you${fm.sentName?', '+esc(fm.sentName.split(' ')[0]):''}!</h2><p>Your answers were sent. ${f.app==='costume'?'The costume designer':'The stage manager'} will add them to the show.</p><p>Need to change something? Send the form again: your newest answers replace the old ones.</p><p class="tool"><button class="btn pri" id="fAgain">Fill it in again</button><button class="btn" id="fHome">Done</button></p></section>`;return}
+ const intro={conflicts:'Tell your stage manager which rehearsals you can’t make, or will be late to or leave early from, and why.',contacts:'Your stage manager uses this to reach you and, in an emergency, someone who can help you.',meas:'Have someone help you measure, in inches, with a soft tape measure. Leave anything you don’t know blank: it can be measured at your fitting.'}[f.kind];
+ const priv=f.kind==='meas'?'Only the costume designer for this show sees your answers. Nobody else with this link can see them.':'Only the stage manager for this show sees your answers. Nobody else with this link can see them.';
+ let fields='';
+ if(f.kind==='conflicts'){const R=(f.extra.reh||[]);fields=(R.length?`<h3>Rehearsals</h3><div class="fconf">${R.map(r=>`<div class="fc" data-reh="${esc(r.id)}" data-date="${esc(r.date)}"><div><b>${esc(fmtDue(r.date))}</b><small>${esc(fmtT(r.start))}${r.end?' – '+esc(fmtT(r.end)):''} · ${esc(r.kind)}</small></div><select class="fcm" aria-label="Can you come on ${esc(fmtDue(r.date))}?"><option value="ok">I can come</option><option value="no">I can’t come</option><option value="part">I can come for part of it</option></select><div class="fcx" hidden><label>Can’t be there from<input type="time" class="fcs" value="${esc(r.start)}"></label><label>to<input type="time" class="fce" value="${esc(r.end)}"></label></div><input class="fcn" placeholder="Reason (doctor, work, game…)" maxlength="200" aria-label="Reason" hidden></div>`).join('')}</div>`:'<p class="note">No rehearsals are on the calendar yet.</p>')+`<label style="margin-top:12px">Anything else? Dates not on the calendar, or regular conflicts like work every Tuesday<textarea id="fOther" rows="3" maxlength="1500" style="width:100%;padding:8px"></textarea></label>`}
+ if(f.kind==='contacts')fields=`<div class="fgrid"><label>Email<input id="fEmail" type="email" autocomplete="email" maxlength="254"></label><label>Phone number<input id="fPhone" type="tel" autocomplete="tel" maxlength="40"></label><label>Emergency contact (name and relationship)<input id="fEc" maxlength="80" placeholder="e.g. Jordan Lee, mom"></label><label>Emergency contact’s phone<input id="fEcp" type="tel" maxlength="40"></label></div>`;
+ if(f.kind==='meas')fields=`<p class="note">All measurements in inches. Sizes can be letters or numbers, like M, 10 W or 32×30.</p><div class="fgrid fmeas">${MEAS.filter(([k])=>k!=='notes').map(([k,l])=>`<label>${esc(l)}<input data-m="${k}" maxlength="20" inputmode="${['shoe','shirt','pants','dress'].includes(k)?'text':'decimal'}"></label>`).join('')}</div><label style="margin-top:10px">Allergies (like latex or wool), needs, or notes<textarea data-m="notes" rows="2" maxlength="400" style="width:100%;padding:8px"></textarea></label>`;
+ M.innerHTML=`<section class="panel fform"><p class="note">${who()}</p><h2 class="v">${esc(f.title)}</h2><p>${intro}</p>${f.open?`
+ <label>Who are you?<select id="fWho"><option value="">Choose your name…</option>${f.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}${p.role&&f.kind!=='meas'?' · '+esc(p.role):''}</option>`).join('')}<option value="__new">I’m not on the list</option></select></label>
+ <div id="fNew" class="fgrid" hidden><label>Your name<input id="fName" maxlength="80" autocomplete="name"></label>${f.kind==='contacts'?'<label>Your role (part or crew job)<input id="fRole" maxlength="80"></label>':''}</div>
+ <div id="fBody" hidden>${fields}<p class="tool" style="margin-top:14px"><button class="btn pri" id="fSend">Send</button></p></div>`:'<p class="err">This form is closed. Ask whoever sent it to open it again.</p>'}
+ <p class="note" style="margin-top:12px">${priv}</p><p><button class="tutlink" id="fHome">Back to the labs</button></p></section>`}
+function formData(){const f=fm.form;
+ if(f.kind==='contacts')return {email:$('#fEmail').value.trim(),phone:$('#fPhone').value.trim(),ec:$('#fEc').value.trim(),ecp:$('#fEcp').value.trim(),role:($('#fRole')||{value:''}).value.trim()};
+ if(f.kind==='meas'){const o={};document.querySelectorAll('[data-m]').forEach(i=>{const v=i.value.trim();if(v)o[i.dataset.m]=v});return o}
+ const items=[];document.querySelectorAll('.fc').forEach(el=>{const m=el.querySelector('.fcm').value;if(m==='ok')return;items.push({reh:el.dataset.reh,date:el.dataset.date,all:m==='no'?1:0,start:m==='part'?el.querySelector('.fcs').value:'',end:m==='part'?el.querySelector('.fce').value:'',note:el.querySelector('.fcn').value.trim()})});return {items,other:$('#fOther').value.trim()}}
+async function sendForm(t){const who=$('#fWho').value,isNew=who==='__new',name=isNew?$('#fName').value.trim():'';if(!who){status('Choose your name first');$('#fWho').focus();return}if(isNew&&!name){status('Type your name');$('#fName').focus();return}
+ const data=formData();if(fm.form.kind==='contacts'&&data.email&&!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(data.email)){status('Check your email address');$('#fEmail').focus();return}
+ t.disabled=true;t.textContent='Sending…';
+ try{const r=await fetch(API+'/f/'+encodeURIComponent(fm.key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({person_id:isNew?'':who,name,data})}),d=await r.json();if(!r.ok)throw new Error(d.error||'That didn’t send. Try again.');
+  fm.sent=true;fm.sentName=isNew?name:(fm.form.people.find(p=>p.id===who)||{}).name||'';render();window.scrollTo(0,0)}catch(e){status(e.message);t.disabled=false;t.textContent='Send'}}
+document.addEventListener('change',e=>{const t=e.target;if(!fm||!fm.form)return;
+ if(t.id==='fWho'){$('#fNew').hidden=t.value!=='__new';$('#fBody').hidden=!t.value;if(t.value==='__new')$('#fName').focus()}
+ if(t.classList.contains('fcm')){const el=t.closest('.fc');el.querySelector('.fcx').hidden=t.value!=='part';el.querySelector('.fcn').hidden=t.value==='ok';el.classList.toggle('busy',t.value!=='ok')}});

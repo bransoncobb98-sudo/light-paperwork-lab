@@ -59,6 +59,8 @@ async function route(req, env) {
     return json({ ok: true });
   }
   if (p === '/feedback' && m === 'POST') return feedback(req, env);
+  if (seg[0] === 'f' && seg.length === 2) return publicForm(req, env, seg[1], m);
+  if (seg[0] === 'forms') return formRoutes(req, env, url, seg, m);
   if (p === '/me/export' && m === 'GET') { const u = await need(req, env); return json(await exportUser(env, u)); }
   if (p === '/me' && m === 'DELETE') {
     const u = await need(req, env); const b = await body(req);
@@ -269,6 +271,83 @@ async function emailStart(req, env) {
   return json({ ok: true });
 }
 
+// ---------- forms the ensemble fill in without an account ----------
+const FORM_KINDS = { conflicts: 'sm', contacts: 'sm', meas: 'costume' };
+const FORM_TITLES = { conflicts: 'Rehearsal conflicts', contacts: 'Contact information', meas: 'Measurements' };
+const MEAS_KEYS = ['height', 'chest', 'under', 'waist', 'hips', 'neck', 'shoulder', 'sleeve', 'nape', 'inseam', 'outseam', 'girth', 'head', 'shoe', 'shirt', 'pants', 'dress', 'notes'];
+const FORM_KEEP_MS = 60 * 86400000;
+const tmRE = /^\d\d:\d\d$/, dtRE = /^\d{4}-\d\d-\d\d$/;
+function formPublic(f, showName) {
+  return { kind: f.kind, app: f.app, title: f.title, show: showName, open: !!f.open, people: parseJ(f.people, []), extra: parseJ(f.extra, {}) };
+}
+function cleanFormData(kind, d, f) {
+  d = d && typeof d === 'object' ? d : {};
+  if (kind === 'contacts') return { email: clean(d.email, 254), phone: clean(d.phone, 40), ec: clean(d.ec, 80), ecp: clean(d.ecp, 40), role: clean(d.role, 80) };
+  if (kind === 'meas') { const o = {}; MEAS_KEYS.forEach(k => { const v = k === 'notes' ? cleanML(d[k], 400) : clean(d[k], 20); if (v) o[k] = v; }); return o; }
+  const reh = new Set((parseJ(f.extra, {}).reh || []).map(r => r.id));
+  const items = (Array.isArray(d.items) ? d.items : []).slice(0, 80).map(x => ({ reh: reh.has(x && x.reh) ? x.reh : '', date: dtRE.test(x && x.date) ? x.date : '', all: x && x.all ? 1 : 0, start: tmRE.test(x && x.start) ? x.start : '', end: tmRE.test(x && x.end) ? x.end : '', note: clean(x && x.note, 200) })).filter(x => x.date);
+  return { items, other: cleanML(d.other, 1500) };
+}
+async function findForm(env, key) {
+  key = String(key || '');
+  if (/^[A-Za-z0-9]{6}$/.test(key)) return env.DB.prepare('SELECT * FROM forms WHERE code=?').bind(key.toUpperCase()).first();
+  if (isId(key)) return env.DB.prepare('SELECT * FROM forms WHERE id=?').bind(key).first();
+  return null;
+}
+async function publicForm(req, env, key, m) {
+  const f = await findForm(env, key); if (!f) bad('No form has that code. Check it with whoever sent it.', 404);
+  const sh = await env.DB.prepare('SELECT data FROM shows WHERE id=?').bind(f.show_id).first(); if (!sh) bad('This form’s show was deleted.', 404);
+  const showName = clean(parseJ(sh.data, {}).name, 200);
+  if (m === 'GET') return json({ form: formPublic(f, showName) });
+  if (m !== 'POST') bad('Not found.', 404);
+  if (!f.open) bad('This form is closed. Ask whoever sent it to open it again.', 409);
+  await ipLimit(env, req, 'form', 40);
+  const text = await req.text(); if (text.length > 20000) bad('That’s too much to send.', 413);
+  const b = parseJ(text, null) || bad('Request body must be JSON.');
+  const people = parseJ(f.people, []), pid = clean(b.person_id, 40), p = people.find(x => x.id === pid);
+  const name = p ? p.name : clean(b.name, 80); if (!name) bad('Choose your name, or type it in.');
+  const data = cleanFormData(f.kind, b.data, f);
+  const n = await env.DB.prepare('SELECT COUNT(*) n FROM form_responses WHERE form_id=?').bind(f.id).first(); if (n.n >= 400) bad('This form is full. Tell whoever sent it.', 409);
+  if (p) await env.DB.prepare('DELETE FROM form_responses WHERE form_id=? AND person_id=?').bind(f.id, pid).run();
+  else await env.DB.prepare("DELETE FROM form_responses WHERE form_id=? AND person_id='' AND person_name=?").bind(f.id, name).run();
+  await env.DB.prepare('INSERT INTO form_responses (id,form_id,person_id,person_name,data,created) VALUES (?,?,?,?,?,?)').bind(rid(14), f.id, p ? pid : '', name, JSON.stringify(data), Date.now()).run();
+  return json({ ok: true });
+}
+async function formRoutes(req, env, url, seg, m) {
+  const u = await need(req, env);
+  await env.DB.prepare('DELETE FROM form_responses WHERE created<?').bind(Date.now() - FORM_KEEP_MS).run();
+  const mustShow = async (id, app) => { if (!isId(id)) bad('Save the show to your account first.'); const acc = await showAccess(env, id, u); if (!acc.row) bad('Save the show to your account first, then try again.', 404); if (!acc.member) bad('That show belongs to another account.', 403); const r = await env.DB.prepare('SELECT app,data FROM shows WHERE id=?').bind(id).first(); if (app && r.app !== app) bad('That show is from a different lab.'); return r; };
+  const cleanPeople = v => (Array.isArray(v) ? v : []).slice(0, 300).map(x => ({ id: clean(x && x.id, 40), name: clean(x && x.name, 80), role: clean(x && x.role, 80) })).filter(x => x.id && x.name);
+  const cleanExtra = (kind, v) => { v = v && typeof v === 'object' ? v : {}; if (kind !== 'conflicts') return {}; return { reh: (Array.isArray(v.reh) ? v.reh : []).slice(0, 150).map(r => ({ id: clean(r && r.id, 40), date: dtRE.test(r && r.date) ? r.date : '', start: tmRE.test(r && r.start) ? r.start : '', end: tmRE.test(r && r.end) ? r.end : '', kind: clean(r && r.kind, 40) })).filter(r => r.id && r.date) }; };
+  const out = async f => { const n = await env.DB.prepare('SELECT COUNT(*) n FROM form_responses WHERE form_id=?').bind(f.id).first(); return { id: f.id, code: f.code, kind: f.kind, open: !!f.open, people: parseJ(f.people, []).length, responses: n.n, updated: f.updated }; };
+  if (seg.length === 1 && m === 'GET') {
+    const sid = url.searchParams.get('show') || ''; await mustShow(sid);
+    const r = (await env.DB.prepare('SELECT * FROM forms WHERE show_id=?').bind(sid).all()).results;
+    return json({ forms: await Promise.all(r.map(out)) });
+  }
+  if (seg.length === 1 && m === 'POST') {
+    const b = await body(req); const kind = FORM_KINDS[b.kind] ? b.kind : bad('Unknown form.');
+    const sh = await mustShow(String(b.show_id || ''), FORM_KINDS[kind]);
+    const people = JSON.stringify(cleanPeople(b.people)), extra = JSON.stringify(cleanExtra(kind, b.extra)), now = Date.now();
+    const prev = await env.DB.prepare('SELECT * FROM forms WHERE show_id=? AND kind=?').bind(b.show_id, kind).first();
+    if (prev) { await env.DB.prepare('UPDATE forms SET people=?,extra=?,updated=? WHERE id=?').bind(people, extra, now, prev.id).run(); return json({ form: await out({ ...prev, people, updated: now }) }); }
+    let code = ''; for (let i = 0; i < 8 && !code; i++) { const c = newCode(); if (!(await env.DB.prepare('SELECT 1 FROM forms WHERE code=?').bind(c).first())) code = c; } if (!code) bad('Could not make a code. Try again.', 500);
+    const id = rid(24);
+    await env.DB.prepare('INSERT INTO forms (id,code,show_id,user_id,app,kind,title,people,extra,open,created,updated) VALUES (?,?,?,?,?,?,?,?,?,1,?,?)').bind(id, code, b.show_id, u.id, FORM_KINDS[kind], kind, FORM_TITLES[kind], people, extra, now, now).run();
+    return json({ form: await out({ id, code, kind, open: 1, people, updated: now }) });
+  }
+  const f = isId(seg[1]) ? await env.DB.prepare('SELECT * FROM forms WHERE id=?').bind(seg[1]).first() : null; if (!f) bad('Form not found.', 404);
+  await mustShow(f.show_id);
+  if (seg.length === 2 && m === 'PUT') { const b = await body(req); await env.DB.prepare('UPDATE forms SET open=?,updated=? WHERE id=?').bind(b.open ? 1 : 0, Date.now(), f.id).run(); return json({ ok: true }); }
+  if (seg.length === 2 && m === 'DELETE') { await env.DB.prepare('DELETE FROM form_responses WHERE form_id=?').bind(f.id).run(); await env.DB.prepare('DELETE FROM forms WHERE id=?').bind(f.id).run(); return json({ ok: true }); }
+  if (seg.length === 3 && seg[2] === 'responses' && m === 'GET') {
+    const r = (await env.DB.prepare('SELECT * FROM form_responses WHERE form_id=? ORDER BY created').bind(f.id).all()).results;
+    return json({ responses: r.map(x => ({ id: x.id, person_id: x.person_id, name: x.person_name, data: parseJ(x.data, {}), created: x.created })) });
+  }
+  if (seg.length === 4 && seg[2] === 'responses' && m === 'DELETE') { await env.DB.prepare('DELETE FROM form_responses WHERE id=? AND form_id=?').bind(seg[3], f.id).run(); return json({ ok: true }); }
+  bad('Not found.', 404);
+}
+
 // ---------- public use: limits, account deletion, export, contact ----------
 async function ipLimit(env, req, kind, max) {
   const ip = req.headers.get('CF-Connecting-IP') || 'local', key = kind + ':' + ip, now = Date.now();
@@ -289,6 +368,8 @@ async function deleteUser(env, uid) {
   for (const c of cls) for (const t of ['submissions', 'assignments', 'enrollments']) await q(`DELETE FROM ${t} WHERE class_id=?`, c);
   await q('DELETE FROM classes WHERE teacher_id=?', uid);
   await q('DELETE FROM submissions WHERE user_id=?', uid);
+  for (const f of (await env.DB.prepare('SELECT id FROM forms WHERE user_id=?').bind(uid).all()).results) await q('DELETE FROM form_responses WHERE form_id=?', f.id);
+  await q('DELETE FROM forms WHERE user_id=?', uid);
   await q('DELETE FROM enrollments WHERE user_id=?', uid);
   await q('DELETE FROM stock WHERE user_id=?', uid);
   await q('UPDATE venues SET submitted_by=NULL WHERE submitted_by=?', uid);
