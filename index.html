@@ -231,10 +231,20 @@ tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
 .vlist{display:grid;gap:6px;max-height:55vh;overflow:auto}.vit{border:1px solid var(--rule);border-radius:8px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:space-between;align-items:center}.vit small{display:block;color:var(--mut)}.vdiff{flex-basis:100%;font-size:14px;background:var(--paper);border-radius:6px;padding:6px 10px}.vdiff ul{margin:4px 0 0;padding-left:1.2em}
 .verbar{background:color-mix(in srgb,var(--acc) 12%,var(--bg));border:1px solid var(--acc);border-radius:8px;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 @media(max-width:860px){.cuewrap{grid-template-columns:1fr}.culist{position:static;max-height:40vh}.fedg{grid-template-columns:1fr}.cuf{grid-template-columns:1fr 1fr}.cuf .s2{grid-column:1/-1}}
+.tuthead .tbarw{height:12px;border-radius:6px;background:var(--rule);overflow:hidden}.tbarw i{display:block;height:100%;background:var(--okc);border-radius:6px}
+.tch{border:1px solid var(--rule);border-radius:10px;margin:8px 0;background:var(--bg)}.tch>summary{display:flex;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none}.tch>summary::-webkit-details-marker{display:none}.tch>summary small{display:block;color:var(--mut);font-size:14px}.tch>summary>span:nth-child(2){flex:1}
+.tnum{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--blue);color:var(--blue);font-weight:700;flex:none}.tnum.ok{background:var(--okc);border-color:var(--okc);color:#fff}.tct{color:var(--mut);font-size:14px;white-space:nowrap}
+.tsteps{list-style:none;margin:0;padding:0 14px 12px}.tsteps li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--rule)}.tsteps li p{margin:2px 0 0}.tsteps li.cur{background:color-mix(in srgb,var(--acc) 7%,transparent);border-radius:8px}
+.tck{width:26px;height:26px;border-radius:50%;border:2px solid var(--rule);flex:none;display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--mut)}li.done .tck,.tck.on{background:var(--okc);border-color:var(--okc);color:#fff}li.done>div>b{color:var(--okc)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 18px}.gloss dt{font-weight:700}.gloss dd{margin:0;color:var(--mut)}
+.tutpill{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:50;display:flex;gap:8px;align-items:center;background:var(--bg);color:var(--ink);border:2px solid var(--acc);border-radius:14px;padding:8px 10px;box-shadow:0 6px 24px #0004;max-width:calc(100vw - 20px)}.tutpill .tpt{display:flex;flex-direction:column;min-width:0}.tutpill .tpt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tutpill small{color:var(--mut);font-size:12px}.tutpill .x{background:none;border:0;font-size:22px;color:var(--mut);cursor:pointer;padding:0 4px}
+@media(max-width:600px){.tutpill{flex-wrap:wrap;justify-content:center}.tutpill .tpt{flex-basis:100%;text-align:center}}
+.tpulse{outline:3px solid var(--acc)!important;outline-offset:3px;animation:tpu .9s 4}@keyframes tpu{50%{outline-color:transparent}}
+.tutlink{all:unset;cursor:pointer;text-decoration:underline;font-weight:700;margin-left:6px}
 </style></head><body>
 <header class="top band"><div class="wrap">
  <div class="tbar">
-  <div><p class="app">Theatre Lighting Design &amp; Paperwork Lab</p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample show with two deliberate mistakes for the Check tab. Start your own under Show &amp; types.</span></div>
+  <div><p class="app">Theatre Lighting Design &amp; Paperwork Lab</p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample show with two deliberate mistakes for the Check tab. Start your own under Show &amp; types.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span><button class="hb" id="undo" disabled>Undo</button><button class="hb" id="verBtn" title="Saved versions of this show">History</button>
    <details class="menu" id="menu"><summary>Export &amp; import</summary><div class="pop">
     <small>Download</small>
@@ -344,7 +354,7 @@ const KINDS={ers:'Ellipsoidal',fres:'Fresnel',par:'PAR',led:'LED',mover:'Moving 
 const PKINDS={electric:'Electric',foh:'Front of house',boxboom:'Box boom',boom:'Boom',ladder:'Ladder',floor:'Floor',other:'Other'};
 const COLS=[['pos','Position',9],['unit','U#',3.6],['type','Type',10.5],['purpose','Purpose',11],['aim','Aim°',4],['color','Color',6.2],['gobo','Gobo',8],['ch','Ch',3.8],['grp','Group',4.6],['circuit','Circuit',5.4],['univ','Univ',3.6],['addr','Dim/Addr',5],['watt','Watts',4.8],['acc','Accessory',7.5],['notes','Notes',10]];
 const LISTS={pos:'dl-pos',type:'dl-type',color:'dl-color',gobo:'dl-gobo',acc:'dl-acc'};
-const TABS=[['sheet','Worksheet'],['dnd','Drag & design'],['magic','Magic sheet'],['focus','Beams & focus'],['cues','Cue sheet'],['hang','Positions & dimmers'],['section','Section'],['venue','Venue'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['addr','Addresses'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types']];
+const TABS=[['sheet','Worksheet'],['dnd','Drag & design'],['magic','Magic sheet'],['focus','Beams & focus'],['cues','Cue sheet'],['hang','Positions & dimmers'],['section','Section'],['venue','Venue'],['sched','Instrument schedule'],['hook','Channel hookup'],['patch','Patch'],['addr','Addresses'],['color','Color & gobos'],['equip','Equipment'],['check','Check'],['show','Show & types'],['learn','Tutorial']];
 function blankRow(o){return Object.assign({id:rid(),pos:'',unit:'',type:'',watt:'',purpose:'',aim:'',px:'',grp:'',color:'',gobo:'',ch:'',univ:'1',addr:'',circuit:'',acc:'',notes:'',reach:''},o)}
 function blankShow(name){return {id:rid(),name:name||'Untitled show',designer:'',asst:'',me:'',venue:'',venueId:'',dates:'',dimCap:2400,volts:120,types:clone(DEFTYPES).map(t=>Object.assign(t,{b:spreadGuess(t)})),hang:[],rows:[],plan:normPlan(),magic:normMagic(),focus:{},cues:[],geo:normGeo(),gel:normGel(),inv:{},invLimit:false,style:normStyle(),updated:Date.now()}}
 function mkPos(name,kind,prefix,n,d0){return {id:rid(),name,kind,notes:'',circuits:Array.from({length:n},(_,i)=>({c:prefix+(i+1),d:d0?String(d0+i):''}))}}
@@ -437,7 +447,7 @@ function fA(r){if(r.addr==='')return '';const a=+r.addr,f=FP(r);const s=isNaN(a)
 const prefixFor=name=>{const m=String(name).match(/^(\d+)\w*\s+elec/i);if(m)return m[1]+'E-';return (String(name).match(/[A-Za-z0-9]+/g)||['C']).map(w=>/^\d/.test(w)?w:w[0].toUpperCase()).join('').slice(0,4)+'-'};
 const maxDim=()=>Math.max(0,...show.hang.flatMap(p=>p.circuits.map(c=>+c.d||0)));
 const dimRange=p=>{const d=p.circuits.map(c=>+c.d).filter(x=>x>0);return d.length?(Math.min(...d)===Math.max(...d)?String(d[0]):Math.min(...d)+'–'+Math.max(...d)):''};
-show=newest()||sample();
+show=newest()||sample();if(!newest()){try{if(!localStorage.getItem('lpw.tut'))tab='learn'}catch(e){}}
 
 // ---------- checks ----------
 const usedOf=type=>show.rows.filter(r=>low(r.type)===low(type)).length;
@@ -556,7 +566,7 @@ function figs(){
  const w=show.rows.reduce((s,r)=>s+Wt(r),0);
  $('#figs').innerHTML=`<div class="fg"><b>${show.rows.length}</b><span>instruments</span></div><div class="fg"><b>${chs}</b><span>channels used</span></div><div class="fg"><b>${circ?usedC+' / '+circ:'—'}</b><span>circuits in use</span></div><div class="fg"><b>${(w/1000).toFixed(1)} kW</b><span>${Math.round(w/show.volts)} A at ${show.volts} V</span></div><button class="fg" data-go="check"><b>${er} / ${is.length-er}</b><span>errors / warnings</span></button>`;
  return is}
-function header(){revUI();collabUI();
+function header(){revUI();collabUI();tutPill();
  $('#showName').textContent=show.name||'Untitled show';
  $('#meta').textContent=[show.designer&&'Lighting design: '+show.designer,show.venue,show.dates].filter(Boolean).join('  ·  ');
  $('#samp').hidden=!show.sample;$('#undo').disabled=!hist.length;
@@ -759,6 +769,7 @@ function renderTab(){
  const H=(t,l)=>`<h2 class="v">${t}</h2><p class="lead">${l}</p>`;
  if(tab==='magic'){$('#dndp').hidden=true;$('#pgrid').classList.remove('on');return renderMagic()}
  if(tab==='class'){$('#dndp').hidden=true;$('#pgrid').classList.remove('on');return renderClass()}
+ if(tab==='learn'){$('#dndp').hidden=true;$('#pgrid').classList.remove('on');return renderTut()}
  const dn=tab==='dnd';if(!dn&&armed){armed=null;plot.classList.remove('armed')}$('#dndp').hidden=!dn;$('#pgrid').classList.toggle('on',dn);if(dn)renderDndPanel();
  if(dn){const on=show.rows.length;view.innerHTML=H('Drag &amp; design','Build the plot by hand: drag instruments from the panel beside the plot onto a pipe, then click one to set its channel, color and the rest. Everything you place goes straight into the Worksheet and all the paperwork.')+
   `<ol class="lead" style="padding-left:1.2em"><li>Pick a view above the plot: <b>List</b>, or <b>Ground plan</b> to work over your set.</li><li>Drag an instrument from the panel and drop it on a pipe. It gets the next unit number and channel, and plugs into the next free circuit.</li><li>Click an instrument to edit it in the panel. Press Delete to remove the selected one.</li><li>Use <b>Aim</b> to point it, or <b>Slide</b> to move it along its pipe or onto another pipe.</li></ol><p class="note">${on} instrument${on===1?'':'s'} on ${positions().length} pipe${positions().length===1?'':'s'}. Check the <button class="btn sm" data-t="check">Check</button> tab when you're done.</p>`;return}
@@ -1167,6 +1178,88 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.lv!=null){const c=cueBy(cSel);if(!c)return;const v=parseLv(t.value);if(v===undefined){status('Type a level 0–100, FL for full, or leave it blank to track');t.value=c.lv[t.dataset.lv]!=null?lvTxt(c.lv[t.dataset.lv]):'';return}commit(()=>setLv(c,t.dataset.lv,v),true);keepFocus(renderCues);return}
  if(t.dataset.gs){const k=t.dataset.gs,v=t.value;commit(()=>{show.gel[k]=v},true);renderTab();return}
 });
+
+// ---------- tutorial ----------
+const anyR=f=>show.rows.some(f),allR=f=>show.rows.length>0&&show.rows.every(f);
+const TUT=[
+ {id:'start',t:'Start here',i:'A quick tour, and a show to practice on.',s:[
+  {id:'pick',t:'Pick a show to practice on',d:'Start a fresh practice show so every step below begins from zero. Or explore the sample show, <i>Our Town</i>, first to see finished paperwork.',btn:'<button class="btn sm pri" id="tutNew">Start a practice show</button><button class="btn sm" id="tutSample">Open the sample show</button>',done:()=>!show.sample},
+  {id:'nav',t:'Find your way around',d:'The light plot preview sits at the top and updates as you work. Under it are the pages: Worksheet, Drag &amp; design, Magic sheet and the rest. If the row of pages is hard to use, switch to a side menu.',go:['sheet','#navMode']},
+  {id:'save',t:'Save your work',d:'Sign in so your shows save to your account and follow you to any computer. Without signing in, they stay on this computer only. <b>Undo</b> takes back your last change; <b>History</b> keeps older versions.',go:[null,'#signinBtn'],done:()=>mode()!=='local'}]},
+ {id:'theatre',t:'Set up the theatre',i:'Before hanging lights, describe where they can hang and what they plug into.',s:[
+  {id:'venue',t:'Choose a venue',d:'If your theatre is in the venue library, choosing it loads its hanging positions, circuits, dimmers and inventory in one step. If it isn’t there, skip to the next step.',go:['venue','#vq'],done:()=>!!show.venueId},
+  {id:'pos',t:'Add hanging positions',d:'Add each place lights hang: the FOH cove, box booms, the 1st and 2nd electrics, booms. Put them in order from the audience to the back wall.',go:['hang','#hadd'],done:()=>show.hang.length>=2},
+  {id:'circ',t:'List circuits and dimmers',d:'Each position has circuits, the outlets you plug into. Each circuit feeds a dimmer. Use <b>Add circuits</b> to fill in a whole run, like 1E-1 to 1E-12 on dimmers 19 to 30.',go:['hang','.gen'],done:()=>show.hang.some(p=>p.circuits.length)},
+  {id:'trim',t:'Give each pipe a trim height',d:'Trim is how high the pipe hangs above the stage, like 22′-6″. It’s needed for pool sizes, the section view and USITT plots.',go:['hang','[data-hf=trim]'],done:()=>show.hang.some(p=>isFinite(parseFt(p.trim)))}]},
+ {id:'hang',t:'Hang instruments',i:'Two ways to add lights: type them in, or drag them onto the plot.',s:[
+  {id:'add',t:'Add instruments on the worksheet',d:'Use <b>Add an instrument</b> for one, or <b>Add several</b> for a row of the same type on one pipe. Each row is one light: its position, unit number and type.',go:['sheet','#addOne'],done:()=>show.rows.length>=1},
+  {id:'dnd',t:'Or drag them onto the plot',d:'On Drag &amp; design, drag an instrument from the panel onto a pipe. It gets the next unit number and channel and plugs into a free circuit.',go:['dnd','#dndp'],done:()=>show.rows.length>=6},
+  {id:'types',t:'Check the fixture types',d:'Under Show &amp; types, each type lists its watts, how many DMX addresses it uses, its gel frame size and its spread (beam angle). These feed the power totals, the gel cut list and pool sizes.',go:['show','table.types']}]},
+ {id:'paper',t:'Fill in the paperwork',i:'This is the heart of a Lightwright-style worksheet: every light gets a job, a channel, a color and a home.',s:[
+  {id:'purp',t:'Give every instrument a purpose',d:'Purpose is the light’s job, like “Front warm DSL” or “Window special”. Designers sort by it and it labels the magic sheet.',go:['sheet','#sbody [data-k=purpose]'],done:()=>allR(r=>r.purpose)},
+  {id:'ch',t:'Assign channels',d:'The channel is the number the board operator types to control the light. Lights that always move together can share a channel.',go:['sheet','#sbody [data-k=ch]'],done:()=>allR(r=>r.ch!=='')},
+  {id:'col',t:'Pick colors',d:'Type a gel number like R33 or L201. Join two with + for two gels in one frame. The symbol on the plot fills with the gel’s color.',go:['sheet','#sbody [data-k=color]'],done:()=>anyR(r=>r.color)},
+  {id:'patch',t:'Patch every instrument',d:'Pick a circuit and the dimmer fills in, or type the DMX address for LEDs and moving lights. Turn on <b>Show addresses through</b> to see a fixture’s whole range, like 312–315.',go:['sheet','#sbody [data-k=circuit]'],done:()=>allR(r=>r.addr!=='')},
+  {id:'grp',t:'Group channels',d:'Give related channels a group number, like 1 for the front warm wash. Groups arrange the magic sheet and export to the light board.',go:['sheet','#sbody [data-k=grp]'],done:()=>anyR(r=>r.grp)},
+  {id:'reports',t:'Look at the reports',d:'The Instrument schedule, Channel hookup and Patch pages are the same information sorted three ways: for the hang crew, for the programmer and for the dimmer room.',go:['hook']}]},
+ {id:'check',t:'Check your work',i:'The page catches the mistakes an electrics crew would find at hang.',s:[
+  {id:'chk',t:'Fix every error on the Check page',d:'Errors are things that break the show, like two lights on one dimmer but different channels, or an overloaded dimmer. Warnings are worth a look. <b>Go to it</b> jumps to the problem.',go:['check'],done:()=>show.rows.length>0&&!check().some(i=>i.lvl==='error')},
+  {id:'addr',t:'Check addresses',d:'On the Worksheet, <b>Check addresses</b> flags any DMX addresses that overlap. The Addresses page maps every address and shows what’s still free.',go:['sheet','#addrChk']}]},
+ {id:'plot',t:'Draw the light plot',i:'Make the preview at the top into a real plot.',s:[
+  {id:'aim',t:'Aim instruments',d:'With <b>Aim</b> picked above the plot, drag an instrument to point it where its light should go.',go:[null,'[data-pm=aim]'],done:()=>anyR(r=>r.aim!=='')},
+  {id:'slide',t:'Space them along the pipe',d:'Pick <b>Slide</b> and drag instruments along their pipe, or onto another pipe. Leave the renumber box on to keep unit numbers in order.',go:[null,'[data-pm=slide]'],done:()=>anyR(r=>r.px!=='')},
+  {id:'plan',t:'Put the plot over a ground plan',d:'Pick <b>Ground plan</b>, then upload a drawing of the set or draw one. <b>Move pipes</b> puts each pipe where it really hangs.',go:[null,'[data-pv=plan]'],done:()=>show.plan.on&&!!(show.plan.img||show.plan.shapes.length)},
+  {id:'style',t:'Choose line colors and a font',d:'<b>Style</b> sets the pipe and border colors and the lettering used on the plot and printouts.',go:[null,'#lineMenu summary']},
+  {id:'pplot',t:'Print the plot',d:'Print on one letter page, or full size (Arch D or E) on letter paper to tape together, in color or in USITT black-and-white style.',go:[null,'.pctl [data-x=plot]']}]},
+ {id:'beams',t:'Beams & focus',i:'How big is each pool of light, and how does the crew focus it?',s:[
+  {id:'scale',t:'Set the ground plan’s scale',d:'In Ground plan view, choose <b>Set scale</b>, click two points you know the distance between, and type the feet.',go:[null,'#scaleBtn'],pre:()=>{if(!show.plan.on)commit(()=>{show.plan.on=true},true)},done:()=>show.geo.ppf>0},
+  {id:'reach',t:'Give instruments a reach',d:'Reach is how far across the floor a light lands, from straight under it. The Beams &amp; focus page then works out throw, pool size and angle.',go:['focus','[data-rch]'],done:()=>anyR(r=>r.reach!=='')},
+  {id:'pools',t:'See the pools of light',d:'Turn on <b>Show pools of light</b>. Do your areas overlap, or are there dark gaps between them?',go:[null,'#poolChk2'],pre:()=>{if(!show.plan.on)commit(()=>{show.plan.on=true},true)},done:()=>show.geo.pools&&show.geo.ppf>0},
+  {id:'focus',t:'Fill in focus charts',d:'For each light, write where it focuses, which shutters cut where and how soft the edge is. Add a photo if you like. Print them for focus call.',go:['focus','[data-fsel]'],done:()=>Object.keys(show.focus).length>=3}]},
+ {id:'magic',t:'Magic sheet',i:'The designer’s cheat sheet for calling up channels fast.',s:[
+  {id:'mag',t:'Arrange the magic sheet',d:'Boxes are made from your purposes and groups. Drag them into a layout that matches the stage, and rename them.',go:['magic','#mAuto'],done:()=>Object.keys(show.magic.pos).length>0}]},
+ {id:'cues',t:'Cues',i:'Write the show the way a board operator runs it.',s:[
+  {id:'cue1',t:'Write your first cue',d:'Add a cue, give it a label and times, and type levels into the channel boxes. FL means full.',go:['cues','#cuAdd'],done:()=>show.cues.some(c=>Object.keys(c.lv).length)},
+  {id:'cue3',t:'Build a sequence',d:'Add at least three cues. Use <b>Insert a cue after this one</b> for point cues like 2.5.',go:['cues','#cuAdd'],done:()=>show.cues.length>=3},
+  {id:'track',t:'Watch levels track',d:'Leave a box blank and the channel keeps its level from the cue before; the box turns pink. Blue went up in this cue, green went down.',go:['cues','.chgrid']},
+  {id:'board',t:'Print the cue sheet, or send it to the light board',d:'Print a cue sheet for the stage manager and a tracking sheet for the board op, or export the patch and cues as USITT ASCII for ETC and other consoles.',go:['cues','[data-x=ascii]']}]},
+ {id:'section',t:'Section',i:'A side view of the theatre.',s:[
+  {id:'dist',t:'Place positions in the section',d:'Type each position’s distance from the plaster line (minus for the house) and its trim.',go:['section','[data-sp]'],done:()=>show.hang.some(p=>isFinite(parseFt(p.dist)))},
+  {id:'bord',t:'Add borders and check sightlines',d:'Add the borders that mask your pipes. The page tells you whether the front row can see each pipe and what to change.',go:['section','#bdAdd'],done:()=>show.geo.borders.length>0}]},
+ {id:'gel',t:'Color & gel',i:'Get the gel room ready.',s:[
+  {id:'cut',t:'Print the gel cut list and templates',d:'The cut list says how many of each color to cut and how many sheets to buy. The templates are actual size, so you can trace them on the gel.',go:['color','[data-x=gel]']}]},
+ {id:'finish',t:'Turn it in & work together',i:'Share your work with your teacher and your partners.',s:[
+  {id:'ver',t:'Save a version before big changes',d:'<b>History</b> keeps a version every 10 minutes. Save a named one, like “Before tech”, and you can always go back.',go:[null,'#verBtn']},
+  {id:'collab',t:'Work with a partner',d:'Under Show &amp; types, <b>Work together</b> gives you a code for a partner. Choose to edit together or take turns.',go:['show','#shareStart'],done:()=>isShared(show)},
+  {id:'turnin',t:'Join your class and turn it in',d:'Open the menu under your name and choose <b>My classes &amp; grading</b>. Join with your teacher’s class code, then turn in your show. Your teacher’s notes and grade show up there.',go:['acct','#acctName']}]}];
+const GLOSS=[['Channel','The number the board operator uses to control a light or a group of lights.'],['Dimmer','The device that sets how bright a conventional light is. It usually has the same number as its DMX address.'],['Circuit','The outlet on a pipe or wall that a light plugs into. Each circuit runs to a dimmer.'],['DMX address','Where a dimmer or fixture listens in the control signal, 1 to 512 in each universe.'],['Universe','One set of 512 DMX addresses. Big rigs use more than one.'],['Patch','Connecting channels to dimmers or addresses, so channel 1 controls the right light.'],['Hookup','The paperwork sorted by channel.'],['Two-fer','A splitter that plugs two lights into one circuit, so they always move together.'],['Footprint','How many DMX addresses a fixture uses. LEDs and moving lights use several.'],['Trim','How high a pipe or border hangs above the stage.'],['Throw','The distance from a light to where it lands.'],['Spread / field angle','How wide a light’s beam opens, in degrees. A 26° light makes a wider pool than a 19° one from the same spot.'],['Pool','The patch of light an instrument makes where it lands.'],['Shutters','Four metal blades in an ellipsoidal that cut straight edges into the beam.'],['Gel','Colored plastic film that goes in front of a light. Codes like R33 (Rosco) or L201 (Lee) name the color.'],['Gobo','A metal or glass pattern, like leaves or a window, that projects a shape.'],['Tracking','Console behavior where a channel keeps its level from earlier cues until a cue changes it.'],['Plaster line','A line across the stage at the back of the proscenium arch. Distances are measured from it.'],['Centerline','The line down the middle of the stage, front to back.'],['Border','A short curtain hung across the stage to hide pipes and lights from the audience.'],['FOH','Front of house: positions out over the audience, like the cove and box booms.'],['Electric','A pipe over the stage that holds lights. The 1st electric is closest to the audience.'],['Magic sheet','A one-page map of channels laid out the way the designer thinks about the stage.']];
+let tutCur=null,tutOpen=null;
+const tutMarks=()=>{try{return JSON.parse(localStorage.getItem('lpw.tut')||'{}')||{}}catch(e){return {}}};
+const tutAll=()=>TUT.flatMap(c=>c.s.map(s=>Object.assign({c},s)));
+function tutDone(s){try{if(s.done)return s.done()?'auto':(tutMarks()[s.id]?'mark':'');return tutMarks()[s.id]?'mark':''}catch(e){return ''}}
+function renderTut(){const all=tutAll(),dn=all.filter(s=>tutDone(s)).length,pct=Math.round(dn/all.length*100);
+ const firstOpen=TUT.find(c=>c.s.some(s=>!tutDone(s)));if(tutOpen==null)tutOpen=firstOpen?firstOpen.id:TUT[0].id;
+ view.innerHTML=`<h2 class="v">Tutorial</h2><p class="lead">Work through a whole lighting design, one step at a time. <b>Show me</b> takes you to the right spot and highlights it. Steps check themselves off when your show has them done; for the rest, choose <b>Mark done</b>.</p>
+ <div class="panel tuthead"><div class="tbarw" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Tutorial progress"><i style="width:${pct}%"></i></div><p style="margin:6px 0 0"><b>${dn} of ${all.length} steps done</b> in <i>${esc(show.name||'Untitled show')}</i>${show.sample?' (the sample show, which already has a lot done)':''}.</p>
+ <p class="tool" style="margin:8px 0 0"><button class="btn sm" id="tutNew">Start a practice show</button><button class="btn sm" id="tutSample">Open the sample show</button><button class="btn sm" id="tutReset">Clear my Mark done checks</button></p></div>
+ ${TUT.map((c,ci)=>{const n=c.s.filter(s=>tutDone(s)).length;return `<details class="tch" data-tch="${c.id}"${tutOpen===c.id?' open':''}><summary><span class="tnum${n===c.s.length?' ok':''}">${n===c.s.length?'✓':ci+1}</span><span><b>${esc(c.t)}</b><small>${esc(c.i)}</small></span><span class="tct">${n} / ${c.s.length}</span></summary><ol class="tsteps">${c.s.map(s=>{const d=tutDone(s);return `<li class="${d?'done':''}${tutCur===s.id?' cur':''}"><span class="tck" aria-label="${d?'Done':'Not done yet'}">${d?'✓':''}</span><div><b>${esc(s.t)}</b><p>${s.d}</p><p class="tool" style="margin:6px 0 0">${s.btn||''}${s.go?`<button class="btn sm${s.btn?'':' pri'}" data-tgo="${s.id}">Show me</button>`:''}${s.done?(d==='auto'?'<span class="note">Done in this show</span>':''):`<button class="btn sm" data-tmark="${s.id}">${d?'Undo mark':'Mark done'}</button>`}</p></div></li>`}).join('')}</ol></details>`}).join('')}
+ <h3 style="margin-top:28px">Glossary<span>words you’ll hear in the lighting booth</span></h3><dl class="gloss">${GLOSS.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`}
+function tutPill(){let el=$('#tutPill');if(!tutCur||tab==='learn'){if(el)el.hidden=true;return}const all=tutAll(),i=all.findIndex(s=>s.id===tutCur),s=all[i];if(!s){if(el)el.hidden=true;return}
+ if(!el){el=document.createElement('div');el.id='tutPill';el.className='tutpill';el.setAttribute('role','status');document.body.appendChild(el)}el.hidden=false;const d=tutDone(s);
+ el.innerHTML=`<span class="tck${d?' on':''}">${d?'✓':i+1}</span><span class="tpt"><small>Tutorial · ${esc(s.c.t)}</small><b>${esc(s.t)}</b></span>${!s.done?`<button class="btn sm" data-tmark="${s.id}">${d?'Undo mark':'Mark done'}</button>`:''}${all[i+1]?`<button class="btn sm${d?' pri':''}" data-tgo="${all[i+1].id}">Next step</button>`:''}<button class="btn sm" id="tutBack">Tutorial</button><button class="x" id="tutX" aria-label="Close the tutorial bar">×</button>`}
+function tutGo(id){const s=tutAll().find(x=>x.id===id);if(!s)return;tutCur=id;tutOpen=s.c.id;if(s.pre)s.pre();const g=s.go||[];
+ if(g[0]==='acct'){tab='sheet';header();renderTab();const m=$('#acctMenu');if(m&&!m.hidden)m.open=true;else{tutPill();if(API){status('Sign in first, then the class menu is under your name.');setTimeout(()=>hl('#signinBtn',1),60)}else status('Classes work when you’re signed in at lightlab.mchstheatre.com.');return}}
+ else if(g[0]){tab=g[0];header();renderTab()}else{if(tab==='learn'){tab='sheet';renderTab()}header()}tutPill();if(g[1])setTimeout(()=>hl(g[1]),60)}
+function hl(sel,quiet){const e=document.querySelector(sel);if(!e||!e.offsetParent){if(!quiet)status('That control isn’t showing right now; follow the step’s directions.');return}e.scrollIntoView({block:'center',behavior:'smooth'});e.classList.remove('tpulse');void e.offsetWidth;e.classList.add('tpulse');setTimeout(()=>e.classList.remove('tpulse'),3600)}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.tgo){tutGo(t.dataset.tgo);return}
+ if(t.dataset.tmark){const m=tutMarks(),k=t.dataset.tmark;if(m[k])delete m[k];else m[k]=1;try{localStorage.setItem('lpw.tut',JSON.stringify(m))}catch(x){}if(tab==='learn')renderTut();tutPill();return}
+ if(t.id==='tutBack'){tab='learn';header();renderTab();const c=document.querySelector('.tsteps li.cur');if(c)c.scrollIntoView({block:'center'});else $('#tabs').scrollIntoView({block:'start'});return}
+ if(t.id==='tutX'){tutCur=null;tutPill();return}
+ if(t.id==='tutNew'){const s=blankShow('Practice show');if(acct.user)s.owner=acct.user.id;lib[s.id]=s;openShow(s);save();tab='learn';tutOpen=null;header();renderTab();status('Practice show started. Work down the steps.');return}
+ if(t.id==='tutSample'){openShow(sample());tab='learn';header();renderTab();status('Sample show open. It saves as a new show if you change it.');return}
+ if(t.id==='tutReset'){try{localStorage.removeItem('lpw.tut')}catch(x){}renderTut();return}});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.tch&&d.open)tutOpen=d.dataset.tch},true);
 
 // ---------- class: turn-in and teacher review ----------
 let rev=null,clsList=null,clsCur=null,clsArm=null,rubEdit=null;
