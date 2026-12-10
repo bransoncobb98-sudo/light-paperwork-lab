@@ -72,3 +72,16 @@ jobs:
           else
             echo "No RESEND_API_KEY secret yet, so emailed sign-in codes stay off."
           fi
+
+      - name: Make the LMS (LTI 1.3) signing key, once
+        run: |
+          if ! LIST="$(npx wrangler secret list 2>/dev/null)"; then
+            echo "::warning::Couldn't list Worker secrets, so the LTI key was left alone."; exit 0
+          fi
+          if printf '%s' "$LIST" | grep -q 'LTI_PRIVATE_JWK'; then
+            echo "The LTI signing key is already set."
+          else
+            # A new private key, made here and stored only as a Worker secret. It is never printed.
+            node -e 'const c=require("crypto");const {privateKey}=c.generateKeyPairSync("rsa",{modulusLength:2048});const j=privateKey.export({format:"jwk"});j.kid="k"+Date.now().toString(36);process.stdout.write(JSON.stringify(j))' | npx wrangler secret put LTI_PRIVATE_JWK
+            echo "Made the LTI signing key."
+          fi

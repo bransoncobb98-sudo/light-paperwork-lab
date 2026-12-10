@@ -30,7 +30,7 @@ const DOCS={light:[['report','Plot, magic sheet and paperwork',1],['cuesheet','C
  costume:[['plot','Costume plot',1],['actorplot','Costume plot by actor',1],['tags','Hanger tags',0],['story','Color story',1],['pieces','Piece list',1],['pull','Pull list',0],['shopping','Shopping list',1],['meas','Measurements (private)',0],['g:fit','Fitting schedule',1],['g:alt','Alterations',0],['qc','Quick-change plot',1],['rack','Rack list',1],['g:run','Wardrobe run sheet',1],['expenses','Expense sheet',1],['renderings','Renderings',1],['packet','Thespy packet',0]]};
 let fm=null,pOpen=false,pBusy='',pSel=new Set(),pDocs=Object.fromEntries(Object.entries(DOCS).map(([k,v])=>[k,new Set(v.filter(d=>d[2]).map(d=>d[0]))]));
 // ---------- state ----------
-let acct={},cfg=null,recent=null,cls=null,detail={},tCur=null,aCur=null,gOpen=null,form=null,recF='all',showAll=false,teachOpen=false;
+let lti={dest:null,cls:{},admin:null,busy:'',admOpen:false,arm:null},acct={},cfg=null,recent=null,cls=null,detail={},tCur=null,aCur=null,gOpen=null,form=null,recF='all',showAll=false,teachOpen=false;
 try{acct=JSON.parse(localStorage.getItem('lpw.acct')||'{}')||{}}catch(e){acct={}}
 const ago=t=>{if(!t)return '';const s=(Date.now()-t)/1000;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' hr ago';const d=Math.floor(s/86400);return d<7?d+' day'+(d>1?'s':'')+' ago':new Date(t).toLocaleDateString([],{month:'short',day:'numeric'})};
 const fmtDue=d=>{if(!d)return '';const x=new Date(d+'T12:00');return isNaN(x)?d:x.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})};
@@ -53,15 +53,15 @@ async function pendingJoin(){let j=null;try{j=JSON.parse(sessionStorage.getItem(
 async function loadAll(){render();if(!acct.user)return;const pj=await pendingJoin();status('Loading…');
  try{const [r,c]=await Promise.all([api('GET','/recent'),api('GET','/classes')]);recent=r.shows;cls=c;
   const ids=[...c.enrolled.filter(x=>!x.archived).map(x=>x.id),...c.teaching.filter(x=>!x.archived).map(x=>x.id)];
-  const ds=await Promise.all(ids.map(id=>api('GET','/classes/'+id).then(d=>d.class).catch(()=>null)));ds.forEach(d=>{if(d)detail[d.id]=d});
+  const ds=await Promise.all(ids.map(id=>api('GET','/classes/'+id).then(d=>d.class).catch(()=>null)));ds.forEach(d=>{if(d)detail[d.id]=d});await ltiLoad(c.teaching.filter(x=>!x.archived).map(x=>x.id));
   if(!tCur||!c.teaching.some(x=>x.id===tCur)){const t=c.teaching.find(x=>!x.archived);tCur=t?t.id:null}
   status(pj?pj.msg:'')}catch(e){status(e.status===401?'':'Couldn’t load your account: '+e.message)}render();if(pj&&pj.a){const el=document.querySelector(`[data-arow="${CSS.escape(pj.a)}"]`);if(el){el.classList.add('flash');el.scrollIntoView({block:'center'})}}}
 async function reloadClass(id){try{detail[id]=(await api('GET','/classes/'+id)).class;const c=await api('GET','/classes');cls=c}catch(e){status(e.message)}}
 // ---------- render ----------
 function render(){acctUI();if(fm){renderForm();return}$('#labsH').hidden=false;$('#labs').hidden=false;$('#codeBox').hidden=false;
  $('#labs').innerHTML=LABS.map(([k,n,d,t])=>`<article class="lab l-${k}"><div class="lh">${icon(k,30)}<div><h3>${n}</h3><p class="lsub">${d}</p></div></div><p>${t}</p><p class="lact"><a class="btn pri" href="${appURL(k)}">Open ${n}</a><a class="btn" href="${appURL(k)}?new=1">New show</a></p></article>`).join('');
- $('#main').innerHTML=acct.user?recentHTML()+printPanelHTML()+studentHTML()+teacherHTML():`<section class="panel hero"><h2 class="v">Your projects and classes</h2><p>Sign in with the same account you use in the labs to see your recent projects from every lab in one place, and open any of them with one click.</p><p>Teachers can make classes and assignments for any lab and grade everything here.</p><p><button class="btn pri" id="signinBig">Sign in</button></p><p class="note">Signing in is optional. Each lab works on its own, and saves on your device until you sign in.</p></section>`}
-function acctUI(){const on=!!API;$('#signinBtn').hidden=!on||!!acct.user;$('#acctMenu').hidden=!acct.user;if(acct.user){$('#acctName').textContent=(acct.user.name||acct.user.email.split('@')[0]).split(' ')[0];$('#acctEmail').textContent='Signed in as '+acct.user.email}}
+ $('#main').innerHTML=acct.user?ltiTopHTML()+recentHTML()+printPanelHTML()+studentHTML()+teacherHTML()+adminHTML():`<section class="panel hero"><h2 class="v">Your projects and classes</h2><p>Sign in with the same account you use in the labs to see your recent projects from every lab in one place, and open any of them with one click.</p><p>Teachers can make classes and assignments for any lab and grade everything here.</p><p><button class="btn pri" id="signinBig">Sign in</button></p><p class="note">Signing in is optional. Each lab works on its own, and saves on your device until you sign in.</p></section>`}
+function acctUI(){const on=!!API;$('#signinBtn').hidden=!on||!!acct.user;$('#acctMenu').hidden=!acct.user;if(acct.user){$('#acctName').textContent=(acct.user.name||acct.user.email.split('@')[0]).split(' ')[0];$('#acctEmail').textContent=lmsOnly()?'Signed in through your school’s LMS':'Signed in as '+acct.user.email}}
 function recentHTML(){if(!recent)return '<section><h2 class="v">Recent projects</h2><p class="note">Loading…</p></section>';
  const apps=[...new Set(recent.map(s=>s.app))],list=recent.filter(s=>recF==='all'||s.app===recF),show=showAll?list:list.slice(0,9);
  return `<section><div class="shead"><h2 class="v">Recent projects</h2>${apps.length>1?`<span class="filt">${[['all','All']].concat(apps.map(a=>[a,LAB[a][1]])).map(([k,l])=>`<button class="btn sm${recF===k?' pri':''}" data-rf="${k}">${l}</button>`).join('')}</span>`:''}</div>
@@ -80,9 +80,9 @@ function teacherHTML(){const T=(cls&&cls.teaching)||[];
 const rubMax=r=>(r||[]).reduce((t,c)=>t+(+c.p||0),0);
 function classHTML(c){const st=c.students||[],subs=c.submissions||[],as=c.assignments||[];
  return `<div class="panel cbar"><div><p class="ctitle"><b>${esc(c.name)}</b></p><p class="note" style="margin:0">${st.length} student${st.length===1?'':'s'} · Class code <b class="code">${esc(c.code)}</b> <button class="btn sm" data-copy="${esc(c.code)}">Copy</button></p></div><div class="tool" style="margin:0"><button class="btn sm pri" id="asgNew">New assignment</button><button class="btn sm" id="gradesCsv">Download grades (.csv)</button><a class="btn sm" href="${appURL('light')}?tab=class">Roster &amp; class settings</a></div></div>
- ${gcBar(c)}
+ ${ltiBar(c)}${gcBar(c)}
  ${form?formHTML(form):''}
- ${as.length?`<table class="atable tt"><thead><tr><th>Lab</th><th>Assignment</th><th class="c">Turned in</th><th class="c">To grade</th><th class="c">Returned</th><th></th></tr></thead><tbody>${as.map(a=>{const ss=subs.filter(s=>s.assignment_id===a.id),tg=ss.filter(s=>!s.returned&&s.submitted>s.reviewed).length,rt=ss.filter(s=>s.returned).length;return `<tr class="${aCur===a.id?'sel':''}"><td>${chip(a.app)}</td><td><b>${esc(a.title)}</b>${a.due?`<small>Due ${esc(fmtDue(a.due))}</small>`:''}</td><td class="c">${ss.length} / ${st.length}</td><td class="c">${tg?`<span class="badge">${tg}</span>`:'0'}</td><td class="c">${rt}</td><td class="r"><button class="btn sm${aCur===a.id?' pri':''}" data-grade="${a.id}">Grade</button><button class="btn sm" data-aedit="${a.id}">Edit</button>${gcBtns(c,a)}</td></tr>`}).join('')}${subs.some(s=>!s.assignment_id)?`<tr class="${aCur===''?'sel':''}"><td></td><td><b>Other turn-ins</b><small>Turned in without an assignment</small></td><td class="c">${subs.filter(s=>!s.assignment_id).length}</td><td class="c">${subs.filter(s=>!s.assignment_id&&!s.returned&&s.submitted>s.reviewed).length}</td><td class="c">${subs.filter(s=>!s.assignment_id&&s.returned).length}</td><td class="r"><button class="btn sm" data-grade="">Grade</button></td></tr>`:''}</tbody></table>`:'<p class="empty">No assignments yet. Make one, and students see it in the lab it’s for.</p>'}
+ ${as.length?`<table class="atable tt"><thead><tr><th>Lab</th><th>Assignment</th><th class="c">Turned in</th><th class="c">To grade</th><th class="c">Returned</th><th></th></tr></thead><tbody>${as.map(a=>{const ss=subs.filter(s=>s.assignment_id===a.id),tg=ss.filter(s=>!s.returned&&s.submitted>s.reviewed).length,rt=ss.filter(s=>s.returned).length;return `<tr class="${aCur===a.id?'sel':''}"><td>${chip(a.app)}</td><td><b>${esc(a.title)}</b>${a.due?`<small>Due ${esc(fmtDue(a.due))}</small>`:''}</td><td class="c">${ss.length} / ${st.length}</td><td class="c">${tg?`<span class="badge">${tg}</span>`:'0'}</td><td class="c">${rt}</td><td class="r"><button class="btn sm${aCur===a.id?' pri':''}" data-grade="${a.id}">Grade</button><button class="btn sm" data-aedit="${a.id}">Edit</button>${gcBtns(c,a)}${ltiBtns(c,a)}</td></tr>`}).join('')}${subs.some(s=>!s.assignment_id)?`<tr class="${aCur===''?'sel':''}"><td></td><td><b>Other turn-ins</b><small>Turned in without an assignment</small></td><td class="c">${subs.filter(s=>!s.assignment_id).length}</td><td class="c">${subs.filter(s=>!s.assignment_id&&!s.returned&&s.submitted>s.reviewed).length}</td><td class="c">${subs.filter(s=>!s.assignment_id&&s.returned).length}</td><td class="r"><button class="btn sm" data-grade="">Grade</button></td></tr>`:''}</tbody></table>`:'<p class="empty">No assignments yet. Make one, and students see it in the lab it’s for.</p>'}
  ${aCur!=null?gradeHTML(c):''}`}
 function formHTML(f){return `<div class="panel aform"><h3 style="margin:0 0 8px">${f.id?'Edit assignment':'New assignment'}</h3><div class="fgrid">
  <label>Lab<select id="afApp"${f.id?' disabled':''}>${LABS.map(l=>`<option value="${l[0]}"${f.app===l[0]?' selected':''}>${l[1]}</option>`).join('')}</select></label>
@@ -126,6 +126,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(t.id==='emVerify'){finishSignin(api('POST','/auth/email/verify',{email:$('#em').value.trim(),code:$('#emCode').value.trim()}));return}
  if(t.id==='signoutBtn'){$('#acctMenu').open=false;try{await api('POST','/auth/logout')}catch(x){}signedOut('Signed out');return}
  if(await gcAct(t))return;
+ if(await ltiAct(t))return;
  if(t.id==='teachOpen'){teachOpen=true;render();const i=$('#newCls');if(i)i.focus();return}
  if(t.id==='pOpen'){pOpen=true;render();$('#pPanel').scrollIntoView({block:'start',behavior:'smooth'});return}
  if(t.id==='pClose'){pOpen=false;render();return}
@@ -138,7 +139,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(t.id==='joinBtn'){const code=$('#joinCode').value.trim();if(!code){$('#joinCode').focus();return}try{const d=await api('POST','/classes/join',{code});await loadAll();status('Joined '+d.name)}catch(err){status(err.message)}return}
  if(t.id==='newClsBtn'){const name=$('#newCls').value.trim();if(!name){$('#newCls').focus();status('Type a name for the class');return}try{const d=await api('POST','/classes',{name});tCur=d.id;aCur=null;form=null;await loadAll();status('Class made. Its code is '+d.code)}catch(err){status(err.message)}return}
  if(t.dataset.cls){tCur=t.dataset.cls;aCur=null;gOpen=null;form=null;render();return}
- if(t.dataset.copy){try{await navigator.clipboard.writeText(t.dataset.copy);status('Class code copied')}catch(x){status('Class code: '+t.dataset.copy)}return}
+ if(t.dataset.copy){try{await navigator.clipboard.writeText(t.dataset.copy);status(t.dataset.copy.length>8?'Copied':'Class code copied')}catch(x){status(t.dataset.copy)}return}
  if(t.id==='asgNew'){form={app:'light',title:'',due:'',instructions:'',rubric:[]};render();$('#afTitle').focus();return}
  if(t.dataset.aedit){const a=curClass().assignments.find(x=>x.id===t.dataset.aedit);form={id:a.id,app:a.app,title:a.title,due:a.due||'',instructions:a.instructions||'',rubric:(a.rubric||[]).map(r=>({t:r.t,p:r.p,d:r.d||''}))};render();$('#afTitle').focus();return}
  if(t.id==='afCancel'){form=null;render();return}
@@ -167,7 +168,8 @@ render();
  const jc=sp.get('join'),ja=sp.get('a');if(jc){try{sessionStorage.setItem('lpw.join',JSON.stringify({code:jc,a:ja||''}))}catch(e){}history.replaceState(null,'',location.pathname)}
  try{cfg=await (await fetch(API+'/config')).json()}catch(e){cfg=null}
  if(!acct.token&&(()=>{try{return sessionStorage.getItem('lpw.join')}catch(e){return null}})()){status('Sign in to join your class');setTimeout(openSignin,300)}
- if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}await loadAll()}catch(e){if(e.status!==401)status('Couldn’t reach your account right now')}}
+ const so=sp.get('sso');if(so){history.replaceState(null,'',location.pathname);await ltiSso(so)}
+ if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}await loadAll();await ltiGo()}catch(e){if(e.status!==401)status('Couldn’t reach your account right now')}}
  if(pe&&pc&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',{email:pe,code:pc}))}})();
 
 // ---------- print paperwork from many shows at once ----------
@@ -288,3 +290,55 @@ async function gcAct(t){const d=t.dataset,c=curClass();
  if(d.gcsend){const a=c.assignments.find(x=>x.id===d.gcsend);t.disabled=true;try{await reloadClass(c.id);const r=await gcSend(curClass(),curClass().assignments.find(x=>x.id===a.id));gc.busy='';status(`Sent ${r.sent} grade${r.sent===1?'':'s'} to Classroom${r.ret?`, ${r.ret} returned`:''}${r.skipped.length?'. Not sent: '+r.skipped.join('; '):''}`)}catch(e){gc.busy='';status(e.message)}render();return true}
  return false}
 document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='gcCourse'||!t.value)return;const c=curClass();const co=(gc.courses||[]).find(x=>x.id===t.value)||{},v=t.value+'|'+String(co.name||'').slice(0,80);try{await api('PUT','/classes/'+c.id,{gc_course:v});c.gc_course=v;status('Linked. Use Post to Classroom on each assignment.')}catch(err){status(err.message)}render()});
+
+// ---------- LMS connections (LTI 1.3: Schoology and others) ----------
+// A launch from the LMS lands here with ?sso=CODE. The code signs the person in and says where to go:
+// open (a student goes straight to the lab), pick (a teacher chooses which lab assignment an LMS link opens),
+// or dl (deep linking: a teacher picks lab assignments to add to the LMS course).
+const LMS_PRESETS={schoology:{name:'Schoology',iss:'https://schoology.schoology.com',auth_url:'https://lti-service.svc.schoology.com/lti-service/authorize-redirect',token_url:'https://lti-service.svc.schoology.com/lti-service/access-token',jwks_url:'https://lti-service.svc.schoology.com/lti-service/.well-known/jwks'}};
+function lmsOnly(){return !!(acct.user&&/@lms\.invalid$/.test(acct.user.email||''))}
+async function ltiSso(code){try{const d=await api('POST','/lti/sso',{code});acct={token:d.token,user:d.user};try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}lti.dest=d.dest||{};return true}catch(e){status(e.message);return false}}
+async function ltiGo(){const d=lti.dest;if(!d)return;
+ if(d.kind==='open'&&d.app&&!d.teacher){lti.dest=null;status('Opening '+LAB[d.app][1]+'…');await goLab(appURL(d.app)+'?tab=class');return}
+ if(d.class_id&&cls&&cls.teaching.some(x=>x.id===d.class_id)){tCur=d.class_id;if(d.kind==='open'){aCur=d.assignment_id;lti.dest=null}}
+ else if(d.kind==='open')lti.dest=null;
+ render();const el=$('#ltiTop')||$('#gradeBox')||$('#teach');if(el)el.scrollIntoView({block:'start'})}
+async function goLab(href,blank){let u=href;try{const c=await api('POST','/lti/sso-new'),x=new URL(href);x.searchParams.set('sso',c.code);u=x.toString()}catch(e){}if(blank)window.open(u,'_blank','noopener');else location.href=u}
+async function ltiLoad(ids){await Promise.all(ids.map(id=>api('GET','/lti/class/'+id).then(d=>{lti.cls[id]=d}).catch(()=>{})))}
+function ltiTopHTML(){const d=lti.dest;if(!d||!['pick','dl'].includes(d.kind))return '';const c=detail[d.class_id];
+ if(!d.class_id)return `<section class="panel" id="ltiTop"><p>Your LMS didn’t say which course this is, so there’s no class to choose from. Open it from inside a course.</p><p><button class="btn" id="ltiCancel">OK</button></p></section>`;
+ if(!c)return `<section class="panel" id="ltiTop"><p class="note">Loading your class…</p></section>`;const as=c.assignments||[];
+ const list=as.length?as.map(a=>`<label class="ltiopt"><input type="${d.kind==='dl'&&d.multi?'checkbox':'radio'}" name="ltiA" value="${a.id}"> ${chip(a.app)} <b>${esc(a.title)}</b>${a.due?` <small>Due ${esc(fmtDue(a.due))}</small>`:''}</label>`).join(''):'<p class="empty">This class has no lab assignments yet. Make one below, then choose it here.</p>';
+ return `<section class="panel lti" id="ltiTop"><h2 class="v" style="margin-top:0">${d.kind==='dl'?'Add lab assignments to your course':'Which lab assignment does this link open?'}</h2>
+ <p class="note" style="margin-top:0">${d.kind==='dl'?`Choose ${d.multi?'one or more lab assignments':'a lab assignment'} from <b>${esc(c.name)}</b>. Each one becomes an item in your LMS course with its own gradebook column, and students who open it land in the right lab, signed in.`:`This link in your LMS course isn’t tied to a lab assignment yet. Choose one from <b>${esc(c.name)}</b>, and students who open the link go straight to it.`}</p>
+ <div class="ltilist">${list}</div><p class="tool"><button class="btn pri" id="${d.kind==='dl'?'ltiDlGo':'ltiPickGo'}"${as.length?'':' disabled'}>${d.kind==='dl'?'Add to course':'Use this assignment'}</button><button class="btn" id="asgNewLti">New assignment</button><button class="btn" id="ltiCancel">Cancel</button>${lti.busy?`<span class="note">${esc(lti.busy)}</span>`:''}</p></section>`}
+function ltiBar(c){const L=lti.cls[c.id];if(!L||!L.contexts||!L.contexts.length)return '';const x=L.contexts[0];
+ return `<div class="panel gcbar ltibar"><div class="gch"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3" fill="#2a5ea8"/><path d="M7 8h10M7 12h10M7 16h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><b>${esc(x.name)}</b></div><span>Linked to <b>${esc(x.title)}</b>. To add a lab assignment there, use <b>Add Materials</b> in the course and choose the Theatre Labs app.</span></div>`}
+function ltiBtns(c,a){const L=lti.cls[c.id];if(!L)return '';const k=(L.links||[]).find(x=>x.assignment_id===a.id&&x.graded);return k?`<button class="btn sm" data-ltisend="${a.id}">Send grades to ${esc(k.name)}</button>`:''}
+function adminHTML(){if(!acct.user||!acct.user.admin)return '';const A=lti.admin;
+ return `<details class="panel ltiadm" id="ltiAdm"${lti.admOpen?' open':''}><summary><b>Site admin: connect an LMS (LTI 1.3)</b></summary>${!A?'<p class="note">Loading…</p>':`
+ ${A.tool.key_ready?'':'<p class="err">The server has no LTI signing key yet, so launches won’t work until it’s deployed with one.</p>'}
+ <p class="note">Paste these into the LMS when you make the app (in Schoology: App Center → Developer Apps → LTI 1.3).</p>
+ <table class="atable"><tbody>${[['OIDC login (initiation) URL',A.tool.login_url],['Redirect URL (launch / target link)',A.tool.redirect_url],['Public keys (JWKS) URL',A.tool.jwks_url],['Domain',A.tool.domain]].map(([k,v])=>`<tr><td>${k}</td><td><code>${esc(v)}</code></td><td class="r"><button class="btn sm" data-copy="${esc(v)}">Copy</button></td></tr>`).join('')}</tbody></table>
+ <h3>Connected</h3>${A.platforms.length?`<table class="atable"><tbody>${A.platforms.map(p=>`<tr><td><b>${esc(p.name)}</b><small>${esc(p.iss)} · client ID ${esc(p.client_id)}</small></td><td class="r"><button class="btn sm" data-ltidel="${p.id}">${lti.arm===p.id?'Click again to remove':'Remove'}</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">No LMS connected yet.</p>'}
+ <h3>Add an LMS</h3><p><button class="btn sm" data-ltipre="schoology">Fill in Schoology’s addresses</button></p>
+ <div class="fgrid ltiform">${[['lpName','Name','Schoology'],['lpIss','Issuer','https://schoology.schoology.com'],['lpClient','Client ID','from the app’s API info'],['lpAuth','Authorization URL',''],['lpToken','Access token URL',''],['lpJwks','Platform keys (JWKS) URL','']].map(([id,l,ph])=>`<label>${l}<input id="${id}" placeholder="${esc(ph)}"></label>`).join('')}</div>
+ <p><button class="btn pri" id="ltiAdd">Connect</button></p>`}</details>`}
+async function ltiAdmin(){try{lti.admin=await api('GET','/lti/platforms')}catch(e){status(e.message)}render()}
+async function ltiAct(t){const d=t.dataset;
+ if(t.id==='ltiCancel'){lti.dest=null;render();return true}
+ if(t.id==='asgNewLti'){form={app:'light',title:'',due:'',instructions:'',rubric:[]};render();const f=$('#afTitle');if(f){f.scrollIntoView({block:'center'});f.focus()}return true}
+ if(t.id==='ltiPickGo'||t.id==='ltiDlGo'){const ids=[...document.querySelectorAll('[name="ltiA"]:checked')].map(x=>x.value);if(!ids.length){status('Choose an assignment first');return true}
+  t.disabled=true;lti.busy='Saving…';
+  try{if(t.id==='ltiPickGo'){await api('POST','/lti/pick',{link:lti.dest.link,assignment_id:ids[0]});lti.dest=null;lti.busy='';aCur=ids[0];await ltiLoad([tCur]);status('Linked. Students who open it from your LMS go straight to this assignment.')}
+   else{const r=await api('POST','/lti/dl/'+encodeURIComponent(lti.dest.dl),{assignment_ids:ids});lti.busy='Sending back to your LMS…';render();const f=document.createElement('form');f.method='POST';f.action=r.return_url;const i=document.createElement('input');i.type='hidden';i.name='JWT';i.value=r.jwt;f.appendChild(i);document.body.appendChild(f);f.submit();return true}}
+  catch(e){lti.busy='';status(e.message)}render();return true}
+ if(d.ltisend){t.disabled=true;status('Sending grades…');try{const r=await api('POST','/lti/grades',{assignment_id:d.ltisend});status(`Sent ${r.sent} grade${r.sent===1?'':'s'}${r.skipped.length?'. Not sent: '+r.skipped.join('; '):''}`)}catch(e){status(e.message)}t.disabled=false;return true}
+ if(d.ltipre){const p=LMS_PRESETS[d.ltipre];[['lpName','name'],['lpIss','iss'],['lpAuth','auth_url'],['lpToken','token_url'],['lpJwks','jwks_url']].forEach(([id,k])=>{$('#'+id).value=p[k]});$('#lpClient').focus();return true}
+ if(t.id==='ltiAdd'){const v=id=>$('#'+id).value.trim();try{await api('POST','/lti/platforms',{name:v('lpName'),iss:v('lpIss'),client_id:v('lpClient'),auth_url:v('lpAuth'),token_url:v('lpToken'),jwks_url:v('lpJwks')});status('Connected. Teachers can now add the labs from the LMS.');await ltiAdmin()}catch(e){status(e.message)}return true}
+ if(d.ltidel){if(lti.arm!==d.ltidel){lti.arm=d.ltidel;render();return true}lti.arm=null;try{await api('DELETE','/lti/platforms/'+d.ltidel);await ltiAdmin()}catch(e){status(e.message)}return true}
+ return false}
+document.addEventListener('toggle',e=>{if(e.target.id==='ltiAdm'){lti.admOpen=e.target.open;if(e.target.open&&!lti.admin)ltiAdmin()}},true);
+// Links into a lab carry a one-time sign-in code, so the lab opens signed in as the same person.
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a||!acct.token||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;let u;try{u=new URL(a.href)}catch(x){return}
+ if(!LABS.some(l=>new URL(appURL(l[0])).origin===u.origin))return;e.preventDefault();e.stopImmediatePropagation();goLab(a.href,a.target==='_blank')},true);

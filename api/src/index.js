@@ -8,6 +8,8 @@ const MAX_SHOW_BYTES = 1_900_000;
 const MAX_VENUE_BYTES = 400_000;
 const MAX_SHOWS = 300;
 
+import { makeLti } from './lti.js';
+let ltiRoute;
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
@@ -61,6 +63,7 @@ async function route(req, env) {
   if (p === '/feedback' && m === 'POST') return feedback(req, env);
   if (seg[0] === 'f' && seg.length === 2) return publicForm(req, env, seg[1], m);
   if (seg[0] === 'forms') return formRoutes(req, env, url, seg, m);
+  if (seg[0] === 'lti') { ltiRoute = ltiRoute || makeLti({ json, bad, need, clean, rid, sha, parseJ, freshCode, body, pub, SESSION_MS: SESSION_DAYS * DAY }); return ltiRoute(req, env, url, seg, m); }
   if (p === '/me/export' && m === 'GET') { const u = await need(req, env); return json(await exportUser(env, u)); }
   if (p === '/me' && m === 'DELETE') {
     const u = await need(req, env); const b = await body(req);
@@ -366,7 +369,9 @@ async function deleteUser(env, uid) {
   await q('UPDATE show_shares SET lock_user=NULL WHERE lock_user=?', uid);
   const cls = (await env.DB.prepare('SELECT id FROM classes WHERE teacher_id=?').bind(uid).all()).results.map(r => r.id);
   for (const c of cls) for (const t of ['submissions', 'assignments', 'enrollments']) await q(`DELETE FROM ${t} WHERE class_id=?`, c);
+  for (const c of cls) for (const t of ['lti_contexts', 'lti_links']) await q(`DELETE FROM ${t} WHERE class_id=?`, c);
   await q('DELETE FROM classes WHERE teacher_id=?', uid);
+  for (const t of ['lti_users', 'lti_codes', 'lti_dl']) await q(`DELETE FROM ${t} WHERE user_id=?`, uid);
   await q('DELETE FROM submissions WHERE user_id=?', uid);
   for (const f of (await env.DB.prepare('SELECT id FROM forms WHERE user_id=?').bind(uid).all()).results) await q('DELETE FROM form_responses WHERE form_id=?', f.id);
   await q('DELETE FROM forms WHERE user_id=?', uid);
