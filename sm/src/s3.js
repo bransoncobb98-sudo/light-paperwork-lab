@@ -56,18 +56,15 @@ function readFile(file){if(!file)return;const rd=new FileReader();rd.onload=()=>
 function diffShows(a,b){b=normalize(clone(b));const out=[],S=o=>JSON.stringify(o),cmp=(name,A,B,lbl)=>{const ma=new Map((A||[]).map(x=>[x.id,x])),mb=new Map((B||[]).map(x=>[x.id,x]));(B||[]).forEach(x=>{const o=ma.get(x.id);if(!o)out.push(`Added ${name} ${lbl(x)}`);else if(S(o)!==S(x))out.push(`Changed ${name} ${lbl(x)}`)});(A||[]).forEach(x=>{if(!mb.has(x.id))out.push(`Removed ${name} ${lbl(x)}`)})};
  cmp('person',a.rows,b.rows,lab);cmp('scene',a.scenes,b.scenes,s=>s.name);cmp('rehearsal',a.reh,b.reh,r=>fmtDay(r.date));cmp('report',a.reports,b.reports,r=>fmtDay(r.date));cmp('prompt book page',a.pages,b.pages,p=>p.title);Object.keys(G).forEach(k=>{if(S(a[k])!==S(b[k]))out.push(G[k].t+' changed')});if(S(a.ins)!==S(b.ins))out.push('Actor scene breakdown changed');if(S(a.att)!==S(b.att))out.push('Sign-in sheet changed');return out}
 // ---------- emailing reports and daily calls ----------
-async function sendMail(kind,ref){const r=mailRef(kind,ref);mailArm=null;if(!r)return;
- if(show.sample){status('This is the sample show. Start your own show, or duplicate this one, to send email.');renderTab();return}
- if(mode()!=='account'){status('Sign in to email the distribution list, or use Open in my email app.');renderTab();return}
- const to=distFor(kind,r).map(d=>d.email);if(!to.length)return;status('Sending…');
- try{await push();const {title,rows}=mailRows(kind,r),d=await api('POST','/mail/sm',{show_id:show.id,kind,title,rows,to});(d.skipped||[]).forEach(e=>optouts.add(low(e)));
-  commit(()=>{show.sent.push({id:rid(),kind,ref,at:Date.now(),n:d.sent});if(show.sent.length>200)show.sent.shift()},true);renderTab();
-  status(`Emailed ${d.sent} ${d.sent===1?'person':'people'}${d.skipped&&d.skipped.length?`. ${d.skipped.length} unsubscribed, so they were skipped`:''}${d.dev?' (test mode: nothing was really sent)':''}`)}
- catch(e){renderTab();status(e.message)}}
 function openMailto(kind,ref){const r=mailRef(kind,ref);if(!r)return;const to=distFor(kind,r).map(d=>d.email),{title,rows}=mailRows(kind,r);
  const body=rows.map(([l,t])=>l+': '+(/\n/.test(t)||String(t).length>60?'\n'+t:t)).join('\n\n');
- const u=`mailto:?bcc=${to.map(encodeURIComponent).join(',')}&subject=${encodeURIComponent(title+' · '+show.name)}&body=${encodeURIComponent(body)}`;
- const a=document.createElement('a');a.href=u;document.body.appendChild(a);a.click();a.remove();status(u.length>8000?'Opened your email app. This one is long, so check it all came through.':'Opened your email app, with the list in BCC')}
+ const me=acct.user&&MAILRE.test(acct.user.email)?encodeURIComponent(acct.user.email):'';
+ const u=`mailto:${me}?bcc=${to.map(encodeURIComponent).join(',')}&subject=${encodeURIComponent(title+' · '+show.name)}&body=${encodeURIComponent(body)}`;
+ const long=u.length>1900;if(long){try{navigator.clipboard.writeText(body)}catch(e){}}
+ const a=document.createElement('a');a.href=u;document.body.appendChild(a);a.click();a.remove();
+ if(!show.sample)commit(()=>{show.sent.push({id:rid(),kind,ref,at:Date.now(),n:to.length});if(show.sent.length>200)show.sent.shift()},true);
+ if(tab==='reports'||tab==='cal')keepFocus(renderTab);
+ status(long?'Opened your email app. This one is long, so the full text is also copied: if the email looks cut short, select it all and paste.':`Opened your email app with ${to.length} ${to.length===1?'person':'people'} in BCC. Press Send there.`)}
 // ---------- events ----------
 const swapArr=(a,id,d)=>{const i=a.findIndex(x=>x.id===id),j=i+d;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]};
 const curPage=()=>show.pages.find(p=>p.id===pageSel);
@@ -81,7 +78,7 @@ function doImport(id){const s=imp.shows.find(x=>x.id===id);if(!s)return;let n=0;
   show.lx.sort((a,b)=>num(a.n)-num(b.n));show.sq.sort((a,b)=>num(a.n)-num(b.n))},true);
  const a=imp.app;imp=null;renderTracking();status(`Brought in ${n} ${a==='props'?'prop':a==='costume'?'costume entr':'cue'}${n===1?(a==='costume'?'y':''):(a==='costume'?'ies':'s')} from “${s.name}”.${n?'':' They were already here.'}`)}
 document.addEventListener('click',async e=>{const t=e.target.closest('button,[data-rpsel]');if(!t)return;
- if(t.dataset.t){if(t.dataset.t==='dist')optFor=null;tab=t.dataset.t;header();renderTab();if(!t.closest('#tabs'))$('#tabs').scrollIntoView({block:'start'});return}
+ if(t.dataset.t){tab=t.dataset.t;header();renderTab();if(!t.closest('#tabs'))$('#tabs').scrollIntoView({block:'start'});return}
  if(t.dataset.go){tab=t.dataset.go;header();renderTab();$('#tabs').scrollIntoView({block:'start'});return}
  if(t.dataset.goto){const [g,id]=t.dataset.goto.split('|');goTo(g,id);return}
  if(t.dataset.jump){jump(t.dataset.jump);return}
@@ -96,7 +93,6 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
  if(await collabAct(t))return;
  if(await clsAct(t))return;
  if(t.id==='navMode'){navSide=!navSide;try{localStorage.setItem('lpw.nav',navSide?'side':'top')}catch(x){}header();$('#tabs').scrollIntoView({block:'start'});return}
- if(t.dataset.mail){const k=t.dataset.mail;if(mailArm!==k){mailArm=k;keepFocus(renderTab);drawPlot();const b=document.querySelector(`#view [data-mail="${k}"]`)||document.querySelector(`[data-mail="${k}"]`);if(b)b.focus();return}const [kind,ref]=k.split('|');sendMail(kind,ref).then(drawPlot);return}
  if(t.dataset.mailto){const [kind,ref]=t.dataset.mailto.split('|');openMailto(kind,ref);return}
  if(t.id==='dAdd'){const d={id:rid(),name:'',email:'',role:'',reh:1,perf:1,call:1,cast:''};commit(()=>show.dist.push(d),true);renderDist();const i=$('#ds-'+d.id+'-name');if(i)i.focus();return}
  if(t.id==='dCast'){let n=0;commit(()=>{show.rows.forEach(c=>{const e=low(c.email);if(!MAILRE.test(e)||show.dist.some(d=>low(d.email)===e))return;show.dist.push({id:rid(),name:c.name,email:c.email.trim(),role:c.role||(c.crew?'Crew':'Cast'),reh:0,perf:0,call:1,cast:c.crew?'':c.id});n++})},true);renderDist();status(n?`Added ${n} from the contact sheet. They get daily calls.`:'Everyone on the contact sheet with an email is already on the list');return}
@@ -187,7 +183,7 @@ const TUT=[
   {id:'call',t:'Post a daily call',d:'Who is called, for what, what time and where. The next one is always at the top of the page. Print it or copy it for Remind or GroupMe.',go:[null,'#callBoard']},
   {id:'sign',t:'Keep the sign-in sheet',d:'Mark attendance each day with the symbols in your legend.',go:['signin','.agrid'],done:()=>Object.keys(show.att).length>0},
   {id:'block',t:'Write blocking in the prompt book',d:'Paste a page of the script and write blocking beside each line, using your blocking legend.',go:['book','#pgAdd'],done:()=>show.pages.some(p=>p.lines.some(l=>l.b))},
-  {id:'dist',t:'Set up a distribution list',d:'Add the people who get your reports and daily calls, then email them straight from SM Lab.',go:['dist','#dAdd'],done:()=>show.dist.length>0},
+  {id:'dist',t:'Set up a distribution list',d:'Add the people who get your reports and daily calls. Then one click opens an email to all of them in your own email app.',go:['dist','#dAdd'],done:()=>show.dist.length>0},
   {id:'rep',t:'Send a rehearsal report',d:'After every rehearsal: attendance, an overview, and notes for every department. Copy it into an email to the whole team.',go:['reports','[data-rpadd=reh]'],done:()=>show.reports.some(r=>r.type==='reh')}]},
  {id:'tech',t:'Tech',i:'Bring in the designers’ paperwork.',s:[
   {id:'imp',t:'Bring in cues and props',d:'Pull the light cues from Light Lab, sound cues from Sound Lab and props from Props Lab, or type them in.',go:['tracking','#impBox'],done:()=>show.lx.length>0||show.sq.length>0},
