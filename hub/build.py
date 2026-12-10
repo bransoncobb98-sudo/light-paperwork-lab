@@ -83,11 +83,13 @@ ICON={'light':'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1
 ico=lambda k,n=34:f'<svg class="ico" viewBox="0 0 24 24" width="{n}" height="{n}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{ICON[k]}</svg>'
 FEAT=[
  ('light','Light Lab','Lighting design','lightlab.mchstheatre.com','Draw a light plot, and every piece of lighting paperwork fills in from it.',[
+  ('Works with SM Lab',['Your light cue sheet imports straight into SM Lab, ready for the stage manager’s calling script']),
   ('Design',['Drag-and-design light plot: place instruments on hang positions, aim them, and draw the set','Pick a theatre from a shared venue library, or build your own venue with its pipes, booms and circuits','Upload a ground plan (picture or PDF) to design over','Beam spread and pool size for every instrument, from its throw distance','Section view showing trim heights, throws and sightlines','Magic sheet laid out the way you’ll use it at the console']),
   ('Paperwork',['Worksheet, instrument schedule and channel hookup','Patch, DMX addresses and an address check for overlaps','Positions and dimmers, color and gobos, and an equipment list','Focus charts with photos','Cue sheet with a builder, plus a tracking sheet']),
   ('Print and export',['Light plot on letter paper, a large-format sheet (Arch D or E), or tiled pages to tape together, drawn to USITT plot conventions','All paperwork in one printout, plus hang labels (Avery 5160)','Gel cut list with buying totals and printable cutting templates','Patch and cues as a USITT ASCII file for the light board, and spreadsheets (.csv) for Sheets or Excel']),
   ('Checking',['A Check page that finds overlapping addresses, overloaded dimmers, instruments with no channel or patch, and circuits on the wrong position'])]),
  ('sound','Sound Lab','Sound design','soundlab.mchstheatre.com','Plan every cue, speaker and mic, and print the paperwork a sound team needs.',[
+  ('Works with SM Lab',['Your sound cue sheet imports straight into SM Lab, ready for the stage manager’s calling script']),
   ('Design',['Speaker plot with coverage shapes and delay times, over your ground plan','Mic plot by scene, with mic swaps and conflicts found for you','Signal flow diagram you can wire by dragging, or build from your input and output lists']),
   ('Paperwork',['Sound cue sheet with placement, type, duration, fades and levels','Input and output lists','Equipment pull list']),
   ('Print and export',['Cue sheet, speaker plot, mic plot, signal flow, input and output list and equipment list','Cue sheet and input list as spreadsheets (.csv)']),
@@ -104,7 +106,7 @@ FEAT=[
   ('Rehearsals',['Rehearsal calendar: pick the scenes and the right actors are called, with conflict warnings','Daily calls to print, copy for a group text, or email','Take roll at each rehearsal on a phone, with late arrivals time-stamped, and a sign-in sheet','Rehearsal reports and performance reports with notes for every department']),
   ('Pre-production',['Pre-production checklist, scenic and location breakdown, and actor scene breakdown','Cast list and contact sheet (kept private)']),
   ('The prompt book',['Blocking script with your blocking legend','Calling script with warnings, standbys and GOs, color-coded by department, with standbys added for you']),
-  ('Working with the team',['A distribution list that opens reports and daily calls in your own email app, with everyone in BCC','Links the cast fill in without an account: their rehearsal conflicts and their contact information','Bring in light cues, sound cues, props and costume tracking from the other labs']),
+  ('Working with the team',['A distribution list that opens reports and daily calls in your own email app, with everyone in BCC','Links the cast fill in without an account: their rehearsal conflicts and their contact information']),
   ('Tech and performance',['Prop and costume tracking, light and sound cue sheets, run sheet, fly rail sheet, fight call, and preshow and postshow duties']),
   ('Festival',['A Thespy binder that prints the whole prompt book in order, with presentation notes']),
   ('Checking',['A Check page for conflicts, GOs without a standby, cues that are never called, and overdue tasks'])]),
@@ -119,11 +121,13 @@ SHARED=[('Free, for anyone','Any teacher or theatre student can use the labs. Si
  ('One account everywhere','Sign in with Google or an emailed code, and your shows are saved to your account and open on any computer.'),
  ('Classes and grading','Teachers make a class and give students its code. Make assignments for any lab, with rubrics, and grade them on this site or inside the lab, with notes right on the student’s design.'),
  ('Work together','Share a show with classmates by code, see each other’s changes as they happen, and take turns editing.'),
+ ('Labs work together','Light and sound cue sheets, props tracking and costume tracking all import into SM Lab, and Costume Lab can bring in the cast and scenes from SM Lab.'),
  ('History','Every show keeps saved versions you can compare and go back to.'),
  ('View-only links','Share a link that lets a director or designer look without changing anything. Private details like contacts and measurements are left out.'),
  ('Print from several shows at once','On this site, choose shows from any lab and print all their paperwork in one go.'),
  ('A tutorial in every lab','Step-by-step lessons that check themselves off as you go, with a sample show to practice on.'),
  ('Phones and tablets','Every lab works on a phone, a tablet or a computer.')]
+IMPORT='<div class="callout"><b>Every cue sheet comes in with one click.</b> SM Lab imports the light cue sheet from Light Lab, the sound cue sheet from Sound Lab, props tracking from Props Lab and costume tracking from Costume Lab. No retyping: the cues are ready to place in the calling script, and the Check page tells you which ones aren’t called yet.<span class="chips">'+''.join(f'<span class="cchip l-{k}">{ico(k,16)}{n}</span>' for k,n in [('light','Light cues'),('sound','Sound cues'),('props','Props tracking'),('costume','Costume tracking')])+'</span></div>'
 LABURL=lambda k:'https://'+[f[3] for f in FEAT if f[0]==k][0]+'/'
 feat=f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Features · Theatre Design &amp; Paperwork Labs</title>
 <meta name="description" content="Everything Light Lab, Sound Lab, Props Lab, SM Lab and Costume Lab can do: free theatre design and stage management paperwork for students and teachers.">
@@ -133,13 +137,14 @@ feat=f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 .flab{{border:1px solid var(--rule);border-top:6px solid var(--lc);border-radius:16px;background:var(--bg);padding:18px 20px;margin:20px 0;scroll-margin-top:12px}}
 .flh{{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}}.flh>div{{display:flex;gap:12px;align-items:center;color:var(--lc)}}.flh h2{{margin:0;font:400 32px/1.1 'Architects Daughter',cursive;color:var(--ink)}}.flh small{{display:block;text-transform:uppercase;letter-spacing:.05em;font-size:12px;color:var(--mut)}}
 .flab>p{{margin:8px 0 4px;font-size:17px}}.fgroups{{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:4px 24px}}.fgroups h3{{margin:12px 0 4px;font-size:15px;color:var(--lc);text-transform:uppercase;letter-spacing:.04em}}.fgroups ul{{margin:0;padding-left:1.1em}}.fgroups li{{margin:3px 0}}
+.callout{{margin:12px 0 4px;border:2px solid var(--lc);border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--lc) 8%,var(--bg));font-size:16px}}.callout b{{display:block;font-size:18px;margin-bottom:2px}}.callout .chips{{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}}.cchip{{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--lc);color:var(--lc);background:var(--bg);border-radius:999px;padding:2px 10px 2px 7px;font-weight:600;font-size:14px}}
 .shared{{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}}.shared div{{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:var(--bg)}}.shared b{{display:block;margin-bottom:2px}}
 .app a{{color:inherit}}
 </style></head><body>
 <header class="top band"><div class="wrap"><div class="tbar"><div><p class="app"><a href="./">← All labs</a></p><h1>What the labs can do</h1><p class="lead2">Five free labs for theatre students and teachers. Here’s everything in each one.</p></div></div></div></header>
 <main class="band"><div class="wrap">
 <nav class="fnav" aria-label="Labs">{''.join(f'<a class="l-{k}" href="#{k}">{ico(k,18)}{n}</a>' for k,n,*_ in FEAT)}<a class="l-sm" href="#all">In every lab</a></nav>
-{''.join(f"""<section class="flab l-{k}" id="{k}"><div class="flh"><div>{ico(k)}<h2>{n}<small>{sub}</small></h2></div><span class="tool" style="margin:0"><a class="btn pri" href="https://{host}/">Open {n}</a><a class="btn" href="https://{host}/?new=1">New show</a></span></div><p>{tag}</p><div class="fgroups">{''.join(f'<div><h3>{g}</h3><ul>{"".join(f"<li>{x}</li>" for x in items)}</ul></div>' for g,items in groups)}</div></section>""" for k,n,sub,host,tag,groups in FEAT)}
+{''.join(f"""<section class="flab l-{k}" id="{k}"><div class="flh"><div>{ico(k)}<h2>{n}<small>{sub}</small></h2></div><span class="tool" style="margin:0"><a class="btn pri" href="https://{host}/">Open {n}</a><a class="btn" href="https://{host}/?new=1">New show</a></span></div><p>{tag}</p>{IMPORT if k=='sm' else ''}<div class="fgroups">{''.join(f'<div><h3>{g}</h3><ul>{"".join(f"<li>{x}</li>" for x in items)}</ul></div>' for g,items in groups)}</div></section>""" for k,n,sub,host,tag,groups in FEAT)}
 <section id="all" style="scroll-margin-top:12px"><h2 class="v" style="margin-top:28px">In every lab</h2><div class="shared">{''.join(f'<div><b>{t}</b>{d}</div>' for t,d in SHARED)}</div></section>
 <p style="margin:26px 0"><a class="btn pri" href="./">Go to the labs</a> <a class="btn" href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a></p>
 </div></main>
