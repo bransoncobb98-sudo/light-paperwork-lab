@@ -16,6 +16,12 @@ Students sign in with **Google** or with a **6-digit code emailed to them**. Bot
 
 **Working together:** the person who starts a show can share it from Show & types and pick *Edit together* (everyone edits at once; changes merge within a few seconds) or *Take turns* (one editor at a time). Partners join with the 6-character share code. Turning in a shared show for a class turns it in for every partner enrolled in that class, and grading it grades all of them.
 
+**Design tools:** *Beams & focus* works out throw, pool size and angle from each fixture type's spread, the position's trim height and the instrument's reach, and keeps a focus chart for every unit (focus point, shutter cuts, edge, photo). With a scale set on the ground plan, pools of light are drawn on the plot. *Cue sheet* builds cues with tracking levels and prints a cue sheet and tracking sheet. *Section* draws a side view with borders and front-row sightlines. *Color & gobos* prints a gel cut list, frame list, sheet-cutting diagrams and actual-size cutting templates.
+
+**Console export:** Export & import → *Patch & cues as USITT ASCII* writes the patch, numeric groups and cues in the USITT ASCII format that ETC Eos-family and many other consoles can import. *Patch list (.csv)* is a spreadsheet of the same patch.
+
+**History:** every show keeps a version every 10 minutes of work plus named versions (in the account, or on the device when signed out). Restore, open as a copy, or see what changed. Teachers can view the versions saved before a turn-in from the review screen. Old versions don't store the ground plan image or focus photos; restoring keeps the current ones.
+
 Anyone signed in can submit a venue. It stays **pending** until a teacher approves it on the Venue tab. Teacher accounts are listed in `ADMIN_EMAILS` in `api/wrangler.toml`; a teacher's own venues publish right away.
 
 ## One-time setup

@@ -306,6 +306,15 @@ async function classRoutes(req, env, url, seg, m) {
       const who = await env.DB.prepare('SELECT name,email FROM users WHERE id=?').bind(sub.user_id).first();
       return json({ submission: { ...subSummary(sub, teacher), student: who ? (who.name || who.email) : '', email: teacher && who ? who.email : undefined, class_name: cls.name }, show: parseJ(sub.data, null) });
     }
+    if (seg[2] === 'versions' && m === 'GET') {
+      if (!teacher) bad('Only the teacher can see a student’s work history.', 403);
+      if (!sub.show_id || !isId(sub.show_id)) return json({ versions: [] });
+      const until = sub.submitted + 60000;
+      if (seg.length === 3) return json({ versions: await verList(env, sub.show_id, until) });
+      const vid = seg[3]; if (!isId(vid)) bad('Bad version id.');
+      const v = await env.DB.prepare('SELECT * FROM show_versions WHERE id=? AND show_id=? AND saved<=?').bind(vid, sub.show_id, until).first(); if (!v) bad('That version is gone.', 404);
+      return json({ version: verRow(v), show: JSON.parse(v.data) });
+    }
     if (seg.length === 3 && seg[2] === 'review' && m === 'PUT') {
       if (!teacher) bad('Only the teacher can review this.', 403);
       const b = await body(req);
@@ -433,6 +442,35 @@ async function classRoutes(req, env, url, seg, m) {
   bad('Not found.', 404);
 }
 
+// ---------- version history ----------
+const AUTO_MS = 600000, MAX_AUTO = 40, MAX_NAMED = 30;
+function verData(s) {
+  const o = JSON.parse(JSON.stringify(s)); delete o._rev; delete o._share; delete o.owner;
+  if (o.plan && o.plan.img) o.plan.img = '@img';
+  if (o.focus && typeof o.focus === 'object') for (const k in o.focus) if (o.focus[k] && o.focus[k].photo) o.focus[k].photo = '@photo';
+  return o;
+}
+function verSummary(s) {
+  const rows = Array.isArray(s.rows) ? s.rows : [];
+  return { n: rows.length, ch: new Set(rows.map(r => r && r.ch).filter(Boolean)).size, cues: Array.isArray(s.cues) ? s.cues.length : 0, pos: Array.isArray(s.hang) ? s.hang.length : 0, name: clean(s.name, 200) };
+}
+async function snapshot(env, showId, s, uid, rev, label, auto) {
+  await env.DB.prepare('INSERT INTO show_versions (id,show_id,rev,user_id,saved,label,auto,summary,data) VALUES (?,?,?,?,?,?,?,?,?)')
+    .bind(rid(14), showId, rev || 0, uid || '', Date.now(), clean(label, 120), auto ? 1 : 0, JSON.stringify(verSummary(s)), JSON.stringify(verData(s))).run();
+  if (auto) await env.DB.prepare('DELETE FROM show_versions WHERE show_id=? AND auto=1 AND id NOT IN (SELECT id FROM show_versions WHERE show_id=? AND auto=1 ORDER BY saved DESC LIMIT ?)').bind(showId, showId, MAX_AUTO).run();
+}
+async function autoSnap(env, showId, s, uid, rev) {
+  try {
+    const last = await env.DB.prepare('SELECT MAX(saved) t FROM show_versions WHERE show_id=?').bind(showId).first();
+    if (!last || !last.t || Date.now() - last.t > AUTO_MS) await snapshot(env, showId, s, uid, rev, '', true);
+  } catch (e) { /* history is best effort; never block a save */ }
+}
+const verRow = x => ({ id: x.id, saved: x.saved, label: x.label, auto: !!x.auto, rev: x.rev, by: x.name || (x.email ? String(x.email).split('@')[0] : ''), summary: parseJ(x.summary, {}) });
+async function verList(env, showId, until) {
+  const r = await env.DB.prepare(`SELECT v.id,v.saved,v.label,v.auto,v.summary,v.rev,u.name,u.email FROM show_versions v LEFT JOIN users u ON u.id=v.user_id WHERE v.show_id=?${until ? ' AND v.saved<=?' : ''} ORDER BY v.saved DESC LIMIT 120`).bind(...(until ? [showId, until] : [showId])).all();
+  return r.results.map(verRow);
+}
+
 // ---------- shows, sharing and collaboration ----------
 const LOCK_MS = 120000, PRESENT_MS = 15000;
 const nmOf = x => x ? (x.name || String(x.email || '').split('@')[0]) : '';
@@ -502,6 +540,7 @@ async function showRoutes(req, env, url, seg, m) {
       const c = await env.DB.prepare('SELECT COUNT(*) n FROM shows WHERE user_id=?').bind(u.id).first();
       if (c.n >= MAX_SHOWS) bad(`An account can keep up to ${MAX_SHOWS} shows. Delete some old ones first.`, 409);
       await env.DB.prepare('INSERT INTO shows (id,user_id,name,data,updated,rev) VALUES (?,?,?,?,?,1)').bind(id, u.id, clean(s.name, 200), JSON.stringify(s), updated).run();
+      await autoSnap(env, id, s, u.id, 1);
       return json({ ok: true, updated, rev: 1 });
     }
     const sh = await env.DB.prepare('SELECT mode,lock_user,lock_at FROM show_shares WHERE show_id=?').bind(id).first();
@@ -516,6 +555,7 @@ async function showRoutes(req, env, url, seg, m) {
     const res = await env.DB.prepare('UPDATE shows SET name=?,data=?,updated=?,rev=rev+1 WHERE id=? AND rev=?').bind(clean(s.name, 200), JSON.stringify(s), updated, id, acc.row.rev).run();
     if (!res.meta.changes) { const r = await env.DB.prepare('SELECT data,rev FROM shows WHERE id=?').bind(id).first(); return json({ error: 'Someone else changed this show. Merging…', rev: r.rev, show: JSON.parse(r.data) }, 409); }
     if (sh && sh.mode === 'turns') await env.DB.prepare('UPDATE show_shares SET lock_at=? WHERE show_id=? AND lock_user=?').bind(Date.now(), id, u.id).run();
+    await autoSnap(env, id, s, u.id, acc.row.rev + 1);
     return json({ ok: true, updated, rev: acc.row.rev + 1 });
   }
   if (!sub && m === 'DELETE') {
@@ -523,6 +563,7 @@ async function showRoutes(req, env, url, seg, m) {
     if (acc.owner) {
       await env.DB.prepare('DELETE FROM show_members WHERE show_id=?').bind(id).run();
       await env.DB.prepare('DELETE FROM show_shares WHERE show_id=?').bind(id).run();
+      await env.DB.prepare('DELETE FROM show_versions WHERE show_id=?').bind(id).run();
       await env.DB.prepare('DELETE FROM shows WHERE id=?').bind(id).run();
       return json({ ok: true, deleted: true });
     }
@@ -530,6 +571,27 @@ async function showRoutes(req, env, url, seg, m) {
     return json({ ok: true, left: true });
   }
   if (!acc.row) bad('Save the show first, then share it.', 404);
+  if (sub === 'versions') {
+    const vid = seg[3];
+    if (!vid && m === 'GET') return json({ versions: await verList(env, id) });
+    if (!vid && m === 'POST') {
+      const b = await body(req), label = clean(b.label, 120) || 'Saved version';
+      const n = await env.DB.prepare('SELECT COUNT(*) n FROM show_versions WHERE show_id=? AND auto=0').bind(id).first();
+      if (n.n >= MAX_NAMED) bad(`A show can keep up to ${MAX_NAMED} named versions. Delete an old one first.`, 409);
+      const r = await env.DB.prepare('SELECT data,rev FROM shows WHERE id=?').bind(id).first();
+      await snapshot(env, id, JSON.parse(r.data), u.id, r.rev, label, false);
+      return json({ ok: true, versions: await verList(env, id) });
+    }
+    if (!isId(vid)) bad('Bad version id.');
+    const v = await env.DB.prepare('SELECT * FROM show_versions WHERE id=? AND show_id=?').bind(vid, id).first(); if (!v) bad('That version is gone.', 404);
+    if (m === 'GET') return json({ version: verRow(v), show: JSON.parse(v.data) });
+    if (m === 'DELETE') {
+      if (v.auto) bad('Automatic versions clear themselves out over time.');
+      if (!acc.owner && v.user_id !== u.id) bad('Only the person who saved this version, or who started the show, can delete it.', 403);
+      await env.DB.prepare('DELETE FROM show_versions WHERE id=?').bind(vid).run();
+      return json({ ok: true, versions: await verList(env, id) });
+    }
+  }
   if (sub === 'share' && m === 'POST') {
     if (!acc.owner) bad('Only the person who started the show can share it.', 403);
     const b = await body(req); const mode = b.mode === 'turns' ? 'turns' : 'live';
