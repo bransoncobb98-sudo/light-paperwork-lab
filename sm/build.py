@@ -13,6 +13,8 @@ def must(s,a,b,cnt=1):
     assert s.count(a)==cnt,(a[:80],s.count(a));return s.replace(a,b)
 css=L0[L0.index('<style>')+7:L0.index('</style>')]
 css+='''
+.cform{margin-top:12px}.cfh{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:8px}.cfh b{font-size:17px}.cfed{border:1px dashed var(--rule);border-radius:8px;padding:10px;margin-bottom:10px}.cfq{display:grid;grid-template-columns:1.6em minmax(12em,2fr) 9em minmax(10em,1.4fr) auto auto;gap:6px;align-items:center;margin-top:6px}.cfn{color:var(--mut);font-weight:600;text-align:right}.cfr{display:flex!important;gap:4px;align-items:center;margin:0;font-size:14px;white-space:nowrap}.cform .fpanel{margin:8px 0}table.cfans td small{display:block;color:var(--mut)}table.cfans th{white-space:normal;min-width:8em}
+@media (max-width:700px){.cfq{grid-template-columns:1.6em 1fr}.cfq>*:nth-child(n+3){grid-column:2}}
 .app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}
 .callcard{border:2px solid var(--blue);border-radius:12px;padding:12px 16px;background:var(--bg)}.callcard.empty{border-style:dashed;color:var(--mut)}.cch{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:17px;font-weight:600}.ccd{font:700 22px Barlow,sans-serif;color:var(--blue)}.ccw{margin:6px 0 0}
 .sheet.dl{min-width:760px}.sheet.dl td small{display:block;padding:0 8px 4px}
@@ -112,12 +114,13 @@ account=sec('// ---------- account')
 account=must(account,"api('GET','/shows')","api('GET','/shows?app=sm')")
 collab=sec('// ---------- working together')
 collab=must(collab,"aimDrag||pdrag||ddraw||pal||mDrag||","")
-collab=must(collab,"skip=new Set(['rows','updated','owner','_rev','_share','sample','id','cues','focus']);","skip=new Set(['rows','updated','owner','_rev','_share','sample','id','scenes','reh','pages','reports','dist','sent','asms','pmarks','ins','att','attn','bnotes','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties']);")
+collab=must(collab,"skip=new Set(['rows','updated','owner','_rev','_share','sample','id','cues','focus']);","skip=new Set(['rows','updated','owner','_rev','_share','sample','id','scenes','reh','pages','reports','dist','sent','asms','pmarks','ins','att','attn','bnotes','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties','cforms','cans']);")
 i=collab.index(" {const bC=new Map((b.cues||[])");j=collab.index(" out.updated=Date.now();return out}")
 collab=collab[:i]+''' const mergeArr=(B,M,Tt)=>{B=B||[];M=M||[];Tt=Tt||[];const bm=new Map(B.map(x=>[x.id,x])),mm=new Map(M.map(x=>[x.id,x])),tm=new Map(Tt.map(x=>[x.id,x])),o=[];
   Tt.forEach(tx=>{const bx=bm.get(tx.id),mx=mm.get(tx.id);if(!mx){if(bx&&S(bx)===S(tx))return;o.push(tx);return}if(!bx){o.push(mx);return}const r=Object.assign({},tx);for(const f in mx)if(S(mx[f])!==S(bx[f]))r[f]=mx[f];o.push(r)});
   M.forEach(mx=>{if(tm.has(mx.id))return;const bx=bm.get(mx.id);if(!bx||S(bx)!==S(mx))o.push(mx)});return o};
- ['scenes','reh','pages','reports','dist','sent','asms','pmarks','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties'].forEach(k=>{out[k]=mergeArr(b[k],m[k],t[k])});
+ ['scenes','reh','pages','reports','dist','sent','asms','pmarks','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties','cforms'].forEach(k=>{out[k]=mergeArr(b[k],m[k],t[k])});
+ {const bC=b.cans||{},mC=m.cans||{},o=JSON.parse(JSON.stringify(t.cans||{}));new Set([...Object.keys(bC),...Object.keys(mC)]).forEach(f=>{const bf=bC[f]||{},mf=mC[f]||{};new Set([...Object.keys(bf),...Object.keys(mf)]).forEach(p=>{if(S(mf[p])!==S(bf[p])){o[f]=o[f]||{};if(mf[p]==null)delete o[f][p];else o[f][p]=mf[p]}})});out.cans=o}
  ['ins','att','attn','bnotes'].forEach(key=>{const bF=b[key]||{},mF=m[key]||{},f=Object.assign({},t[key]||{});new Set([...Object.keys(bF),...Object.keys(mF)]).forEach(k=>{if(S(mF[k])!==S(bF[k])){if(mF[k]==null)delete f[k];else f[k]=mF[k]}});out[key]=f});
 '''+collab[j:]
 hist_=sec('// ---------- revision history')

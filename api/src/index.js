@@ -104,7 +104,7 @@ async function route(req, env) {
     await env.DB.prepare('UPDATE show_links SET views=views+1,last_view=? WHERE token=?').bind(Date.now(), tok).run();
     const sh = JSON.parse(r.data); delete sh.owner; delete sh._share; delete sh._rev;
     if (r.app === 'sm' && Array.isArray(sh.rows)) sh.rows = sh.rows.map(c => ({ ...c, email: '', phone: '', ec: '', ecp: '' }));
-    if (r.app === 'sm') { sh.dist = []; sh.sent = []; }
+    if (r.app === 'sm') { sh.dist = []; sh.sent = []; sh.cans = {}; }
     if (r.app === 'costume') sh.meas = {};
     return json({ app: r.app, show: sh, rev: r.rev, updated: r.updated, by: r.name || (r.email ? String(r.email).split('@')[0] : '') });
   }
@@ -275,8 +275,9 @@ async function emailStart(req, env) {
 }
 
 // ---------- forms the ensemble fill in without an account ----------
-const FORM_KINDS = { conflicts: 'sm', contacts: 'sm', meas: 'costume' };
-const FORM_TITLES = { conflicts: 'Rehearsal conflicts', contacts: 'Contact information', meas: 'Measurements' };
+const FORM_KINDS = { conflicts: 'sm', contacts: 'sm', meas: 'costume', custom: 'sm' };
+const Q_TYPES = ['text', 'long', 'number', 'date', 'yesno', 'choice', 'multi'];
+const FORM_TITLES = { conflicts: 'Rehearsal conflicts', contacts: 'Contact information', meas: 'Measurements', custom: 'Questions' };
 const MEAS_KEYS = ['height', 'chest', 'under', 'waist', 'hips', 'neck', 'shoulder', 'sleeve', 'nape', 'inseam', 'outseam', 'girth', 'head', 'shoe', 'shirt', 'pants', 'dress', 'notes'];
 const FORM_KEEP_MS = 60 * 86400000;
 const tmRE = /^\d\d:\d\d$/, dtRE = /^\d{4}-\d\d-\d\d$/;
@@ -286,6 +287,21 @@ function formPublic(f, showName) {
 function cleanFormData(kind, d, f) {
   d = d && typeof d === 'object' ? d : {};
   if (kind === 'contacts') return { email: clean(d.email, 254), phone: clean(d.phone, 40), ec: clean(d.ec, 80), ecp: clean(d.ecp, 40), role: clean(d.role, 80) };
+  if (kind === 'custom') {
+    const qs = parseJ(f.extra, {}).qs || [], src = d.a && typeof d.a === 'object' ? d.a : {}, a = {};
+    for (const q of qs) {
+      const v = src[q.id]; let o = '';
+      if (q.type === 'long') o = cleanML(v, 2000);
+      else if (q.type === 'date') o = dtRE.test(v) ? v : '';
+      else if (q.type === 'yesno') o = v === 'Yes' || v === 'No' ? v : '';
+      else if (q.type === 'choice') o = q.opts.includes(v) ? v : '';
+      else if (q.type === 'multi') o = (Array.isArray(v) ? v : []).filter(x => q.opts.includes(x)).slice(0, 30);
+      else o = clean(v, q.type === 'number' ? 30 : 300);
+      if (q.req && (!o || (Array.isArray(o) && !o.length))) bad(`Answer “${q.label}”.`);
+      if (o && (!Array.isArray(o) || o.length)) a[q.id] = o;
+    }
+    return { a };
+  }
   if (kind === 'meas') { const o = {}; MEAS_KEYS.forEach(k => { const v = k === 'notes' ? cleanML(d[k], 400) : clean(d[k], 20); if (v) o[k] = v; }); return o; }
   const reh = new Set((parseJ(f.extra, {}).reh || []).map(r => r.id));
   const items = (Array.isArray(d.items) ? d.items : []).slice(0, 80).map(x => ({ reh: reh.has(x && x.reh) ? x.reh : '', date: dtRE.test(x && x.date) ? x.date : '', all: x && x.all ? 1 : 0, start: tmRE.test(x && x.start) ? x.start : '', end: tmRE.test(x && x.end) ? x.end : '', note: clean(x && x.note, 200) })).filter(x => x.date);
@@ -321,8 +337,12 @@ async function formRoutes(req, env, url, seg, m) {
   await env.DB.prepare('DELETE FROM form_responses WHERE created<?').bind(Date.now() - FORM_KEEP_MS).run();
   const mustShow = async (id, app) => { if (!isId(id)) bad('Save the show to your account first.'); const acc = await showAccess(env, id, u); if (!acc.row) bad('Save the show to your account first, then try again.', 404); if (!acc.member) bad('That show belongs to another account.', 403); const r = await env.DB.prepare('SELECT app,data FROM shows WHERE id=?').bind(id).first(); if (app && r.app !== app) bad('That show is from a different lab.'); return r; };
   const cleanPeople = v => (Array.isArray(v) ? v : []).slice(0, 300).map(x => ({ id: clean(x && x.id, 40), name: clean(x && x.name, 80), role: clean(x && x.role, 80) })).filter(x => x.id && x.name);
-  const cleanExtra = (kind, v) => { v = v && typeof v === 'object' ? v : {}; if (kind !== 'conflicts') return {}; return { reh: (Array.isArray(v.reh) ? v.reh : []).slice(0, 150).map(r => ({ id: clean(r && r.id, 40), date: dtRE.test(r && r.date) ? r.date : '', start: tmRE.test(r && r.start) ? r.start : '', end: tmRE.test(r && r.end) ? r.end : '', kind: clean(r && r.kind, 40) })).filter(r => r.id && r.date) }; };
-  const out = async f => { const n = await env.DB.prepare('SELECT COUNT(*) n FROM form_responses WHERE form_id=?').bind(f.id).first(); return { id: f.id, code: f.code, kind: f.kind, open: !!f.open, people: parseJ(f.people, []).length, responses: n.n, updated: f.updated }; };
+  const cleanExtra = (kind, v) => { v = v && typeof v === 'object' ? v : {};
+    if (kind === 'custom') return { key: clean(v.key, 40), title: clean(v.title, 120) || 'Questions', intro: cleanML(v.intro, 600),
+      qs: (Array.isArray(v.qs) ? v.qs : []).slice(0, 30).map(q => ({ id: clean(q && q.id, 40), label: clean(q && q.label, 200), type: Q_TYPES.includes(q && q.type) ? q.type : 'text', req: q && q.req ? 1 : 0,
+        opts: (Array.isArray(q && q.opts) ? q.opts : []).map(o => clean(o, 80)).filter(Boolean).slice(0, 30) })).filter(q => q.id && q.label && (!['choice', 'multi'].includes(q.type) || q.opts.length)) };
+    if (kind !== 'conflicts') return {}; return { reh: (Array.isArray(v.reh) ? v.reh : []).slice(0, 150).map(r => ({ id: clean(r && r.id, 40), date: dtRE.test(r && r.date) ? r.date : '', start: tmRE.test(r && r.start) ? r.start : '', end: tmRE.test(r && r.end) ? r.end : '', kind: clean(r && r.kind, 40) })).filter(r => r.id && r.date) }; };
+  const out = async f => { const n = await env.DB.prepare('SELECT COUNT(*) n FROM form_responses WHERE form_id=?').bind(f.id).first(); return { id: f.id, code: f.code, kind: f.kind, key: parseJ(f.extra, {}).key || '', title: f.title, open: !!f.open, people: parseJ(f.people, []).length, responses: n.n, updated: f.updated }; };
   if (seg.length === 1 && m === 'GET') {
     const sid = url.searchParams.get('show') || ''; await mustShow(sid);
     const r = (await env.DB.prepare('SELECT * FROM forms WHERE show_id=?').bind(sid).all()).results;
@@ -332,12 +352,17 @@ async function formRoutes(req, env, url, seg, m) {
     const b = await body(req); const kind = FORM_KINDS[b.kind] ? b.kind : bad('Unknown form.');
     const sh = await mustShow(String(b.show_id || ''), FORM_KINDS[kind]);
     const people = JSON.stringify(cleanPeople(b.people)), extra = JSON.stringify(cleanExtra(kind, b.extra)), now = Date.now();
-    const prev = await env.DB.prepare('SELECT * FROM forms WHERE show_id=? AND kind=?').bind(b.show_id, kind).first();
-    if (prev) { await env.DB.prepare('UPDATE forms SET people=?,extra=?,updated=? WHERE id=?').bind(people, extra, now, prev.id).run(); return json({ form: await out({ ...prev, people, updated: now }) }); }
+    const ex = parseJ(extra, {}), title = kind === 'custom' ? ex.title : FORM_TITLES[kind];
+    if (kind === 'custom' && (!ex.key || !ex.qs.length)) bad('Add at least one question first.');
+    const prev = kind === 'custom'
+      ? (await env.DB.prepare('SELECT * FROM forms WHERE show_id=? AND kind=?').bind(b.show_id, kind).all()).results.find(r => parseJ(r.extra, {}).key === ex.key)
+      : await env.DB.prepare('SELECT * FROM forms WHERE show_id=? AND kind=?').bind(b.show_id, kind).first();
+    if (prev) { await env.DB.prepare('UPDATE forms SET people=?,extra=?,title=?,updated=? WHERE id=?').bind(people, extra, title, now, prev.id).run(); return json({ form: await out({ ...prev, people, extra, title, updated: now }) }); }
+    if (kind === 'custom' && (await env.DB.prepare("SELECT COUNT(*) n FROM forms WHERE show_id=? AND kind='custom'").bind(b.show_id).first()).n >= 10) bad('A show can have up to 10 custom forms.', 409);
     let code = ''; for (let i = 0; i < 8 && !code; i++) { const c = newCode(); if (!(await env.DB.prepare('SELECT 1 FROM forms WHERE code=?').bind(c).first())) code = c; } if (!code) bad('Could not make a code. Try again.', 500);
     const id = rid(24);
-    await env.DB.prepare('INSERT INTO forms (id,code,show_id,user_id,app,kind,title,people,extra,open,created,updated) VALUES (?,?,?,?,?,?,?,?,?,1,?,?)').bind(id, code, b.show_id, u.id, FORM_KINDS[kind], kind, FORM_TITLES[kind], people, extra, now, now).run();
-    return json({ form: await out({ id, code, kind, open: 1, people, updated: now }) });
+    await env.DB.prepare('INSERT INTO forms (id,code,show_id,user_id,app,kind,title,people,extra,open,created,updated) VALUES (?,?,?,?,?,?,?,?,?,1,?,?)').bind(id, code, b.show_id, u.id, FORM_KINDS[kind], kind, title, people, extra, now, now).run();
+    return json({ form: await out({ id, code, kind, title, open: 1, people, extra, updated: now }) });
   }
   const f = isId(seg[1]) ? await env.DB.prepare('SELECT * FROM forms WHERE id=?').bind(seg[1]).first() : null; if (!f) bad('Form not found.', 404);
   await mustShow(f.show_id);

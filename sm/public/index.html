@@ -240,6 +240,8 @@ tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
 .app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}.csvmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.csvmap label{display:grid;gap:2px;font-size:13px;margin:0}.csvmap select{min-height:36px}.csvprev{border-collapse:collapse;font-size:12px}.csvprev td,.csvprev th{border:1px solid var(--rule);padding:3px 6px;white-space:nowrap;max-width:14em;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .app a.sib.home{margin:0 12px 0 0;border:1px solid currentColor;border-radius:999px;padding:1px 10px;opacity:.95;text-decoration:none}
 
+.cform{margin-top:12px}.cfh{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:8px}.cfh b{font-size:17px}.cfed{border:1px dashed var(--rule);border-radius:8px;padding:10px;margin-bottom:10px}.cfq{display:grid;grid-template-columns:1.6em minmax(12em,2fr) 9em minmax(10em,1.4fr) auto auto;gap:6px;align-items:center;margin-top:6px}.cfn{color:var(--mut);font-weight:600;text-align:right}.cfr{display:flex!important;gap:4px;align-items:center;margin:0;font-size:14px;white-space:nowrap}.cform .fpanel{margin:8px 0}table.cfans td small{display:block;color:var(--mut)}table.cfans th{white-space:normal;min-width:8em}
+@media (max-width:700px){.cfq{grid-template-columns:1.6em 1fr}.cfq>*:nth-child(n+3){grid-column:2}}
 .app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}
 .callcard{border:2px solid var(--blue);border-radius:12px;padding:12px 16px;background:var(--bg)}.callcard.empty{border-style:dashed;color:var(--mut)}.cch{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:17px;font-weight:600}.ccd{font:700 22px Barlow,sans-serif;color:var(--blue)}.ccw{margin:6px 0 0}
 .sheet.dl{min-width:760px}.sheet.dl td small{display:block;padding:0 8px 4px}
@@ -381,6 +383,8 @@ function bsetNorm(b){b=b&&typeof b==='object'?b:{};const orient=b.orient==='land
  return {orient,side:b.side==='right'?'right':'left',color:BS_COL[b.color]?b.color:(orient==='landscape'?'yellow':'blue'),gp:b.gp==='blank'?'blank':'plan',
   boxes:Array.isArray(b.boxes)&&b.boxes.length?b.boxes.slice(0,8).map(x=>({id:String(x&&x.id||rid()),label:S1(x&&x.label,40)})):BS_DEF[orient].map(l=>({id:rid(),label:l})),
   duplex:b.duplex===0?0:1,cues:b.cues===0?0:1,fill:b.fill===0?0:1,src:b.src==='typed'?'typed':'pdf',range:['all','marked','from'].includes(b.range)?b.range:'all',from:Math.max(1,+b.from||1),to:Math.max(1,+b.to||1),bsheet:b.bsheet===0?0:1}}
+const QTYPES=[['text','Short answer'],['long','Paragraph'],['choice','Pick one'],['multi','Pick any'],['yesno','Yes or no'],['date','Date'],['number','Number']];
+const CF_TEMPLATES=[['Blank form',[]],['T-shirt sizes',[['T-shirt size','choice','Youth M,Youth L,Adult XS,Adult S,Adult M,Adult L,Adult XL,Adult 2XL,Adult 3XL',1]]],['Allergies and medical',[['Allergies (food, latex, makeup, other)','long','',0],['Medical conditions or medicine we should know about','long','',0],['Can we share this with the director and the crew who need it?','yesno','',1]]],['Parent or guardian',[['Parent or guardian name','text','',1],['Their phone number','text','',1],['Their email','text','',0],['Who can pick you up after rehearsal?','long','',0]]],['Pronouns and name',[['Name you go by','text','',0],['Pronouns','text','',0],['How do you say your name?','text','',0]]]];
 function normalize(s){
  s.app='sm';s.rows=arr(s.rows,c=>({id:String(c.id||rid()),name:S1(c.name,80),role:S1(c.role,80),initials:S1(c.initials,8),email:S1(c.email,120),phone:S1(c.phone,40),ec:S1(c.ec,80),ecp:S1(c.ecp,40),crew:c.crew?1:0}),300);
  s.scenes=arr(s.scenes,c=>({id:String(c.id||rid()),act:S1(c.act,20),name:S1(c.name,80),script:S1(c.script,600),dir:S1(c.dir,600)}),200);
@@ -401,6 +405,8 @@ function normalize(s){
  const pr=s.pres&&typeof s.pres==='object'?s.pres:{};s.pres=Object.fromEntries(PRES.map(([k])=>[k,S1(pr[k],4000)]));
  s.gp={img:IMG(s.gp&&s.gp.img)};
  ['name','dates','director','td','sm','asm','venue','org','rev','troupe','callboard'].forEach(k=>s[k]=S1(s[k],200));
+ s.cforms=arr(s.cforms,f=>({id:String(f.id||rid()),title:S1(f.title,120),intro:S1(f.intro,600),qs:arr(f.qs,q=>({id:String(q.id||rid()),label:S1(q.label,200),type:QTYPES.some(t=>t[0]===q.type)?q.type:'text',opts:(Array.isArray(q.opts)?q.opts:[]).map(o=>S1(o,80)).filter(Boolean).slice(0,30),req:q.req?1:0}),30)}),10);
+ {const fids=new Set(s.cforms.map(f=>f.id)),cans={};if(s.cans&&typeof s.cans==='object')for(const f in s.cans){if(!fids.has(f)||!s.cans[f]||typeof s.cans[f]!=='object')continue;const o={};for(const pid in s.cans[f]){const a=s.cans[f][pid];if(a&&typeof a==='object')o[pid]=JSON.parse(JSON.stringify(a))}cans[f]=o}s.cans=cans}
  s.asms=arr(s.asms,x=>({id:String(x.id||rid()),name:S1(x.name,80),job:S1(x.job,80)}),20);if(!s.asms.length&&s.asm)s.asms=s.asm.split(/\s*[,;&]\s*|\s+and\s+/).filter(Boolean).map(n=>({id:rid(),name:n,job:''}));s.asm=s.asms.map(a=>a.name).filter(Boolean).join(', ');s.updated=+s.updated||Date.now();if(!s.id)s.id=rid();return s}
 function blankShow(name){return normalize({id:rid(),name:name||'Untitled show',updated:Date.now()})}
 function sample(){const s=blankShow('Sample Show: Harbor Lights');Object.assign(s,{sample:true,dates:'March 5–8',director:'Sample director',td:'Sample technical director',sm:'Sample stage manager',asm:'',asms:[{id:rid(),name:'Sample ASM 1',job:'Stage left'},{id:rid(),name:'Sample ASM 2',job:'Stage right'}],venue:'School auditorium (sample)',callboard:'Callboard by the green room door'});
@@ -512,7 +518,7 @@ function renderCast(){const F=[['name','Name','11em'],['role','Role','11em'],['i
  `<div class="fgrid" style="margin-bottom:10px"><label>Director<input data-s="director" id="s-director" value="${esc(show.director)}"></label><label>Tech director<input data-s="td" id="s-td" value="${esc(show.td)}"></label><label>Stage manager<input data-s="sm" id="s-sm" value="${esc(show.sm)}"></label></div>${asmEditor('ca')}
  ${formPanel('contacts')}<div class="tool"><button class="btn pri" id="caAdd">Add a person</button>${csvBtn('cast')}<button class="btn" data-x="castlist">Print cast list</button><button class="btn" data-x="contacts">Print contact sheet</button></div>`+
  (show.rows.length?`<div class="sheetbox"><table class="sheet"><thead><tr>${F.map(f=>`<th style="width:${f[2]}">${f[1]}</th>`).join('')}<th style="width:5em">Crew</th><th style="width:3em"></th></tr></thead><tbody>${byPos().map(c=>`<tr data-rid="${c.id}">${F.map(f=>`<td>${inp(`data-ca="${f[0]}"`,`ca-${c.id}-${f[0]}`,c[f[0]],{type:f[0]==='email'?'email':f[0].includes('p')&&f[0]!=='role'?'tel':'',al:f[1]})}</td>`).join('')}<td class="c"><input type="checkbox" data-ca="crew" id="ca-${c.id}-crew"${c.crew?' checked':''} aria-label="Crew"></td><td class="rowact"><button data-cadel="${c.id}" aria-label="Remove">${arm==='c'+c.id?'Sure?':'×'}</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Add the cast and crew.</p>')+
- `<p class="note">Tick <b>Crew</b> for crew members, so they aren’t counted in scenes or rehearsal calls. Ask before sharing anyone’s phone number, and follow your school’s rules for student contact information.</p>`}
+ `<p class="note">Tick <b>Crew</b> for crew members, so they aren’t counted in scenes or rehearsal calls. Ask before sharing anyone’s phone number, and follow your school’s rules for student contact information.</p>`+cformsHTML()}
 // ---------- forms the cast fill in (see shared/forms.js) ----------
 const findPerson=r=>show.rows.find(x=>x.id===r.person_id)||show.rows.find(x=>low(x.name)===low(r.name));
 const FORM_CFG={
@@ -629,6 +635,38 @@ const CSV_CFG=Object.assign(Object.fromEntries(Object.keys(G).map(k=>['g:'+k,gCs
  reh:{label:'a rehearsal calendar',hint:'One row per rehearsal. Dates like 1/15/2027 or 2027-01-15, times like 3:30 PM.',match:'Each row becomes a rehearsal. Pick the scenes for each one afterwards to call the right actors.',need:'date',
   fields:[['date','Date',['day']],['start','Start',['from','start time','time','call time']],['end','End',['to','end time']],['kind','Type',['kind','rehearsal type']],['where','Where',['location','room']],['what','What',['scenes','plan','agenda','focus']],['notes','Notes',[]]],
   apply:recs=>{let n=0;recs.forEach(r=>{const d=csvDate(r.date);if(!d)return;show.reh.push({id:rid(),date:d,start:csvTime(r.start)||'15:30',end:csvTime(r.end),kind:(r.kind||'Rehearsal').slice(0,40),where:(r.where||'').slice(0,80),what:(r.what||'').slice(0,200),scenes:[],also:[],all:0,notes:(r.notes||'').slice(0,600)});n++});return `Added ${n} rehearsal${n===1?'':'s'} to the calendar`}}});
+
+// ---------- custom forms: questions the SM writes, answered with a link or code ----------
+let cfOpen=null;
+const cfAns=(v)=>Array.isArray(v)?v.join(', '):String(v??'');
+const cfQ=(f,id)=>f.qs.find(q=>q.id===id);
+function cformsHTML(){const F=show.cforms;
+ return `<h3 id="cfHead">Custom forms<span>your own questions, answered with a link or code</span></h3>
+ <p class="note" style="margin-top:0">Ask the cast and crew anything: T-shirt sizes, allergies, a parent’s phone number, a ride home. Answers go in a table here. They’re private like the contact sheet: left out of view-only links.</p>
+ <div class="tool"><label style="display:flex;gap:6px;align-items:center;margin:0">Start from<select id="cfTpl">${CF_TEMPLATES.map((t,i)=>`<option value="${i}">${esc(t[0])}</option>`).join('')}</select></label><button class="btn pri" id="cfNew"${F.length>=10?' disabled':''}>New custom form</button>${F.length?'<button class="btn" data-x="cforms">Print the answers</button>':''}</div>`+
+ F.map(f=>cformHTML(f)).join('')}
+function cformHTML(f){const open=cfOpen===f.id,A=show.cans[f.id]||{},ppl=byPos().filter(c=>A[c.id]),miss=byPos().filter(c=>c.name&&!A[c.id]);
+ return `<div class="panel cform" id="cf-${f.id}"><div class="cfh"><b>${esc(f.title||'Untitled form')}</b><span class="note">${f.qs.length} question${f.qs.length===1?'':'s'} · ${ppl.length} answered</span><span class="tool" style="margin:0"><button class="btn sm" data-cfedit="${f.id}">${open?'Done editing':'Edit questions'}</button><button class="btn sm" data-cfcsv="${f.id}">Download (.csv)</button><button class="btn sm dng" data-cfdel="${f.id}">${arm==='cf'+f.id?'Delete form and answers?':'Delete'}</button></span></div>
+ ${open?cfEditor(f):''}
+ ${f.qs.length?formPanel('custom:'+f.id):'<p class="note">Add a question to make a link.</p>'}
+ ${ppl.length?`<div class="scroll"><table class="cfans"><thead><tr><th>Name</th>${f.qs.map(q=>`<th>${esc(q.label)}</th>`).join('')}<th></th></tr></thead><tbody>${ppl.map(c=>`<tr><td><b>${esc(c.name)}</b>${c.role?`<small>${esc(c.role)}</small>`:''}</td>${f.qs.map(q=>`<td>${esc(cfAns(A[c.id][q.id]))}</td>`).join('')}<td class="rowact"><button data-cfrm="${f.id}|${c.id}" aria-label="Remove ${esc(c.name)}’s answers">${arm==='cr'+f.id+c.id?'Sure?':'×'}</button></td></tr>`).join('')}</tbody></table></div>`:''}
+ ${ppl.length&&miss.length?`<p class="note">Still waiting on: ${miss.map(c=>esc(c.name)).join(', ')}</p>`:''}</div>`}
+function cfEditor(f){return `<div class="cfed"><div class="fgrid"><label>Form title<input data-cft="title" id="cft-${f.id}-title" value="${esc(f.title)}" maxlength="120"></label><label>Note at the top (optional)<input data-cft="intro" id="cft-${f.id}-intro" value="${esc(f.intro)}" maxlength="600"></label></div>
+ ${f.qs.map((q,i)=>`<div class="cfq" data-cfq="${q.id}"><span class="cfn">${i+1}</span><input data-cfl="label" id="cfq-${q.id}-label" value="${esc(q.label)}" placeholder="Question" maxlength="200" aria-label="Question ${i+1}"><select data-cfl="type" id="cfq-${q.id}-type" aria-label="Kind of answer">${QTYPES.map(([k,l])=>`<option value="${k}"${q.type===k?' selected':''}>${l}</option>`).join('')}</select>${q.type==='choice'||q.type==='multi'?`<input data-cfl="opts" id="cfq-${q.id}-opts" value="${esc(q.opts.join(', '))}" placeholder="Choices, separated by commas" aria-label="Choices">`:'<span></span>'}<label class="cfr"><input type="checkbox" data-cfl="req" id="cfq-${q.id}-req"${q.req?' checked':''}>Required</label><span class="rowact"><button data-cfmv="${q.id}|-1"${i?'':' disabled'} aria-label="Move up">↑</button><button data-cfmv="${q.id}|1"${i<f.qs.length-1?'':' disabled'} aria-label="Move down">↓</button><button data-cfqdel="${q.id}" aria-label="Delete question">×</button></span></div>`).join('')||'<p class="empty">No questions yet.</p>'}
+ <p class="tool" style="margin:8px 0 0"><button class="btn" data-cfqadd="${f.id}"${f.qs.length>=30?' disabled':''}>Add a question</button><span class="note">After you change questions, use <b>Update the form</b> below so the link asks the new ones.</span></p></div>`}
+const cfOf=id=>show.cforms.find(f=>f.id===id);
+function cfApplyAnswers(f,r){let c=findPerson(r);if(!c){c={id:rid(),name:r.name,role:'',initials:r.name.split(/\s+/).map(w=>w[0]||'').join('').toUpperCase().slice(0,4),email:'',phone:'',ec:'',ecp:'',crew:0};show.rows.push(c)}
+ const a={};f.qs.forEach(q=>{const v=(r.data.a||{})[q.id];if(v!=null&&v!=='')a[q.id]=v});(show.cans[f.id]=show.cans[f.id]||{})[c.id]=a;return `Answers added for ${c.name}`}
+FORM_CFG._custom=id=>{const f=cfOf(id)||{id,title:'Custom form',intro:'',qs:[]};return {label:'Collect answers with a link',update:'Update the form',privacy:'Each person only sees the names on the list and their own answers. Answers wait here until you add or dismiss them, then they’re deleted from the server.',
+ blurb:'Make a link or a code. Each person picks their name and answers your questions.',
+ ready:()=>{if(!f.qs.length){status('Add a question first');return false}if(f.qs.some(q=>(q.type==='choice'||q.type==='multi')&&!q.opts.length)){status('Give every pick-one and pick-any question some choices');return false}return true},
+ people:()=>byPos().filter(c=>c.name).map(c=>({id:c.id,name:c.name,role:c.role})),
+ extra:()=>({key:f.id,title:f.title||'Questions',intro:f.intro,qs:f.qs.filter(q=>q.label)}),
+ summary:r=>f.qs.map(q=>{const v=(r.data.a||{})[q.id];return v==null||v===''?'':`${esc(q.label)}: <b>${esc(cfAns(v))}</b>`}).filter(Boolean).join('<br>')||'Nothing filled in',
+ apply:r=>cfApplyAnswers(f,r)}};
+function cfCSV(f){const A=show.cans[f.id]||{},q=v=>/[",\n]/.test(v=String(v??''))?'"'+v.replace(/"/g,'""')+'"':v;
+ return [['Name','Role'].concat(f.qs.map(x=>x.label)).map(q).join(',')].concat(byPos().filter(c=>A[c.id]).map(c=>[c.name,c.role].concat(f.qs.map(x=>cfAns(A[c.id][x.id]))).map(q).join(','))).join('\r\n')}
+const cformsPrint=()=>show.cforms.map((f,i)=>{const A=show.cans[f.id]||{},ppl=byPos().filter(c=>A[c.id]);return `<div class="${i?'pb':''}">${headS(esc(f.title||'Custom form'))}${f.intro?`<p class="m">${esc(f.intro)}</p>`:''}<table><thead><tr><th>Name</th>${f.qs.map(q=>`<th>${esc(q.label)}</th>`).join('')}</tr></thead><tbody>${ppl.map(c=>`<tr><td><b>${esc(c.name)}</b>${c.role?'<br><small>'+esc(c.role)+'</small>':''}</td>${f.qs.map(q=>`<td>${esc(cfAns(A[c.id][q.id]))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${f.qs.length+1}">No answers yet.</td></tr>`}</tbody></table></div>`}).join('')||'<p>No custom forms.</p>';
 
 // ---------- PDF script as the prompt book ----------
 // The PDF never leaves this computer: it's kept in the browser's own storage (IndexedDB), found again by its
@@ -834,6 +872,7 @@ function printHTML(x){if(x.startsWith('g:')){const k=x.slice(2);return page(G[k]
  if(x==='actorscene')return page('actor scene breakdown','landscape',headS('Actor scene breakdown')+actorTable());
  if(x==='castlist')return page('cast list','portrait',headS('Cast list')+castTable());
  if(x==='contacts')return page('contact sheet','landscape',headS('Contact sheet')+contactTable());
+ if(x==='cforms')return page('custom form answers','landscape',cformsPrint());
  if(x==='signin')return page('sign-in sheet','landscape',headS('Daily sign-in sheet')+signTable());
  if(x==='blocking')return page('blocking script','portrait',`${headS('Blocking legend')}<div class="txt">${esc(show.legend.block)}</div><div class="pb"></div>`+bookPages(false));
  if(x==='calling')return page('calling script','portrait',`${headS('Calling script legend')}<div class="txt">${esc(show.legend.call)}</div><p>${DEPTS.map(d=>`<span class="cue k-go" style="--dc:${d[2]}">${d[0]}</span> ${d[1]}`).join(' &nbsp; ')}</p><div class="pb"></div>`+bookPages(true));
@@ -852,7 +891,7 @@ const fname=ext=>(String(show.name||'show').replace(/[^\p{L}\p{N} ._-]/gu,'').tr
 function blobOf(filename,data){return new Blob([data],{type:/\.html$/.test(filename)?'text/html':/\.json$/.test(filename)?'application/json':'text/plain'})}
 async function dlSave(filename,data){if(dl){try{await dl.save({filename,data});status('Downloaded '+filename)}catch(e){status('Download cancelled')}return}const u=URL.createObjectURL(blobOf(filename,data)),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);status('Downloaded '+filename)}
 function openPrint(html,label){if(!html){status('Nothing to print yet');return}if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('p.html',html.replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),500))<\/script></body>'))),'_blank');if(w){status(label+' opened in a new tab to print');return}}return dlSave(fname(' '+label.toLowerCase()+'.html'),html)}
-const PN={calendar:'Rehearsal calendar',location:'Scenic breakdown',actorscene:'Actor scene breakdown',castlist:'Cast list',contacts:'Contact sheet',signin:'Sign-in sheet',blocking:'Blocking script',calling:'Calling script',reports:'Reports',report1:'Report',presentation:'Presentation notes',binder:'Prompt book'};
+const PN={cforms:'Custom form answers',calendar:'Rehearsal calendar',location:'Scenic breakdown',actorscene:'Actor scene breakdown',castlist:'Cast list',contacts:'Contact sheet',signin:'Sign-in sheet',blocking:'Blocking script',calling:'Calling script',reports:'Reports',report1:'Report',presentation:'Presentation notes',binder:'Prompt book'};
 function doX(x){if(x.startsWith('g:'))return openPrint(printHTML(x),G[x.slice(2)].t);if(PN[x])return openPrint(printHTML(x),PN[x]);
  if(x==='json'){const s=clone(show);delete s.owner;delete s._rev;delete s._share;return dlSave(fname('.json'),JSON.stringify(Object.assign(s,{format:'sm-lab'}),null,1))}
  if(x==='open'){$('#fileIn').value='';$('#fileIn').click()}}
@@ -939,6 +978,14 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
  if(t.dataset.scmv){const [id,d]=t.dataset.scmv.split(':');commit(()=>swapArr(show.scenes,id,+d),true);renderScenes();return}
  if(t.dataset.scdel){const id=t.dataset.scdel;if(arm!=='s'+id){arm='s'+id;renderScenes();return}arm=null;commit(()=>{show.scenes=show.scenes.filter(s=>s.id!==id);for(const k in show.ins)delete show.ins[k][id];show.reh.forEach(r=>{r.scenes=r.scenes.filter(x=>x!==id)})},true);renderScenes();return}
  if(t.dataset.ins){const [c,s]=t.dataset.ins.split('|');commit(()=>{const m=show.ins[c]=show.ins[c]||{};if(m[s])delete m[s];else m[s]=1},true);keepFocus(renderScenes);const b=document.querySelector(`[data-ins="${c}|${s}"]`);if(b)b.focus();return}
+ if(t.id==='cfNew'){const tp=CF_TEMPLATES[+$('#cfTpl').value]||CF_TEMPLATES[0],f={id:rid(),title:tp[0]==='Blank form'?'':tp[0],intro:'',qs:tp[1].map(([label,type,opts,req])=>({id:rid(),label,type,opts:opts?opts.split(',').map(x=>x.trim()):[],req:req?1:0}))};if(!f.qs.length)f.qs.push({id:rid(),label:'',type:'text',opts:[],req:0});commit(()=>show.cforms.push(f),true);cfOpen=f.id;renderCast();const el=$('#cft-'+f.id+'-title');if(el){el.scrollIntoView({block:'center'});el.focus()}return}
+ if(t.dataset.cfedit){cfOpen=cfOpen===t.dataset.cfedit?null:t.dataset.cfedit;keepFocus(renderCast);return}
+ if(t.dataset.cfqadd){const f=cfOf(t.dataset.cfqadd),q={id:rid(),label:'',type:'text',opts:[],req:0};commit(()=>f.qs.push(q),true);renderCast();const el=$('#cfq-'+q.id+'-label');if(el)el.focus();return}
+ if(t.dataset.cfqdel){const f=show.cforms.find(x=>x.qs.some(q=>q.id===t.dataset.cfqdel));commit(()=>{f.qs=f.qs.filter(q=>q.id!==t.dataset.cfqdel)},true);renderCast();return}
+ if(t.dataset.cfmv){const [id,d]=t.dataset.cfmv.split('|'),f=show.cforms.find(x=>x.qs.some(q=>q.id===id)),i=f.qs.findIndex(q=>q.id===id),j=i+(+d);if(j<0||j>=f.qs.length)return;commit(()=>{[f.qs[i],f.qs[j]]=[f.qs[j],f.qs[i]]},true);renderCast();return}
+ if(t.dataset.cfdel){const id=t.dataset.cfdel;if(arm!=='cf'+id){arm='cf'+id;renderCast();return}arm=null;formDrop('custom:'+id);commit(()=>{show.cforms=show.cforms.filter(f=>f.id!==id);delete show.cans[id]},true);renderCast();status('Form deleted, and its link stopped working');return}
+ if(t.dataset.cfrm){const [fid,cid]=t.dataset.cfrm.split('|');if(arm!=='cr'+fid+cid){arm='cr'+fid+cid;renderCast();return}arm=null;commit(()=>{delete (show.cans[fid]||{})[cid]},true);renderCast();return}
+ if(t.dataset.cfcsv){const f=cfOf(t.dataset.cfcsv);dlSave(fname(' '+(f.title||'custom form')+'.csv'),cfCSV(f));return}
  if(t.id==='caAdd'){const c={id:rid(),name:'',role:'',initials:'',email:'',phone:'',ec:'',ecp:'',crew:0};commit(()=>show.rows.push(c),true);renderCast();const i=$('#ca-'+c.id+'-name');if(i){i.focus();i.scrollIntoView({block:'center'})}return}
  if(t.dataset.cadel){const id=t.dataset.cadel;if(arm!=='c'+id){arm='c'+id;renderCast();return}arm=null;commit(()=>{show.rows=show.rows.filter(c=>c.id!==id);delete show.ins[id];show.reh.forEach(r=>{r.also=r.also.filter(x=>x!==id)});for(const k in show.att)delete show.att[k][id];show.conf=show.conf.filter(x=>x.cast!==id)},true);renderCast();return}
  if(t.id==='lgAdd'){commit(()=>show.legend.signin.push({id:rid(),k:'?',v:'Meaning'}),true);renderSignin();return}
@@ -970,6 +1017,8 @@ document.addEventListener('change',async e=>{const t=e.target,rowOf=()=>t.closes
  if(t.dataset.rhall){const r=show.reh.find(x=>x.id===t.dataset.rhall);commit(()=>{r.all=t.checked?1:0},true);keepFocus(renderCal);return}
  if(t.dataset.rhalso){const r=show.reh.find(x=>x.id===t.dataset.rhalso),v=t.value;if(!v)return;commit(()=>{if(!r.also.includes(v))r.also.push(v)},true);renderCal();return}
  if(t.dataset.sc){const s=show.scenes.find(x=>x.id===rowOf());if(!s)return;const k=t.dataset.sc,v=t.value.trim();commit(()=>{s[k]=v},true);if(k==='name'||k==='act')keepFocus(renderScenes);return}
+ if(t.dataset.cft){const f=cfOf(t.closest('.cform').id.slice(3)),k=t.dataset.cft,v=t.value.trim();commit(()=>{f[k]=v},true);keepFocus(renderCast);return}
+ if(t.dataset.cfl){const f=cfOf(t.closest('.cform').id.slice(3)),q=f&&f.qs.find(x=>x.id===t.closest('[data-cfq]').dataset.cfq);if(!q)return;const k=t.dataset.cfl;commit(()=>{if(k==='req')q.req=t.checked?1:0;else if(k==='opts')q.opts=t.value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,30);else q[k]=t.value.trim()},true);keepFocus(renderCast);return}
  if(t.dataset.ca){const c=show.rows.find(x=>x.id===rowOf());if(!c)return;const k=t.dataset.ca,v=k==='crew'?(t.checked?1:0):t.value.trim();commit(()=>{c[k]=v;if(k==='name'&&!c.initials)c.initials=v.split(/\s+/).map(w=>w[0]||'').join('').toUpperCase().slice(0,4)},true);if(k==='name'||k==='crew')keepFocus(renderCast);return}
  if(t.dataset.lg){const [id,f]=t.dataset.lg.split('|'),x=show.legend.signin.find(y=>y.id===id);if(!x)return;const v=t.value.trim();commit(()=>{if(f==='k'&&!v)show.legend.signin=show.legend.signin.filter(y=>y.id!==id);else x[f]=v},true);keepFocus(renderSignin);return}
  if(t.dataset.ds){const d=show.dist.find(x=>x.id===rowOf());if(!d)return;const k=t.dataset.ds,v=t.type==='checkbox'?(t.checked?1:0):k==='email'?t.value.trim().toLowerCase():t.value.trim();commit(()=>{d[k]=v},true);keepFocus(renderDist);return}
@@ -1048,12 +1097,16 @@ const PRINT_DOCS=[['binder','Whole prompt book',1],['calendar','Rehearsal calend
 const HUB_URL=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)?'http://127.0.0.1:8085/':'https://labs.mchstheatre.com/';
 const fst={};
 const fKey=kind=>show.id+'|'+kind;
+// a lab can have several custom forms: their kind is 'custom:<form id>'
+const fCfg=kind=>FORM_CFG[kind]||(FORM_CFG._custom&&kind.startsWith('custom:')?FORM_CFG._custom(kind.slice(7)):null);
+const fDom=kind=>kind.replace(/[^\w-]/g,'_');
+const fOf=kind=>x=>x.kind==='custom'?kind==='custom:'+x.key:x.kind===kind;
 async function formLoad(kind,force){const k=fKey(kind);if(!force&&fst[k]&&(fst[k].loading||fst[k].loaded))return;fst[k]=Object.assign(fst[k]||{},{loading:true});
- try{const d=await api('GET','/forms?show='+encodeURIComponent(show.id)),f=d.forms.find(x=>x.kind===kind);const s=fst[k];s.form=f||null;s.resp=f&&f.responses?(await api('GET',`/forms/${f.id}/responses`)).responses:[];s.err='';s.loaded=true;s.loading=false;if(force)status(s.resp.length?`${s.resp.length} answer${s.resp.length===1?'':'s'} to add`:'No new answers yet')}
+ try{const d=await api('GET','/forms?show='+encodeURIComponent(show.id)),f=d.forms.find(fOf(kind));const s=fst[k];s.form=f||null;s.resp=f&&f.responses?(await api('GET',`/forms/${f.id}/responses`)).responses:[];s.err='';s.loaded=true;s.loading=false;if(force)status(s.resp.length?`${s.resp.length} answer${s.resp.length===1?'':'s'} to add`:'No new answers yet')}
  catch(e){fst[k]={loaded:true,loading:false,err:e.status===404?'':e.message,form:null,resp:[]}}
  formPaint(kind)}
-function formPaint(kind){const el=document.getElementById('fp-'+kind);if(el)el.outerHTML=formPanel(kind)}
-function formPanel(kind){const C=FORM_CFG[kind],s=fst[fKey(kind)];let inner;
+function formPaint(kind){const el=document.getElementById('fp-'+fDom(kind));if(el)el.outerHTML=formPanel(kind)}
+function formPanel(kind){const C=fCfg(kind),s=fst[fKey(kind)];let inner;
  if(inClaude||!API)inner='<p class="note" style="margin:0">Links work on the website when you’re signed in.</p>';
  else if(!acct.user)inner=`<p style="margin:0">${C.blurb} <button class="btn sm" data-signin="1">Sign in to make a link</button></p>`;
  else if(show.sample)inner=`<p style="margin:0">${C.blurb} <span class="note">This is the sample show: start your own show to make a link.</span></p>`;
@@ -1061,20 +1114,24 @@ function formPanel(kind){const C=FORM_CFG[kind],s=fst[fKey(kind)];let inner;
  else if(s.err)inner=`<p class="err" style="margin:0">${esc(s.err)}</p>`;
  else if(!s.form)inner=`<p style="margin:0 0 8px">${C.blurb}</p><button class="btn pri" data-fmake="${kind}">Make a link and code</button>`;
  else{const f=s.form,link=HUB_URL+'?f='+f.id,R=s.resp||[];
-  inner=`<div class="flink"><input readonly value="${esc(link)}" id="fl-${kind}" aria-label="Link to the form"><button class="btn sm pri" data-fcopy="${kind}">Copy link</button></div><p class="fcode">Or go to <b>labs.mchstheatre.com</b> and type the code <b class="code">${esc(f.code)}</b></p>
+  inner=`<div class="flink"><input readonly value="${esc(link)}" id="fl-${fDom(kind)}" aria-label="Link to the form"><button class="btn sm pri" data-fcopy="${kind}">Copy link</button></div><p class="fcode">Or go to <b>labs.mchstheatre.com</b> and type the code <b class="code">${esc(f.code)}</b></p>
   <p class="tool" style="margin:6px 0 0">${f.open?`<span class="pill">Open</span><button class="btn sm" data-fopen="${kind}|0">Close the form</button>`:`<span class="pill bad">Closed</span><button class="btn sm" data-fopen="${kind}|1">Open it again</button>`}<button class="btn sm" data-fmake="${kind}">${C.update}</button><button class="btn sm" data-fload="${kind}">Check for new answers</button></p>
   ${R.length?`<h4 style="margin:12px 0 4px">${R.length} answer${R.length===1?'':'s'} to add</h4><div class="fresp">${R.map(r=>`<div class="fr"><div><b>${esc(r.name)}</b>${r.person_id?'':' <small class="note">(not on the list)</small>'} <small class="note">${esc(new Date(r.created).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</small><div class="frd">${C.summary(r)}</div></div><span class="tool" style="margin:0"><button class="btn sm pri" data-fadd="${kind}|${r.id}">Add</button><button class="btn sm" data-fdis="${kind}|${r.id}">${arm==='fd'+r.id?'Sure?':'Dismiss'}</button></span></div>`).join('')}</div>${R.length>1?`<p class="tool" style="margin:8px 0 0"><button class="btn pri" data-faddall="${kind}">Add all ${R.length}</button></p>`:''}`:'<p class="note" style="margin:8px 0 0">No new answers yet.</p>'}`}
- return `<div class="panel fpanel" id="fp-${kind}"><h3 style="margin:0 0 6px">${C.label}</h3>${inner}<p class="note" style="margin:8px 0 0">${C.privacy}</p></div>`}
+ return `<div class="panel fpanel" id="fp-${fDom(kind)}"><h3 style="margin:0 0 6px">${C.label}</h3>${inner}<p class="note" style="margin:8px 0 0">${C.privacy}</p></div>`}
 async function formAct(t){const d=t.dataset;
- if(d.fmake){const kind=d.fmake,C=FORM_CFG[kind],k=fKey(kind);t.disabled=true;try{await push();const r=await api('POST','/forms',{show_id:show.id,kind,people:C.people(),extra:C.extra()}),s=fst[k]=fst[k]||{};const had=!!s.form;s.form=r.form;s.loaded=true;s.err='';if(!s.resp)s.resp=[];status(had?'The form now matches the show':'Link made. Copy it to your cast, or give them the code.')}catch(e){status(e.message)}formPaint(kind);return true}
- if(d.fcopy){const v=$('#fl-'+d.fcopy).value;try{await navigator.clipboard.writeText(v);status('Link copied. Paste it into Remind, GroupMe or an email.')}catch(e){$('#fl-'+d.fcopy).select();status('Select the link and copy it')}return true}
+ if(d.fmake){const kind=d.fmake,C=fCfg(kind),k=fKey(kind);if(C.ready&&!C.ready())return true;t.disabled=true;try{await push();const r=await api('POST','/forms',{show_id:show.id,kind:kind.split(':')[0],people:C.people(),extra:C.extra()}),s=fst[k]=fst[k]||{};const had=!!s.form;s.form=r.form;s.loaded=true;s.err='';if(!s.resp)s.resp=[];status(had?'The form now matches the show':'Link made. Copy it to your cast, or give them the code.')}catch(e){status(e.message)}formPaint(kind);return true}
+ if(d.fcopy){const el=document.getElementById('fl-'+fDom(d.fcopy)),v=el.value;try{await navigator.clipboard.writeText(v);status('Link copied. Paste it into Remind, GroupMe or an email.')}catch(e){el.select();status('Select the link and copy it')}return true}
  if(d.fopen){const [kind,o]=d.fopen.split('|'),s=fst[fKey(kind)];try{await api('PUT','/forms/'+s.form.id,{open:o==='1'});s.form.open=o==='1';status(o==='1'?'The form is open again':'The form is closed. The link stops taking answers.')}catch(e){status(e.message)}formPaint(kind);return true}
  if(d.fload){formLoad(d.fload,true);return true}
- const one=async(kind,id,add)=>{const s=fst[fKey(kind)],r=(s.resp||[]).find(x=>x.id===id);if(!r)return '';let msg='';if(add)commit(()=>{msg=FORM_CFG[kind].apply(r)},true);try{await api('DELETE',`/forms/${s.form.id}/responses/${encodeURIComponent(id)}`)}catch(e){}s.resp=s.resp.filter(x=>x.id!==id);return msg};
+ const one=async(kind,id,add)=>{const s=fst[fKey(kind)],r=(s.resp||[]).find(x=>x.id===id);if(!r)return '';let msg='';if(add)commit(()=>{msg=fCfg(kind).apply(r)},true);try{await api('DELETE',`/forms/${s.form.id}/responses/${encodeURIComponent(id)}`)}catch(e){}s.resp=s.resp.filter(x=>x.id!==id);return msg};
  if(d.fadd){const [kind,id]=d.fadd.split('|'),msg=await one(kind,id,true);renderTab();status(msg||'Added');return true}
  if(d.faddall){const kind=d.faddall,ids=(fst[fKey(kind)].resp||[]).map(x=>x.id);for(const id of ids)await one(kind,id,true);renderTab();status(`Added ${ids.length} answer${ids.length===1?'':'s'}`);return true}
  if(d.fdis){const [kind,id]=d.fdis.split('|');if(arm!=='fd'+id){arm='fd'+id;formPaint(kind);return true}arm=null;await one(kind,id,false);formPaint(kind);status('Dismissed');return true}
  return false}
+// take a form's link down when the lab deletes the form itself
+async function formDrop(kind){const s=fst[fKey(kind)];let id=s&&s.form&&s.form.id;
+ if(!id&&acct.user&&API&&!show.sample){try{const d=await api('GET','/forms?show='+encodeURIComponent(show.id)),f=d.forms.find(fOf(kind));id=f&&f.id}catch(e){}}
+ if(id){try{await api('DELETE','/forms/'+id)}catch(e){}}delete fst[fKey(kind)]}
 
 // ---------- import from a spreadsheet: a CSV file or cells pasted from Google Sheets or Excel ----------
 // Shared by Sound, Props, SM and Costume Lab. Each lab defines CSV_CFG: {key:{label,fields:[[key,label,[aliases]]],need:key,apply(recs)->message}}.
@@ -1200,7 +1257,7 @@ const stripLocal=s=>{const o=clone(s);delete o.owner;delete o._rev;delete o._sha
 const isShared=s=>!!(s&&s._share);
 const turnBlocked=()=>isShared(show)&&show._share.mode==='turns'&&!(show._share.lock&&show._share.lock.mine);
 function merge3(b,m,t){
- if(!b)return clone(m);const S=JSON.stringify,out=clone(t),skip=new Set(['rows','updated','owner','_rev','_share','sample','id','scenes','reh','pages','reports','dist','sent','asms','pmarks','ins','att','attn','bnotes','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties']);
+ if(!b)return clone(m);const S=JSON.stringify,out=clone(t),skip=new Set(['rows','updated','owner','_rev','_share','sample','id','scenes','reh','pages','reports','dist','sent','asms','pmarks','ins','att','attn','bnotes','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties','cforms','cans']);
  new Set([...Object.keys(m),...Object.keys(t)]).forEach(k=>{if(skip.has(k))return;if(S(m[k])!==S(b[k]))out[k]=clone(m[k])});
  const bR=new Map((b.rows||[]).map(r=>[r.id,r])),mR=new Map((m.rows||[]).map(r=>[r.id,r])),tR=new Map((t.rows||[]).map(r=>[r.id,r])),rows=[];
  (t.rows||[]).forEach(tr=>{const br=bR.get(tr.id),mr=mR.get(tr.id);
@@ -1212,7 +1269,8 @@ function merge3(b,m,t){
  const mergeArr=(B,M,Tt)=>{B=B||[];M=M||[];Tt=Tt||[];const bm=new Map(B.map(x=>[x.id,x])),mm=new Map(M.map(x=>[x.id,x])),tm=new Map(Tt.map(x=>[x.id,x])),o=[];
   Tt.forEach(tx=>{const bx=bm.get(tx.id),mx=mm.get(tx.id);if(!mx){if(bx&&S(bx)===S(tx))return;o.push(tx);return}if(!bx){o.push(mx);return}const r=Object.assign({},tx);for(const f in mx)if(S(mx[f])!==S(bx[f]))r[f]=mx[f];o.push(r)});
   M.forEach(mx=>{if(tm.has(mx.id))return;const bx=bm.get(mx.id);if(!bx||S(bx)!==S(mx))o.push(mx)});return o};
- ['scenes','reh','pages','reports','dist','sent','asms','pmarks','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties'].forEach(k=>{out[k]=mergeArr(b[k],m[k],t[k])});
+ ['scenes','reh','pages','reports','dist','sent','asms','pmarks','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties','cforms'].forEach(k=>{out[k]=mergeArr(b[k],m[k],t[k])});
+ {const bC=b.cans||{},mC=m.cans||{},o=JSON.parse(JSON.stringify(t.cans||{}));new Set([...Object.keys(bC),...Object.keys(mC)]).forEach(f=>{const bf=bC[f]||{},mf=mC[f]||{};new Set([...Object.keys(bf),...Object.keys(mf)]).forEach(p=>{if(S(mf[p])!==S(bf[p])){o[f]=o[f]||{};if(mf[p]==null)delete o[f][p];else o[f][p]=mf[p]}})});out.cans=o}
  ['ins','att','attn','bnotes'].forEach(key=>{const bF=b[key]||{},mF=m[key]||{},f=Object.assign({},t[key]||{});new Set([...Object.keys(bF),...Object.keys(mF)]).forEach(k=>{if(S(mF[k])!==S(bF[k])){if(mF[k]==null)delete f[k];else f[k]=mF[k]}});out[key]=f});
  out.updated=Date.now();return out}
 function adoptServer(s,r,share){const keep=lib[s.id]||{};const o=normalize(Object.assign(clone(s),{_rev:r,_share:share!==undefined?share:keep._share||null,owner:acct.user?acct.user.id:keep.owner}));baseOf[s.id]=JSON.stringify(stripLocal(s));return o}
