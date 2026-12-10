@@ -13,9 +13,8 @@ def must(s,a,b,cnt=1):
     assert s.count(a)==cnt,(a[:80],s.count(a));return s.replace(a,b)
 css=L0[L0.index('<style>')+7:L0.index('</style>')]
 css+='''
-:root{--blue:light-dark(#7a4a12,#f0b46a);--band:light-dark(#6b3f0e,#3d2508);--acc:light-dark(#b0306a,#ff7fb0)}
 .app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}
-.plot{position:relative;width:100%;max-height:60vh;background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--rule)}.plot svg{display:block;width:100%;height:100%;touch-action:none}
+.plot{position:relative;width:100%;overflow:hidden}.plot svg{display:block;width:100%;height:100%;touch-action:none;overflow:hidden}
 .tl{font:700 18px Barlow,Helvetica,Arial,sans-serif;fill:#111733}.tm{font:13px Barlow,Helvetica,Arial,sans-serif;fill:#4b547a}.tsp{cursor:grab}.tsl{font:700 12px/1.15 Barlow,Helvetica,Arial,sans-serif;color:#111733;overflow:hidden;height:100%;pointer-events:none}.tsl small{display:block;font-weight:400;color:#4b547a}
 .pth{width:44px;height:44px;object-fit:cover;border-radius:6px;display:block;margin-bottom:2px}.phb{border:1px dashed var(--rule);background:transparent;color:var(--blue);border-radius:6px;font-size:12px;cursor:pointer;padding:2px 6px;min-height:28px}
 .tgrid th.c{min-width:136px;vertical-align:bottom}.tgrid td small,.tgrid th small{display:block;color:var(--mut);font-weight:400}.tgrid .scn{width:6em;font-weight:700;text-align:center;min-height:30px}.tgrid .sct{width:8em;font-size:12px;min-height:26px;margin-top:2px;text-align:center}.tgrid .scb{display:flex;justify-content:center;gap:2px;margin-top:2px}.tgrid .scb button{border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:4px;min-width:24px;cursor:pointer}
@@ -32,9 +31,9 @@ dlg=dlg.replace('Sign in to Theatre Lighting Design &amp; Paperwork Lab','Sign i
 foot=re.search(r'<footer class="foot">.*?</footer>',L0).group(0)
 body='''<header class="top band"><div class="wrap">
  <div class="tbar">
-  <div><p class="app">Props Lab · Theatre Props Paperwork<a class="sib" href="https://lightlab.mchstheatre.com/">Light Lab →</a><a class="sib" href="https://soundlab.mchstheatre.com/">Sound Lab →</a></p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample show with two deliberate mistakes for the Check page. Start your own under Show &amp; settings.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
+  <div><p class="app">Theatre Props Design &amp; Paperwork Lab<a class="sib" href="https://lightlab.mchstheatre.com/">Light Lab →</a><a class="sib" href="https://soundlab.mchstheatre.com/">Sound Lab →</a></p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample show with two deliberate mistakes for the Check page. Start your own under Show &amp; settings.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span><button class="hb" id="undo" disabled>Undo</button><button class="hb" id="verBtn" title="Saved versions of this show">History</button>
-   <details class="menu" id="menu"><summary>Print &amp; export</summary><div class="pop">
+   <details class="menu" id="menu"><summary>Export &amp; import</summary><div class="pop">
     <small>Print</small>
     <button data-x="list">Props list</button><button data-x="preset">Preset sheet</button><button data-x="running">Running sheet</button><button data-x="tracking">Tracking grid</button><button data-x="tablemap">Prop table maps</button><button data-x="labels">Table outline labels (Avery 5160)</button><button data-x="shopping">Shopping list</button><button data-x="expenses">Expense sheet with receipts</button><button data-x="binder"><b>Festival binder</b></button>
     <small>Share</small><button id="shareLinkMenu">Share a view-only link…</button>
@@ -53,7 +52,7 @@ body='''<header class="top band"><div class="wrap">
 <section class="plotband band"><div class="wrap">
  <div class="plothead"><h2>Prop tables</h2><p>Drag props from the tray onto a table to give them a taped outline. Click one to select it.</p>
  <div class="pctl"><button class="btn sm" id="topAdd">Add a prop</button><button class="btn sm" data-t="tables">Table settings</button><button class="btn sm" data-x="tablemap">Print table maps</button><button class="btn sm" data-x="labels">Print labels</button></div></div>
- <div class="plot" id="plot"><svg id="psvg" xmlns="http://www.w3.org/2000/svg" aria-label="Prop tables"></svg></div>
+ <div class="pscroll"><div class="plot" id="plot"><svg id="psvg" xmlns="http://www.w3.org/2000/svg" aria-label="Prop tables"></svg></div></div>
 </div></section>
 <div class="shell" id="shell"><nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
 <main class="band"><div class="wrap" id="view"></div></main></div>
@@ -127,7 +126,7 @@ inp=inp.replace(" if(e.target.id==='q'){q=e.target.value;fillBody()}\n","").repl
 assert inp.strip().endswith('});'),inp[-200:]
 evs=open(D+'p3.js').read().replace('@@INFRA_CLICK@@',click).replace('@@INFRA_SHOW@@',shw).replace('@@INFRA_ACCT@@',acc).replace('@@CMODE@@',cm).replace('@@INPUT@@',inp)
 js=pro+open(D+'p1.js').read()+'\n'+state+open(D+'p2.js').read()+'\n'+evs+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+boot
-html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Props Lab · Theatre Props Paperwork</title>
+html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Props Design &amp; Paperwork Lab</title>
 <meta property="og:type" content="website"><meta name="description" content="Props Lab: props lists, scene-by-scene tracking, prop table layouts and labels, budgets with receipts, build logs and festival binders for theatre students.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>'''+css+'</style></head><body>\n'+body+'\n<script>\n{\n'+js+'\n}\n</script>\n</body></html>\n'
