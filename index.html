@@ -617,8 +617,8 @@ const fracOf=(r,i,n)=>{const f=parseFloat(r.px);return isNaN(f)?(i+.5)/n:Math.mi
 // Printed plots: when labels along a pipe would overlap, slide them apart and draw a thin leader line from
 // each moved label back to its instrument. ts = positions along the pipe, ws = label widths.
 // Returns how far each label moved along the pipe (0 = it stays right by its instrument).
-function lblSpread(ts,ws,gap){gap=gap==null?3:gap;const ord=ts.map((t,i)=>i).sort((a,b)=>ts[a]-ts[b]);
- const fit=g=>{let c=0,sum=0;g.ids.forEach(i=>{sum+=ts[i]-c-(ws[i]+gap)/2;c+=ws[i]+gap});g.s=sum/g.ids.length;g.w=c};
+function lblSpread(ts,ws,gap,lo,hi){gap=gap==null?3:gap;const ord=ts.map((t,i)=>i).sort((a,b)=>ts[a]-ts[b]);
+ const fit=g=>{let c=0,sum=0;g.ids.forEach(i=>{sum+=ts[i]-c-(ws[i]+gap)/2;c+=ws[i]+gap});g.s=sum/g.ids.length;g.w=c;if(lo!=null)g.s=g.w>hi-lo?lo+(hi-lo-g.w)/2:Math.max(lo,Math.min(g.s,hi-g.w))};
  const G=[];ord.forEach(i=>{const g={ids:[i]};fit(g);G.push(g);while(G.length>1){const b=G[G.length-1],a=G[G.length-2];if(a.s+a.w<=b.s+.01)break;G.pop();a.ids=a.ids.concat(b.ids);fit(a)}});
  const out=ts.map(()=>0);G.forEach(g=>{let c=g.s;g.ids.forEach(i=>{const m=c+(ws[i]+gap)/2;out[i]=Math.abs(m-ts[i])>1.5?m-ts[i]:0;c+=ws[i]+gap})});return out}
 const lead=(x1,y1,x2,y2,c)=>`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c||'#555'}" stroke-width=".8"/>`;
@@ -1878,45 +1878,78 @@ function uSym(r,x,y,z,a){const s=sym(Object.assign({},r,{color:''}),x,y,z).repla
 function uHex(cx,cy,txt){const w=Math.max(18,String(txt).length*5.4+10),h=7;return `<path d="M${cx-w/2} ${cy}L${cx-w/2+5} ${cy-h}H${cx+w/2-5}L${cx+w/2} ${cy}L${cx+w/2-5} ${cy+h}H${cx-w/2+5}Z" fill="#fff" stroke="#000" stroke-width="1"/>`+uT(cx,cy+3.2,8.5,esc(txt),{a:'middle'})}
 function uBox(cx,cy,txt){const w=Math.max(16,String(txt).length*5.4+8);return `<rect x="${cx-w/2}" y="${cy-7}" width="${w}" height="14" fill="#fff" stroke="#000" stroke-width="1"/>`+uT(cx,cy+3.2,8.5,esc(txt),{a:'middle'})}
 // width of the stack of labels behind a USITT instrument (color, template, circuit/dimmer)
-function uBackW(r){const hw=t=>Math.max(18,String(t).length*5.4+10),bw=t=>Math.max(16,String(t).length*5.4+8);let w=0;
- if(r.color&&conv(r))w=Math.max(w,r.color.slice(0,12).length*5.2);if(r.gobo)w=Math.max(w,(r.gobo.replace(/\s*\(sample\)/,'').slice(0,14).length+3)*4.6);
- const C=!!r.circuit,D=r.addr!=='';if(C&&D)w=Math.max(w,2*Math.max(14,r.circuit.length*2.8+8)+2*Math.max(12,fA(r).length*2.8+6)+hw(r.circuit)/2+bw(fA(r))/2);else if(C)w=Math.max(w,hw(r.circuit));else if(D)w=Math.max(w,bw(fA(r)));return Math.max(w,8)}
-function uInst(r,x,y,z,nx,ny,ux,uy,sp,co,bo){
- const a=aimOf(r),t=T(r);let s=`<g data-u="${r.id}"><title>${tipOf(r,a)}</title>`+uSym(r,x,y,z,a);
+// ---- USITT labels: the stack behind each instrument (color, template, circuit, dimmer) ----
+function uItems(r){const it=[];
+ if(r.color&&conv(r)){const t=r.color.slice(0,12);it.push({w:t.length*5.4+2,h:11,d:(x,y)=>uT(x,y+3,9,esc(t),{a:'middle',halo:1})})}
+ if(r.gobo){const g='T: '+r.gobo.replace(/\s*\(sample\)/,'').slice(0,14);it.push({w:g.length*4.8+2,h:10,d:(x,y)=>uT(x,y+3,8,esc(g),{a:'middle',halo:1})})}
+ if(r.circuit)it.push({w:Math.max(18,r.circuit.length*5.4+10),h:14,b:1,d:(x,y)=>uHex(x,y,r.circuit)});
+ if(r.addr!=='')it.push({w:Math.max(16,fA(r).length*5.4+8),h:14,b:1,d:(x,y)=>uBox(x,y,fA(r))});
+ return it}
+// Lay items out as a column (narrow, deep), a row (wide, shallow) or mixed (text above, circuit and dimmer
+// side by side). eu/en: size along the pipe / away from it. Each item gets du (along) and dn (away, center).
+function uStack(it,lay,ux,uy,nx,ny){const eu=i=>Math.abs(ux)*i.w+Math.abs(uy)*i.h,en=i=>Math.abs(nx)*i.w+Math.abs(ny)*i.h,P=[];let EU=0,EN=0;
+ const col=list=>{list.forEach(i=>{P.push({i,du:0,dn:EN+en(i)/2});EN+=en(i)+1.5;EU=Math.max(EU,eu(i))})};
+ const row=list=>{if(!list.length)return;if(ux<-.1||(Math.abs(ux)<=.1&&uy<0))list=list.slice().reverse();const tw=list.reduce((t,i)=>t+eu(i),0)+4*(list.length-1),mh=Math.max(...list.map(en));let c=-tw/2;list.forEach(i=>{P.push({i,du:c+eu(i)/2,dn:EN+mh/2});c+=eu(i)+4});EN+=mh+1.5;EU=Math.max(EU,tw)};
+ if(lay==='col')col(it);else if(lay==='row')row(it);else if(lay==='flat'){row(it.filter(i=>!i.b));row(it.filter(i=>i.b))}else{col(it.filter(i=>!i.b));row(it.filter(i=>i.b))}
+ return {P,eu:EU,en:Math.max(0,EN-1.5)}}
+let uBB=null;const uBox2=(x,y,hw,hh)=>{if(!uBB)return;uBB.x0=Math.min(uBB.x0,x-hw);uBB.x1=Math.max(uBB.x1,x+hw);uBB.y0=Math.min(uBB.y0,y-hh);uBB.y1=Math.max(uBB.y1,y+hh)};
+// o: {co: channel moved along the pipe, bo: stack moved along the pipe, dep: extra depth (tier), lay}
+function uInst(r,x,y,z,nx,ny,ux,uy,sp,o){
+ const a=aimOf(r);let s=`<g data-u="${r.id}"><title>${tipOf(r,a)}</title>`+uSym(r,x,y,z,a);uBox2(x,y,z+2,z+2);
  s+=uT(x,y+3.4,Math.max(7,Math.min(10,z*.72)),esc(String(r.unit).slice(0,4)),{w:700,a:'middle',halo:1});
- if(sp>=14||co!=null){const d=z+15+(co?18:0),cx=x+nx*d+ux*(co||0),cy=y+ny*d+uy*(co||0);if(co)s+=leadTo(x,y,z+2,cx,cy,9.5,'#000');s+=`<circle cx="${cx}" cy="${cy}" r="9.5" fill="#fff" stroke="#000" stroke-width="1.2"/>`+(r.ch!==''?uT(cx,cy+3.4,9.5,esc(String(r.ch).slice(0,3)),{w:700,a:'middle'}):'')}
- let d=z+13+(bo?18:0);const at=k=>[x-nx*k+ux*(bo||0),y-ny*k+uy*(bo||0)];
- if(bo&&((r.color&&conv(r))||r.gobo||r.circuit||r.addr!=='')){const [lx,ly]=at(d-4);s+=leadTo(x,y,z+2,lx,ly,2,'#000')}
- if(r.color&&conv(r)){const [cx,cy]=at(d);s+=uT(cx,cy+3,9,esc(r.color.slice(0,12)),{a:'middle',halo:1});d+=12}
- if(r.gobo){const [cx,cy]=at(d);s+=uT(cx,cy+3,8,'T: '+esc(r.gobo.replace(/\s*\(sample\)/,'').slice(0,14)),{a:'middle',halo:1});d+=12}
- const hasC=!!r.circuit,hasD=r.addr!=='';if(hasC||hasD){d+=4;const [cx,cy]=at(d);
-  if(hasC&&hasD){const o=Math.max(14,r.circuit.length*2.8+8);s+=uHex(cx-ux*o,cy-uy*o,r.circuit)+uBox(cx+ux*(Math.max(12,fA(r).length*2.8+6)),cy+uy*(Math.max(12,fA(r).length*2.8+6)),fA(r))}
-  else s+=hasC?uHex(cx,cy,r.circuit):uBox(cx,cy,fA(r))}
+ const co=o?o.co:null;
+ if(o||sp>=14){const d=z+15+(co?16:0),cx=x+nx*d+ux*(co||0),cy=y+ny*d+uy*(co||0);if(co)s+=leadTo(x,y,z+2,cx,cy,9.5,'#000');uBox2(cx,cy,10,10);s+=`<circle cx="${cx}" cy="${cy}" r="9.5" fill="#fff" stroke="#000" stroke-width="1.2"/>`+(r.ch!==''?uT(cx,cy+3.4,9.5,esc(String(r.ch).slice(0,3)),{w:700,a:'middle'}):'')}
+ const it=uItems(r);if(!it.length)return s+'</g>';
+ const lay=o&&o.lay||'mix',bo=o&&o.bo||0,dep=o&&o.dep||0,moved=!!(bo||dep),st=uStack(it,lay,ux,uy,nx,ny),d0=z+5+dep+(moved?6:0);
+ const at=(du,dn)=>[x-nx*(d0+dn)+ux*(bo+du),y-ny*(d0+dn)+uy*(bo+du)];
+ if(moved){const [lx,ly]=at(0,-2);s+=leadTo(x,y,z+2,lx,ly,0,'#000')}
+ st.P.forEach(p=>{const [cx,cy]=at(p.du,p.dn);uBox2(cx,cy,p.i.w/2+2,p.i.h/2+2);s+=p.i.d(cx,cy)});
  return s+'</g>'}
+// where a ray from (px,py) going (dx,dy) meets pipe q (with a little slack past its ends), or null
+function uRay(px,py,dx,dy,q){const ex=q.ux,ey=q.uy,den=dx*ey-dy*ex;if(Math.abs(den)<1e-6)return null;const wx=q.x1-px,wy=q.y1-py,s=(wx*ey-wy*ex)/den,t=(wx*dy-wy*dx)/den;return s>1&&t>-40&&t<q.L+40?s:null}
+// Lay out every pipe's labels together: spread crowded labels along the pipe, stagger them into tiers, and
+// pick the stack shape that fits in the space before the next pipe.
+function uLayout(pipes){
+ pipes.forEach(p=>{const n=p.rs.length;p.ts=p.rs.map((r,i)=>fracOf(r,i,n)*p.L);
+  p.z=p.ts.map((t,i)=>{let g=Infinity;p.ts.forEach((u,j)=>{if(j!==i)g=Math.min(g,Math.abs(u-t))});return Math.max(7,Math.min(13,g*.45))});
+  p.co=lblSpread(p.ts,p.rs.map(()=>22),3,-60,p.L+60);
+  p.front=n?Math.max(...p.rs.map((r,i)=>p.z[i]+25+(p.co[i]?16:0))):0;p.items=p.rs.map(uItems)});
+ pipes.forEach(p=>{let av=Infinity;const n=p.rs.length;if(!n)return;
+  p.ts.forEach(t=>{const px=p.x1+p.ux*t,py=p.y1+p.uy*t;pipes.forEach(q=>{if(q===p)return;const h=uRay(px,py,-p.nx,-p.ny,q);if(h!=null){const faces=q.nx*p.nx+q.ny*p.ny>0;av=Math.min(av,h-(faces?q.front:30)-6)}})});
+  const zm=Math.max(...p.z),ord=p.ts.map((t,i)=>i).sort((a,b)=>p.ts[a]-p.ts[b]),rank=[];ord.forEach((i,k)=>rank[i]=k);
+  let best=null;
+  for(const k of [1,2,3])for(const lay of ['mix','flat','col','row']){
+   const lays=[],st=p.items.map((it,i)=>{let L=lay,x=uStack(it,L,p.ux,p.uy,p.nx,p.ny);for(const alt of ['flat','row']){if(zm+5+(k-1)*30+x.en<=av)break;const y=uStack(it,alt,p.ux,p.uy,p.nx,p.ny);if(y.en<x.en){x=y;L=alt}}lays[i]=L;return x}),sd=Math.max(0,...st.map(x=>x.en)),bo=p.ts.map(()=>0);
+   for(let tier=0;tier<k;tier++){const ids=ord.filter((i,j)=>j%k===tier);const off=lblSpread(ids.map(i=>p.ts[i]),ids.map(i=>st[i].eu),5,-70,p.L+70);ids.forEach((i,j)=>bo[i]=off[j])}
+   const cost=Math.max(0,...bo.map(Math.abs)),moved=cost>0||k>1,depth=zm+5+(k-1)*(sd+5)+sd+(moved?6:0);
+   const c={k,lay:lays,bo,sd,score:cost+(k-1)*30+({mix:0,flat:4,col:8,row:14}[lay])+Math.max(0,depth-av)*9};
+   if(!best||c.score<best.score)best=c}
+  p.lay=best.lay;p.bo=best.bo;p.dep=p.rs.map((r,i)=>(rank[i]%best.k)*(best.sd+5))});
+ return pipes}
 function uPosLabel(p,x,y,anc,hp){let s=uT(x,y,15,esc(p.length>24?p.slice(0,23)+'…':p),{w:700,a:anc,halo:1});if(hp&&hp.trim)s+=uT(x,y+15,11,'Trim '+esc(hp.trim),{a:anc,halo:1});return s}
-function uList(W){const pos=positions(),rh=150,gx=175,right=W-25,H=Math.max(200,pos.length*rh+60);
- let s=`<rect width="${W}" height="${H}" fill="#fff"/>`;const cl=(gx+right)/2;
+function uDraw(pipes){let s='';uLayout(pipes).forEach(p=>p.rs.forEach((r,i)=>{const t=p.ts[i];s+=uInst(r,p.x1+p.ux*t,p.y1+p.uy*t,p.z[i],p.nx,p.ny,p.ux,p.uy,99,{co:p.co[i],bo:p.bo[i],dep:p.dep[i],lay:p.lay[i]})}));return s}
+function uList(W){const pos=positions(),rh=150,gx=175,right=W-25,H=Math.max(200,pos.length*rh+60);uBB={x0:0,y0:0,x1:W,y1:H};
+ let s=`<rect x="-4000" y="-4000" width="${W+8000}" height="${H+8000}" fill="#fff"/>`;const cl=(gx+right)/2;
  s+=`<line x1="${cl}" y1="8" x2="${cl}" y2="${H-8}" stroke="#000" stroke-width="1" stroke-dasharray="22 5 4 5"/>`+uT(cl+6,22,12,'CL',{w:700})+uT(gx,22,10,'STAGE RIGHT',{f:'#444'})+uT(right,22,10,'STAGE LEFT',{a:'end',f:'#444'})+uT(cl,H-10,10,'AUDIENCE',{a:'middle',f:'#444'});
- pos.forEach((p,pi)=>{const py=40+pi*rh+52,hp=hangOf(p),rs=show.rows.filter(r=>low(P(r))===low(p)).sort((a,b)=>nat(a.unit,b.unit)),sp=(right-gx)/Math.max(rs.length,1),z=Math.max(6,Math.min(13,sp*.3));
-  s+=uPosLabel(p,gx-16,py+5,'end',hp)+`<line x1="${gx}" y1="${py}" x2="${right}" y2="${py}" stroke="#000" stroke-width="2.6" stroke-linecap="round"/>`;
-  const xs=rs.map((r,i)=>right-fracOf(r,i,rs.length)*(right-gx)),co=lblSpread(xs,rs.map(()=>22)),bo=lblSpread(xs,rs.map(uBackW),4);
-  rs.forEach((r,i)=>{s+=uInst(r,xs[i],py,z,0,-1,1,0,sp,co[i],bo[i])})});
- return [s,W,H]}
-function uPlan(){const pl=show.plan,W=1200,H=pl.H,pos=positions(),n=pos.length;
- let s=`<defs><filter id="ugs"><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="${W}" height="${H}" fill="#fff"/>`;
+ const pipes=pos.map((p,pi)=>{const py=40+pi*rh+52;s+=uPosLabel(p,gx-16,py+5,'end',hangOf(p))+`<line x1="${gx}" y1="${py}" x2="${right}" y2="${py}" stroke="#000" stroke-width="2.6" stroke-linecap="round"/>`;
+  return {x1:right,y1:py,ux:-1,uy:0,nx:0,ny:-1,L:right-gx,rs:show.rows.filter(r=>low(P(r))===low(p)).sort((a,b)=>nat(a.unit,b.unit))}});
+ s+=uDraw(pipes);const bb=uBB;uBB=null;return [s,W,H,bb]}
+function uPlan(){const pl=show.plan,W=1200,H=pl.H,pos=positions(),n=pos.length;uBB={x0:0,y0:0,x1:W,y1:H};
+ let s=`<defs><filter id="ugs"><feColorMatrix type="saturate" values="0"/></filter></defs><rect x="-4000" y="-4000" width="${W+8000}" height="${H+8000}" fill="#fff"/>`;
  if(printSet&&pl.img)s+=`<image href="${esc(pl.img)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${Math.min(.4,pl.op)}" filter="url(#ugs)"/>`;
  if(printSet)s+=`<g>${pl.shapes.map((h,i)=>shapeSVG(Object.assign({},h,{c:'#8a8f99',w:Math.min(+h.w||2,2)}),i)).join('')}</g>`;
  if(!pl.shapes.some(h=>h.label==='CL'))s+=`<line x1="600" y1="6" x2="600" y2="${H-6}" stroke="#000" stroke-width="1" stroke-dasharray="22 5 4 5"/>`+uT(606,20,12,'CL',{w:700});
- pos.forEach((p,pi)=>{const c=pipeAt(p,pi,n),dx=c.x2-c.x1,dy=c.y2-c.y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;let nx=uy,ny=-ux;if(ny>0||(Math.abs(ny)<.01&&nx>0)){nx=-nx;ny=-ny}
-  const rs=show.rows.filter(r=>low(P(r))===low(p)).sort((a,b)=>nat(a.unit,b.unit)),sp=L/Math.max(rs.length,1),z=Math.max(6,Math.min(13,sp*.3)),vert=Math.abs(ux)<.35,hp=hangOf(p);
-  s+=uPosLabel(p,vert?c.x1:c.x1-ux*16,vert?c.y1+(uy>0?-26:24):c.y1+5,vert?'middle':(ux>=0?'end':'start'),hp)+`<line x1="${c.x1}" y1="${c.y1}" x2="${c.x2}" y2="${c.y2}" stroke="#000" stroke-width="2.6" stroke-linecap="round"/>`;
-  const ts=rs.map((r,i)=>fracOf(r,i,rs.length)*L),co=lblSpread(ts,rs.map(()=>22)),bo=lblSpread(ts,rs.map(uBackW),4);
-  rs.forEach((r,i)=>{const f=ts[i]/L;s+=uInst(r,c.x1+dx*f,c.y1+dy*f,z,nx,ny,ux,uy,sp,co[i],bo[i])})});
- return [s,W,H]}
+ const pipes=pos.map((p,pi)=>{const c=pipeAt(p,pi,n),dx=c.x2-c.x1,dy=c.y2-c.y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;let nx=uy,ny=-ux;if(ny>0||(Math.abs(ny)<.01&&nx>0)){nx=-nx;ny=-ny}
+  const vert=Math.abs(ux)<.35,lx=vert?c.x1:c.x1-ux*16,ly=vert?c.y1+(uy>0?-26:24):c.y1+5,anc=vert?'middle':(ux>=0?'end':'start');
+  s+=uPosLabel(p,lx,ly,anc,hangOf(p))+`<line x1="${c.x1}" y1="${c.y1}" x2="${c.x2}" y2="${c.y2}" stroke="#000" stroke-width="2.6" stroke-linecap="round"/>`;
+  if(!vert)uBox2(anc==='end'?lx-p.length*4.5:lx+p.length*4.5,ly-5,p.length*4.5,10);
+  return {x1:c.x1,y1:c.y1,ux,uy,nx,ny,L,rs:show.rows.filter(r=>low(P(r))===low(p)).sort((a,b)=>nat(a.unit,b.unit))}});
+ s+=uDraw(pipes);const bb=uBB;uBB=null;return [s,W,H,bb]}
 function usittPoster(sz){
  const Wi=SIZES[sz].w,Hi=SIZES[sz].h,W=Wi*100,H=Hi*100,big=Hi>=24,S=big?1:.42,M=big?60:28,band=big?(Hi>=36?470:420):200,tbW=big?(Hi>=36?1150:1000):410;
  const ax=M+14,ay=M+14,aw=W-2*ax,ah=H-2*ay-band-14;
- let inner,iw,ih;if(show.plan.on){[inner,iw,ih]=uPlan()}else{let [m,w0,h]=uList(1100);const w=Math.max(1100,Math.round(h*aw/ah));[inner,iw,ih]=uList(w)}
+ let inner,iw,ih,bb;if(show.plan.on){[inner,iw,ih,bb]=uPlan()}else{let [m,w0,h]=uList(1100);const w=Math.max(1100,Math.round(h*aw/ah));[inner,iw,ih,bb]=uList(w)}
+ const vx=Math.floor(Math.min(0,bb.x0-8)),vy=Math.floor(Math.min(0,bb.y0-8)),vw=Math.ceil(Math.max(iw,bb.x1+8)-vx),vh=Math.ceil(Math.max(ih,bb.y1+8)-vy);
  const F=(x,y,size,txt,o)=>uT(x,y,size*S,txt,o);
  const tx=W-ax-tbW,ty=H-ay-band,today=new Date().toLocaleDateString();
  const tf=[['Production',show.name],['Producing organization',show.org],['Venue',show.venue],['Lighting designer',show.designer],['Drafted by',show.drafter||show.designer],['Assistant LD',show.asst],['Master electrician',show.me],['Scale',show.scale||(show.plan.on?'Not to scale':'Schematic, not to scale')],['Date',show.dates?today+' · '+show.dates:today],['Revision',show.rev||'—'],['Drawing','Light plot · sheet 1 of 1']].filter(x=>x[1]);
@@ -1936,7 +1969,7 @@ function usittPoster(sz){
  key+=lab(-27,'Channel (circle)')+lab(0,'Unit number')+lab(25,'Color in front of lens')+lab(37,'Template (T)')+lab(53,big?'Circuit (hexagon) · Dimmer/DMX (square)':'Circuit · Dimmer');
  const note=F(ax,H-M+(big?-12:-6),big?14:7,'This drawing shows design intent. Verify dimensions, rigging and electrical loads on site.',{f:'#555'});
  return `<g id="poster"><rect width="${W}" height="${H}" fill="#fff"/><rect x="${M}" y="${M}" width="${W-2*M}" height="${H-2*M}" fill="none" stroke="#000" stroke-width="${big?6:3}"/>
- <svg x="${ax}" y="${ay}" width="${aw}" height="${ah}" viewBox="0 0 ${iw} ${ih}" preserveAspectRatio="xMidYMid meet" overflow="hidden">${inner}</svg>${key}${tb}${note}</g>`}
+ <svg x="${ax}" y="${ay}" width="${aw}" height="${ah}" viewBox="${vx} ${vy} ${vw} ${vh}" preserveAspectRatio="xMidYMid meet" overflow="hidden">${inner}</svg>${key}${tb}${note}</g>`}
 
 function posterSVG(sz,u){if(u)return usittPoster(sz);
  const Wi=SIZES[sz].w,Hi=SIZES[sz].h,W=Wi*100,H=Hi*100,bc=show.style.border,band=Hi>=36?430:380,tbW=Hi>=36?1150:1000;
@@ -1958,7 +1991,7 @@ function posterSVG(sz,u){if(u)return usittPoster(sz);
  return `<g id="poster"><rect width="${W}" height="${H}" fill="#fff"/><rect x="40" y="40" width="${W-80}" height="${H-80}" fill="none" stroke="${bc}" stroke-width="6"/>
  <svg x="${ax}" y="${ay}" width="${aw}" height="${ah}" viewBox="0 0 ${iw} ${ih}" preserveAspectRatio="xMidYMid meet" overflow="hidden">${DEFS}${inner.replace(/<defs>.*?<\/defs>/,'')}</svg>${key}${tb}</g>`}
 const POSTER_CSS='html,body{margin:0;padding:0}body{font-family:Helvetica,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{page-break-after:always;break-after:page;display:block}.pg:last-child{page-break-after:auto;break-after:auto}@media screen{body{background:#ccc}.pg{margin:14px auto;background:#fff;box-shadow:0 2px 8px #0003}}';
-function posterHTML(sz,u){const s=SIZES[sz];return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} light plot ${s.n}${u?' USITT':''}</title><style>@page{size:${s.w}in ${s.h}in;margin:0}${PRINT_VARS}${POSTER_CSS}</style>${fontHead()}</head><body><svg class="pg" width="${s.w}in" height="${s.h}in" viewBox="0 0 ${s.w*100} ${s.h*100}" xmlns="http://www.w3.org/2000/svg">${posterSVG(sz,u)}</svg></body></html>`}
+function posterHTML(sz,u){const s=SIZES[sz];return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} light plot ${s.n}${u?' USITT':''}</title><style>@page{size:${s.w}in ${s.h}in;margin:0}${PRINT_VARS}${POSTER_CSS}</style>${fontHead()}</head><body style="height:${s.h}in;overflow:hidden"><svg class="pg" width="${s.w}in" height="${s.h-.02}in" viewBox="0 0 ${s.w*100} ${s.h*100}" xmlns="http://www.w3.org/2000/svg">${posterSVG(sz,u)}</svg></body></html>`}
 function tiledHTML(sz,u){const s=SIZES[sz],g=tileGeom(sz),W=s.w*100,H=s.h*100,PW=g.pw*100,PH=g.ph*100,CW=g.cw*100,CH=g.ch*100,M=50,B=25,L='ABCDEFGHIJKLMNOP';
  const T=(x,y,size,txt,o)=>`<text x="${x}" y="${y}" style="font:${o&&o.w||500} ${size}px Helvetica,Arial,sans-serif;fill:${o&&o.f||'#111733'};stroke:none"${o&&o.a?` text-anchor="${o.a}"`:''}>${txt}</text>`;
  const mapS=Math.min((PW-100)/(g.cols*CW),(PH-480)/(g.rows*CH));
