@@ -1,0 +1,26 @@
+name: Deploy Costume Lab
+
+on:
+  push:
+    branches: [main]
+    paths: ['costume/**', 'index.html', '.github/workflows/deploy-costume.yml']
+  workflow_dispatch:
+
+concurrency: deploy-costume
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rebuild Costume Lab from Light Lab's shared code
+        run: python3 costume/build.py
+      - name: Deploy to costumelab.mchstheatre.com
+        working-directory: costume
+        run: npx --yes wrangler@4.168.0 deploy

@@ -248,7 +248,7 @@ tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
 </style></head><body>
 <header class="top band"><div class="wrap">
  <div class="tbar">
-  <div><p class="app">Theatre Lighting Design &amp; Paperwork Lab<a class="sib" href="https://soundlab.mchstheatre.com/">Sound Lab →</a><a class="sib" href="https://propslab.mchstheatre.com/">Props Lab →</a><a class="sib" href="https://smlab.mchstheatre.com/">SM Lab →</a></p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample show with two deliberate mistakes for the Check tab. Start your own under Show &amp; types.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
+  <div><p class="app">Theatre Lighting Design &amp; Paperwork Lab<a class="sib" href="https://soundlab.mchstheatre.com/">Sound Lab →</a><a class="sib" href="https://propslab.mchstheatre.com/">Props Lab →</a><a class="sib" href="https://smlab.mchstheatre.com/">SM Lab →</a><a class="sib" href="https://costumelab.mchstheatre.com/">Costume Lab →</a></p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample show with two deliberate mistakes for the Check tab. Start your own under Show &amp; types.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span><button class="hb" id="undo" disabled>Undo</button><button class="hb" id="verBtn" title="Saved versions of this show">History</button>
    <details class="menu" id="menu"><summary>Export &amp; import</summary><div class="pop">
     <small>Download</small>
@@ -332,7 +332,7 @@ tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
 </div></dialog>
 <dialog id="delDlg"><div class="dlg">
  <h2>Delete your account?</h2>
- <p style="margin:0 0 10px">This permanently deletes, in Light Lab, Sound Lab, Props Lab and SM Lab:</p>
+ <p style="margin:0 0 10px">This permanently deletes, in Light Lab, Sound Lab, Props Lab, SM Lab and Costume Lab:</p>
  <ul style="margin:0 0 10px;padding-left:1.2em"><li>every show saved to your account, with its history and view-only links</li><li>the classes you teach, with their assignments and your students’ turn-ins</li><li>your own turn-ins and grades, and your props storage list</li></ul>
  <p style="margin:0 0 10px">It can’t be undone. Use <b>Download my data</b> first if you want a copy. Shows other people shared with you stay with them.</p>
  <label for="delConfirm">Type DELETE to confirm</label><input id="delConfirm" autocomplete="off" style="width:100%">
@@ -1310,7 +1310,7 @@ async function linkAct(t){
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(t)await linkAct(t)});
 
 // ---------- Light Lab and Sound Lab ----------
-const APP='light',APPS={light:{n:'Light Lab',host:'lightlab.mchstheatre.com',port:8080},sound:{n:'Sound Lab',host:'soundlab.mchstheatre.com',port:8081},props:{n:'Props Lab',host:'propslab.mchstheatre.com',port:8082},sm:{n:'SM Lab',host:'smlab.mchstheatre.com',port:8083}};
+const APP='light',APPS={light:{n:'Light Lab',host:'lightlab.mchstheatre.com',port:8080},sound:{n:'Sound Lab',host:'soundlab.mchstheatre.com',port:8081},props:{n:'Props Lab',host:'propslab.mchstheatre.com',port:8082},sm:{n:'SM Lab',host:'smlab.mchstheatre.com',port:8083},costume:{n:'Costume Lab',host:'costumelab.mchstheatre.com',port:8084}};
 const appURL=(a,q)=>{const A=APPS[APPS[a]?a:'light'];if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return `${location.protocol}//${location.hostname}:${A.port}/${q||''}`;return 'https://'+A.host+'/'+(q||'')};
 const appName=a=>(APPS[a]||APPS.light).n;
 function goApp(a,q,msg){status(msg||('Opening '+appName(a)+'…'));setTimeout(()=>{location.href=appURL(a,q)},700)}

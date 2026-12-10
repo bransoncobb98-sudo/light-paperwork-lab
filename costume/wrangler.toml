@@ -1,0 +1,9 @@
+# Costume Lab is a static page served by Cloudflare at costumelab.mchstheatre.com.
+# Cloudflare creates the DNS record on deploy. Accounts use the same API as Light Lab.
+name = "costumelab-site"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [{ pattern = "costumelab.mchstheatre.com", custom_domain = true }]
+
+[assets]
+directory = "./public"
