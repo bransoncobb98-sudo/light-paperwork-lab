@@ -97,6 +97,13 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
  if(t.id==='dAdd'){const d={id:rid(),name:'',email:'',role:'',reh:1,perf:1,call:1,cast:''};commit(()=>show.dist.push(d),true);renderDist();const i=$('#ds-'+d.id+'-name');if(i)i.focus();return}
  if(t.id==='dCast'){let n=0;commit(()=>{show.rows.forEach(c=>{const e=low(c.email);if(!MAILRE.test(e)||show.dist.some(d=>low(d.email)===e))return;show.dist.push({id:rid(),name:c.name,email:c.email.trim(),role:c.role||(c.crew?'Crew':'Cast'),reh:0,perf:0,call:1,cast:c.crew?'':c.id});n++})},true);renderDist();status(n?`Added ${n} from the contact sheet. They get daily calls.`:'Everyone on the contact sheet with an email is already on the list');return}
  if(t.dataset.dsdel){const id=t.dataset.dsdel;if(arm!=='d'+id){arm='d'+id;keepFocus(renderDist);return}arm=null;commit(()=>{show.dist=show.dist.filter(d=>d.id!==id)},true);renderDist();return}
+ if(t.dataset.rollgo){rollReh=t.dataset.rollgo;rollMode='roll';tab='signin';header();renderTab();$('#tabs').scrollIntoView({block:'start'});return}
+ if(t.dataset.rm){rollMode=t.dataset.rm;renderSignin();return}
+ if(t.dataset.roll){const [r,c,k]=t.dataset.roll.split('|'),cur=(show.att[r]||{})[c],lk=lateKey();commit(()=>{const m=show.att[r]=show.att[r]||{};if(cur===k){delete m[c];if(show.attn[r])delete show.attn[r][c]}else{m[c]=k;if(k===lk){const n=show.attn[r]=show.attn[r]||{},x=n[c]=n[c]||{t:'',n:''};if(!x.t){const d=new Date();x.t=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}}}},true);keepFocus(renderRoll);const b=document.querySelector(`[data-roll="${CSS.escape(t.dataset.roll)}"]`);if(b)b.focus();return}
+ if(t.id==='rollAll'){const r=rollPick(),pk=presentKey();let n=0;commit(()=>{const m=show.att[r.id]=show.att[r.id]||{};called(r).forEach(c=>{if(!m[c.id]){m[c.id]=pk;n++}})},true);renderRoll();status(`Marked ${n} ${n===1?'person':'people'} present`);return}
+ if(t.id==='rollRep'){const r=rollPick(),x=attText(r);let rp=show.reports.find(y=>y.type==='reh'&&y.date===r.date);const isNew=!rp;
+  commit(()=>{if(!rp){const last=show.reports.find(y=>y.type==='reh');rp={id:rid(),type:'reh',date:r.date,by:last?last.by:(show.sm?show.sm+', Stage Manager':''),abs:'',tardy:'',overview:'',est:'',sched:'',actual:'',act1:'',act2:'',n:Object.fromEntries(NOTES.map(([k])=>[k,'']))};show.reports.push(rp)}rp.abs=x.abs;rp.tardy=x.tardy},true);
+  repSel=rp.id;tab='reports';header();renderTab();$('#tabs').scrollIntoView({block:'start'});status(isNew?'Started the rehearsal report with today’s attendance':'Attendance updated in the rehearsal report');return}
  if(t.dataset.callprint){openPrint(printHTML('call:'+t.dataset.callprint),'Daily call');return}
  if(t.dataset.callcopy){const r=show.reh.find(x=>x.id===t.dataset.callcopy);if(r)copyText(callText(r),'Daily call');return}
  if(t.dataset.gadd){const k=t.dataset.gadd,o={id:rid()};G[k].f.forEach(([f,,,ty])=>{o[f]=ty==='check'?0:ty==='when'?'Preshow':''});commit(()=>show[k].push(o),true);renderTab();const i=document.getElementById(`g-${k}-${o.id}-${G[k].f[0][0]}`);if(i){i.focus();i.scrollIntoView({block:'center'})}return}
@@ -126,8 +133,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
  if(t.dataset.rpadd){const ty=t.dataset.rpadd,last=show.reports.find(r=>r.type===ty),r={id:rid(),type:ty,date:today(),by:last?last.by:(show.sm?show.sm+', Stage Manager':''),abs:'',tardy:'',overview:'',est:'',sched:'',actual:'',act1:'',act2:'',n:Object.fromEntries(NOTES.map(([k])=>[k,'']))};commit(()=>show.reports.push(r),true);repSel=r.id;renderReports();const i=$('#rp-overview');if(i)i.focus();return}
  if(t.dataset.rpsel){repSel=t.dataset.rpsel;renderReports();return}
  if(t.id==='rpCopy'){const r=show.reports.find(x=>x.id===repSel);if(r)copyText(repText(r),'Report');return}
- if(t.id==='rpFill'){const r=show.reports.find(x=>x.id===repSel),rh=show.reh.find(x=>x.date===r.date);if(!rh){status('No rehearsal on the calendar for that date');return}const a=show.att[rh.id]||{},L=show.legend.signin,nm=k=>(L.find(x=>x.k===k)||{}).v||k,by={};Object.entries(a).forEach(([c,v])=>{(by[v]=by[v]||[]).push(castName(c))});
-  commit(()=>{r.abs=Object.entries(by).filter(([k])=>/^(A|EX|U)/i.test(k)).map(([k,v])=>v.join(', ')+' ('+nm(k).toLowerCase()+')').join('; ');r.tardy=(by.L||[]).join(', ')},true);renderReports();status('Filled in from the sign-in sheet');return}
+ if(t.id==='rpFill'){const r=show.reports.find(x=>x.id===repSel),rh=show.reh.find(x=>x.date===r.date);if(!rh){status('No rehearsal on the calendar for that date');return}const x=attText(rh);commit(()=>{r.abs=x.abs;r.tardy=x.tardy},true);renderReports();status('Filled in from roll');return}
  if(t.id==='rpDel'){const r=show.reports.find(x=>x.id===repSel);if(arm!=='rp'+r.id){arm='rp'+r.id;renderReports();return}arm=null;commit(()=>{show.reports=show.reports.filter(x=>x.id!==r.id)},true);repSel=null;renderReports();return}
  if(t.dataset.imp){startImport(t.dataset.imp);return}
  if(t.dataset.impgo){doImport(t.dataset.impgo);return}
@@ -143,6 +149,8 @@ document.addEventListener('change',async e=>{const t=e.target,rowOf=()=>t.closes
  if(t.dataset.ca){const c=show.rows.find(x=>x.id===rowOf());if(!c)return;const k=t.dataset.ca,v=k==='crew'?(t.checked?1:0):t.value.trim();commit(()=>{c[k]=v;if(k==='name'&&!c.initials)c.initials=v.split(/\s+/).map(w=>w[0]||'').join('').toUpperCase().slice(0,4)},true);if(k==='name'||k==='crew')keepFocus(renderCast);return}
  if(t.dataset.lg){const [id,f]=t.dataset.lg.split('|'),x=show.legend.signin.find(y=>y.id===id);if(!x)return;const v=t.value.trim();commit(()=>{if(f==='k'&&!v)show.legend.signin=show.legend.signin.filter(y=>y.id!==id);else x[f]=v},true);keepFocus(renderSignin);return}
  if(t.dataset.ds){const d=show.dist.find(x=>x.id===rowOf());if(!d)return;const k=t.dataset.ds,v=t.type==='checkbox'?(t.checked?1:0):k==='email'?t.value.trim().toLowerCase():t.value.trim();commit(()=>{d[k]=v},true);keepFocus(renderDist);return}
+ if(t.id==='rollSel'){rollReh=t.value;renderRoll();return}
+ if(t.dataset.rollt||t.dataset.rolln){const [r,c]=(t.dataset.rollt||t.dataset.rolln).split('|'),f=t.dataset.rollt?'t':'n',v=t.value.trim();commit(()=>{const n=show.attn[r]=show.attn[r]||{},x=n[c]=n[c]||{t:'',n:''};x[f]=v.slice(0,200);if(!x.t&&!x.n)delete n[c]},true);return}
  if(t.dataset.lgb){const k=t.dataset.lgb,v=t.value;commit(()=>{show.legend[k]=v.slice(0,1000)},true);return}
  if(t.dataset.pgt){const p=curPage(),v=t.value.trim();commit(()=>{p.title=v},true);keepFocus(renderBook);return}
  if(t.dataset.bl){const l=curPage().lines.find(x=>x.id===t.dataset.bl),v=t.value.trim();if(l)commit(()=>{l.b=v},true);return}
@@ -181,7 +189,7 @@ const TUT=[
   {id:'cal',t:'Build the rehearsal calendar',d:'Add each rehearsal and pick the scenes it works on. Enter actors’ conflicts, and the page warns you when someone called has a conflict.',go:['cal','#rhAdd'],done:()=>show.reh.length>=2}]},
  {id:'reh',t:'Rehearsals',i:'Run the room.',s:[
   {id:'call',t:'Post a daily call',d:'Who is called, for what, what time and where. The next one is always at the top of the page. Print it or copy it for Remind or GroupMe.',go:[null,'#callBoard']},
-  {id:'sign',t:'Keep the sign-in sheet',d:'Mark attendance each day with the symbols in your legend.',go:['signin','.agrid'],done:()=>Object.keys(show.att).length>0},
+  {id:'sign',t:'Take roll',d:'At the start of each rehearsal, open Roll &amp; sign-in and tap a button for each person. Late arrivals get the time stamped, and one click puts the attendance into the rehearsal report.',go:['signin','.roll'],done:()=>Object.keys(show.att).length>0},
   {id:'block',t:'Write blocking in the prompt book',d:'Paste a page of the script and write blocking beside each line, using your blocking legend.',go:['book','#pgAdd'],done:()=>show.pages.some(p=>p.lines.some(l=>l.b))},
   {id:'dist',t:'Set up a distribution list',d:'Add the people who get your reports and daily calls. Then one click opens an email to all of them in your own email app.',go:['dist','#dAdd'],done:()=>show.dist.length>0},
   {id:'rep',t:'Send a rehearsal report',d:'After every rehearsal: attendance, an overview, and notes for every department. Copy it into an email to the whole team.',go:['reports','[data-rpadd=reh]'],done:()=>show.reports.some(r=>r.type==='reh')}]},
