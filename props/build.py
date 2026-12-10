@@ -27,7 +27,7 @@ table.run td{vertical-align:top}table.run td div{padding:2px 0;border-bottom:1px
 .pck{list-style:none;padding:0;margin:0;display:grid;gap:4px}.pck li{color:var(--mut)}.pck li.ok{color:var(--okc);font-weight:600}
 tr.flash td{animation:fl 1.6s}@keyframes fl{0%{background:color-mix(in srgb,var(--acc) 30%,transparent)}}
 '''
-dlg=re.search(r'<dialog id="verDlg">.*?</dialog>',L0,re.S).group(0)+'\n'+re.search(r'<dialog id="signin">.*?</dialog>',L0,re.S).group(0)
+dlg=re.search(r'<dialog id="delDlg">.*?</dialog>',L0,re.S).group(0)+'\n'+re.search(r'<dialog id="verDlg">.*?</dialog>',L0,re.S).group(0)+'\n'+re.search(r'<dialog id="signin">.*?</dialog>',L0,re.S).group(0)
 dlg=dlg.replace('Sign in to Theatre Lighting Design &amp; Paperwork Lab','Sign in to Props Lab').replace("Your shows save to your account, so they're there on any computer.","Your shows save to your account, so they're there on any computer. It’s the same account as Light Lab and Sound Lab.")
 foot=re.search(r'<footer class="foot">.*?</footer>',L0).group(0)
 body='''<header class="top band"><div class="wrap">
@@ -42,7 +42,7 @@ body='''<header class="top band"><div class="wrap">
     <small>Bring in</small><button data-x="open">Open a show file…</button>
    </div></details>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
-   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="acctClasses"><b>My classes &amp; grading</b></button><label style="padding:4px 12px;font-size:13px">Your name (teachers see this)<span style="display:flex;gap:6px;margin-top:4px"><input id="myName" maxlength="80" autocomplete="name" style="flex:1;min-height:38px"><button class="btn sm" id="myNameSave" style="all:revert;min-height:38px;padding:0 10px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--bg);font:600 14px Barlow,sans-serif;cursor:pointer">Save</button></span></label><button id="signoutBtn">Sign out</button></div></details>
+   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="acctClasses"><b>My classes &amp; grading</b></button><button id="acctExport">Download my data</button><button id="acctDel">Delete my account…</button><label style="padding:4px 12px;font-size:13px">Your name (teachers see this)<span style="display:flex;gap:6px;margin-top:4px"><input id="myName" maxlength="80" autocomplete="name" style="flex:1;min-height:38px"><button class="btn sm" id="myNameSave" style="all:revert;min-height:38px;padding:0 10px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--bg);font:600 14px Barlow,sans-serif;cursor:pointer">Save</button></span></label><button id="signoutBtn">Sign out</button></div></details>
   </div>
  </div>
  <div class="revbar" id="revBar" hidden></div>
@@ -128,7 +128,7 @@ assert inp.strip().endswith('});'),inp[-200:]
 evs=open(D+'p3.js').read().replace('@@INFRA_CLICK@@',click).replace('@@INFRA_SHOW@@',shw).replace('@@INFRA_ACCT@@',acc).replace('@@CMODE@@',cm).replace('@@INPUT@@',inp)
 js=pro+open(D+'p1.js').read()+'\n'+state+open(D+'p2.js').read()+'\n'+evs+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+boot
 html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Props Lab · Theatre Props Paperwork</title>
-<meta name="description" content="Props Lab: props lists, scene-by-scene tracking, prop table layouts and labels, budgets with receipts, build logs and festival binders for theatre students.">
+<meta property="og:type" content="website"><meta name="description" content="Props Lab: props lists, scene-by-scene tracking, prop table layouts and labels, budgets with receipts, build logs and festival binders for theatre students.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>'''+css+'</style></head><body>\n'+body+'\n<script>\n{\n'+js+'\n}\n</script>\n</body></html>\n'
 os.makedirs(os.path.join(ROOT,'props','public'),exist_ok=True)

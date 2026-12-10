@@ -58,6 +58,13 @@ async function route(req, env) {
     const t = bearer(req); if (t) await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha(t)).run();
     return json({ ok: true });
   }
+  if (p === '/feedback' && m === 'POST') return feedback(req, env);
+  if (p === '/me/export' && m === 'GET') { const u = await need(req, env); return json(await exportUser(env, u)); }
+  if (p === '/me' && m === 'DELETE') {
+    const u = await need(req, env); const b = await body(req);
+    if (String(b.confirm || '').trim().toUpperCase() !== 'DELETE') bad('Type DELETE to confirm.');
+    await deleteUser(env, u.id); return json({ ok: true, deleted: true });
+  }
   if (p === '/me' && m === 'GET') { const u = await need(req, env); return json({ user: pub(u, env) }); }
   if (p === '/me' && m === 'PUT') {
     const u = await need(req, env); const b = await body(req);
@@ -133,7 +140,7 @@ async function route(req, env) {
       return json({ venue: { ...summary(row, admin), data: JSON.parse(row.data) } });
     }
     if (seg.length === 2 && m === 'PUT') {
-      if (!admin && !(mine && row.status !== 'approved')) bad('Only the teacher can change an approved venue.', 403);
+      if (!admin && !(mine && row.status !== 'approved')) bad('Only a site moderator can change a venue once it’s in the public library.', 403);
       const v = await venueBody(req);
       const status = admin ? row.status : 'pending';
       await env.DB.prepare('UPDATE venues SET name=?,city=?,state=?,search=?,data=?,status=?,updated=? WHERE id=?')
@@ -141,7 +148,7 @@ async function route(req, env) {
       return json({ ok: true, status });
     }
     if (seg.length === 2 && m === 'DELETE') {
-      if (!admin && !(mine && row.status !== 'approved')) bad('Only the teacher can delete an approved venue.', 403);
+      if (!admin && !(mine && row.status !== 'approved')) bad('Only a site moderator can remove a venue once it’s in the public library.', 403);
       await env.DB.prepare('DELETE FROM venues WHERE id=?').bind(id).run();
       return json({ ok: true });
     }
@@ -223,6 +230,7 @@ async function emailStart(req, env) {
   const email = String(b.email || '').trim().toLowerCase();
   if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email)) bad('Enter a full email address.');
   if (!domainOk(email, env)) bad('This site only accepts school email addresses.', 403);
+  await ipLimit(env, req, 'code', 200);
   const now = Date.now();
   const prev = await env.DB.prepare('SELECT * FROM login_codes WHERE email=?').bind(email).first();
   let sendsHour = 1, hourStart = now;
@@ -247,6 +255,61 @@ async function emailStart(req, env) {
     }),
   });
   if (!r.ok) { console.error('email send failed', r.status, await r.text()); bad('The sign-in email could not be sent. Try again, or use Google sign-in.', 502); }
+  return json({ ok: true });
+}
+
+// ---------- public use: limits, account deletion, export, contact ----------
+async function ipLimit(env, req, kind, max) {
+  const ip = req.headers.get('CF-Connecting-IP') || 'local', key = kind + ':' + ip, now = Date.now();
+  const r = await env.DB.prepare('SELECT n,start FROM ip_limits WHERE k=?').bind(key).first();
+  if (r && now - r.start < 3600000) {
+    if (r.n >= max) bad('Too many requests from this network right now. Try again in an hour.', 429);
+    await env.DB.prepare('UPDATE ip_limits SET n=n+1 WHERE k=?').bind(key).run();
+  } else await env.DB.prepare('INSERT INTO ip_limits (k,n,start) VALUES (?,1,?) ON CONFLICT(k) DO UPDATE SET n=1,start=excluded.start').bind(key, now).run();
+}
+async function deleteUser(env, uid) {
+  const q = (sql, ...a) => env.DB.prepare(sql).bind(...a).run();
+  const shows = (await env.DB.prepare('SELECT id FROM shows WHERE user_id=?').bind(uid).all()).results.map(r => r.id);
+  for (const id of shows) for (const t of ['show_versions', 'show_links', 'show_members', 'show_shares']) await q(`DELETE FROM ${t} WHERE show_id=?`, id);
+  await q('DELETE FROM shows WHERE user_id=?', uid);
+  await q('DELETE FROM show_members WHERE user_id=?', uid);
+  await q('UPDATE show_shares SET lock_user=NULL WHERE lock_user=?', uid);
+  const cls = (await env.DB.prepare('SELECT id FROM classes WHERE teacher_id=?').bind(uid).all()).results.map(r => r.id);
+  for (const c of cls) for (const t of ['submissions', 'assignments', 'enrollments']) await q(`DELETE FROM ${t} WHERE class_id=?`, c);
+  await q('DELETE FROM classes WHERE teacher_id=?', uid);
+  await q('DELETE FROM submissions WHERE user_id=?', uid);
+  await q('DELETE FROM enrollments WHERE user_id=?', uid);
+  await q('DELETE FROM stock WHERE user_id=?', uid);
+  await q('UPDATE venues SET submitted_by=NULL WHERE submitted_by=?', uid);
+  await q('DELETE FROM sessions WHERE user_id=?', uid);
+  const u = await env.DB.prepare('SELECT email FROM users WHERE id=?').bind(uid).first();
+  if (u) await q('DELETE FROM login_codes WHERE email=?', u.email);
+  await q("UPDATE feedback SET user_id='', email='' WHERE user_id=?", uid);
+  await q('DELETE FROM users WHERE id=?', uid);
+}
+async function exportUser(env, u) {
+  const shows = (await env.DB.prepare('SELECT data,app FROM shows WHERE user_id=? OR id IN (SELECT show_id FROM show_members WHERE user_id=?)').bind(u.id, u.id).all()).results.map(r => Object.assign(parseJ(r.data, {}), { app: r.app }));
+  const teaching = (await env.DB.prepare('SELECT id,name,code,created FROM classes WHERE teacher_id=?').bind(u.id).all()).results;
+  const enrolled = (await env.DB.prepare('SELECT c.name,e.joined FROM enrollments e JOIN classes c ON c.id=e.class_id WHERE e.user_id=?').bind(u.id).all()).results;
+  const subs = (await env.DB.prepare('SELECT title,submitted,grade,feedback,notes,scores,returned FROM submissions WHERE user_id=?').bind(u.id).all()).results.map(r => r.returned ? r : { title: r.title, submitted: r.submitted });
+  const stock = await env.DB.prepare('SELECT data FROM stock WHERE user_id=?').bind(u.id).first();
+  return { exported: new Date().toISOString(), account: { email: u.email, name: u.name }, shows, classes_teaching: teaching, classes_joined: enrolled, turn_ins: subs, props_storage: stock ? parseJ(stock.data, []) : [] };
+}
+async function feedback(req, env) {
+  await ipLimit(env, req, 'fb', 10);
+  const b = await body(req), msg = cleanML(b.message, 4000), email = clean(b.email, 200), page = clean(b.page, 200);
+  if (msg.length < 3) bad('Type a message first.');
+  if (email && !/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email)) bad('That email address doesn’t look right. Leave it blank if you don’t want a reply.');
+  const u = await who(req, env);
+  await env.DB.prepare('INSERT INTO feedback (id,created,user_id,email,page,message) VALUES (?,?,?,?,?,?)').bind(rid(14), Date.now(), u ? u.id : '', email || (u ? u.email : ''), page, msg).run();
+  const to = String(env.ADMIN_EMAILS || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (emailEnabled(env) && to.length && env.DEV_SHOW_CODE !== '1') {
+    const reply = email || (u ? u.email : '');
+    try {
+      await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ from: env.EMAIL_FROM, to, subject: 'Theatre Lab feedback' + (page ? ' from ' + page : ''), text: `${msg}\n\n— ${reply || 'no reply address'}${page ? '\nPage: ' + page : ''}` }, reply ? { reply_to: reply } : {})) });
+    } catch (e) { }
+  }
   return json({ ok: true });
 }
 

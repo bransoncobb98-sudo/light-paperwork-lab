@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Props Lab · Theatre Props Paperwork</title>
-<meta name="description" content="Props Lab: props lists, scene-by-scene tracking, prop table layouts and labels, budgets with receipts, build logs and festival binders for theatre students.">
+<meta property="og:type" content="website"><meta name="description" content="Props Lab: props lists, scene-by-scene tracking, prop table layouts and labels, budgets with receipts, build logs and festival binders for theatre students.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday classroom tool, exact like a real electrics shop
@@ -265,7 +265,7 @@ tr.flash td{animation:fl 1.6s}@keyframes fl{0%{background:color-mix(in srgb,var(
     <small>Bring in</small><button data-x="open">Open a show file…</button>
    </div></details>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
-   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="acctClasses"><b>My classes &amp; grading</b></button><label style="padding:4px 12px;font-size:13px">Your name (teachers see this)<span style="display:flex;gap:6px;margin-top:4px"><input id="myName" maxlength="80" autocomplete="name" style="flex:1;min-height:38px"><button class="btn sm" id="myNameSave" style="all:revert;min-height:38px;padding:0 10px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--bg);font:600 14px Barlow,sans-serif;cursor:pointer">Save</button></span></label><button id="signoutBtn">Sign out</button></div></details>
+   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="acctClasses"><b>My classes &amp; grading</b></button><button id="acctExport">Download my data</button><button id="acctDel">Delete my account…</button><label style="padding:4px 12px;font-size:13px">Your name (teachers see this)<span style="display:flex;gap:6px;margin-top:4px"><input id="myName" maxlength="80" autocomplete="name" style="flex:1;min-height:38px"><button class="btn sm" id="myNameSave" style="all:revert;min-height:38px;padding:0 10px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--bg);font:600 14px Barlow,sans-serif;cursor:pointer">Save</button></span></label><button id="signoutBtn">Sign out</button></div></details>
   </div>
  </div>
  <div class="revbar" id="revBar" hidden></div>
@@ -280,9 +280,18 @@ tr.flash td{animation:fl 1.6s}@keyframes fl{0%{background:color-mix(in srgb,var(
 </div></section>
 <div class="shell" id="shell"><nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
 <main class="band"><div class="wrap" id="view"></div></main></div>
-<footer class="foot"><span>Made by a theatre teacher for theatre students.</span> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
+<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher.</span> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
 <div id="lists" hidden></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
+<dialog id="delDlg"><div class="dlg">
+ <h2>Delete your account?</h2>
+ <p style="margin:0 0 10px">This permanently deletes, in Light Lab, Sound Lab and Props Lab:</p>
+ <ul style="margin:0 0 10px;padding-left:1.2em"><li>every show saved to your account, with its history and view-only links</li><li>the classes you teach, with their assignments and your students’ turn-ins</li><li>your own turn-ins and grades, and your props storage list</li></ul>
+ <p style="margin:0 0 10px">It can’t be undone. Use <b>Download my data</b> first if you want a copy. Shows other people shared with you stay with them.</p>
+ <label for="delConfirm">Type DELETE to confirm</label><input id="delConfirm" autocomplete="off" style="width:100%">
+ <p class="err" id="delErr" aria-live="polite"></p>
+ <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn" id="delCancel">Cancel</button><button class="btn dng" id="delGo">Delete my account</button></div>
+</div></dialog>
 <dialog id="verDlg"><div class="dlg" style="max-width:720px">
  <h2>History</h2>
  <div id="verBody"></div>
@@ -294,8 +303,8 @@ tr.flash td{animation:fl 1.6s}@keyframes fl{0%{background:color-mix(in srgb,var(
  <div id="gwrap"><div id="gbtn"></div><p class="note" id="gnote" hidden style="text-align:center">If your school blocks Google sign-in, use an email code instead.</p></div>
  <div class="or" id="orline">or get a code by email</div>
  <div id="ewrap">
-  <label for="em">School email</label>
-  <div class="row"><input id="em" type="email" autocomplete="email" placeholder="name@school.org"><button class="btn pri" id="emSend">Email me a code</button></div>
+  <label for="em">Email</label>
+  <div class="row"><input id="em" type="email" autocomplete="email" placeholder="you@example.com"><button class="btn pri" id="emSend">Email me a code</button></div>
   <div id="codeRow" hidden><label for="emCode" style="margin-top:12px">6-digit code from the email</label>
   <div class="row"><input id="emCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><button class="btn pri" id="emVerify">Sign in</button></div></div>
  </div>
@@ -572,6 +581,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   try{const d=await api('POST','/auth/email/start',{email:em,app:APP});$('#codeRow').hidden=false;$('#sinErr').textContent=d.dev_code?'Test mode code: '+d.dev_code:'Check your email for a 6-digit code (look in spam too).';$('#emCode').focus()}catch(err){$('#sinErr').textContent=err.message}
   setTimeout(()=>{t.disabled=false},2000);return}
  if(t.id==='emVerify'){finishSignin(api('POST','/auth/email/verify',{email:$('#em').value.trim(),code:$('#emCode').value.trim()}));return}
+ if(t.id==='acctExport'){$('#acctMenu').open=false;try{const d=await api('GET','/me/export'),u=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='my theatre lab data.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);status('Downloaded all your data from Light Lab, Sound Lab and Props Lab')}catch(err){status(err.message)}return}
+ if(t.id==='acctDel'){$('#acctMenu').open=false;$('#delConfirm').value='';$('#delErr').textContent='';try{$('#delDlg').showModal()}catch(x){$('#delDlg').setAttribute('open','')}$('#delConfirm').focus();return}
+ if(t.id==='delCancel'){$('#delDlg').close();return}
+ if(t.id==='delGo'){t.disabled=true;try{await api('DELETE','/me',{confirm:$('#delConfirm').value});$('#delDlg').close();signedOut('Your account was deleted, along with everything saved to it.')}catch(err){$('#delErr').textContent=err.message}t.disabled=false;return}
  if(t.id==='signoutBtn'){$('#acctMenu').open=false;await push();try{await api('POST','/auth/logout')}catch(err){}signedOut();return}
  if(t.id==='undo')return undo();
  if(t.dataset.open){openShow(lib[t.dataset.open]);status('Opened');return}
