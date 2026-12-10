@@ -74,12 +74,17 @@ function diffShows(a,b){b=normalize(clone(b));const out=[],S=o=>JSON.stringify(o
  cmp('character',a.rows,b.rows,lab);cmp('scene',a.scenes,b.scenes,s=>s.name);cmp('look',a.looks,b.looks,l=>lookLab(l));Object.keys(G).forEach(k=>{if(S(a[k])!==S(b[k]))out.push(G[k].t+' changed')});[['plot','Costume plot'],['qc','Quick-change plans'],['meas','Measurements'],['exp','Expenses'],['packet','Thespy packet']].forEach(([k,l])=>{if(S(a[k])!==S(b[k]))out.push(l+' changed')});return out}
 // ---------- events ----------
 const swapArr=(a,id,d)=>{const i=a.findIndex(x=>x.id===id),j=i+d;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]};
-async function startImport(app){imp={app,loading:true,shows:[]};$('#impBox').innerHTML=impHTML();try{imp.shows=(await api('GET','/shows?app='+app)).shows;imp.loading=false}catch(e){imp=null;status(e.message)}if(tab==='plot')$('#impBox').innerHTML=impHTML()}
-function doImport(id){const s=imp.shows.find(x=>x.id===id);if(!s)return;let nc=0,ns=0,np=0;
- commit(()=>{const cmap={},smap={};(s.scenes||[]).forEach(x=>{let m=show.scenes.find(y=>low(y.name)===low(x.name));if(!m){m={id:rid(),act:S1(x.act,20),name:S1(x.name,80),where:S1(x.script,200),inter:0};show.scenes.push(m);ns++}smap[x.id]=m.id});
-  (s.rows||[]).filter(c=>!c.crew).forEach(c=>{const nm=S1(c.role||c.name,80);let m=show.rows.find(y=>low(y.name)===low(nm));if(!m){m={id:rid(),name:nm,actor:S1(c.role?c.name:'',80),notes:''};show.rows.push(m);nc++}else if(!m.actor&&c.role)m.actor=S1(c.name,80);cmap[c.id]=m.id});
-  Object.entries(s.ins||{}).forEach(([c,sc])=>{const ci=cmap[c];if(!ci)return;Object.keys(sc||{}).forEach(x=>{const si=smap[x];if(!si)return;const p=show.plot[ci]=show.plot[ci]||{};if(!p[si]){p[si]='?';np++}})})},true);
- imp=null;renderPlot();status(`Brought in ${nc} character${nc===1?'':'s'}, ${ns} scene${ns===1?'':'s'} and ${np} scene appearance${np===1?'':'s'} from “${s.name}”.`)}
+async function startImport(app){imp={app,loading:true,shows:[]};const b=$('#impBox');if(b)b.innerHTML=impHTML();try{imp.shows=(await api('GET','/shows?app='+app)).shows;imp.loading=false}catch(e){imp=null;status(e.message)}const b2=$('#impBox');if(b2)b2.innerHTML=impHTML()}
+// an SM Lab role like "Nora / Townsperson" becomes two characters played by the same actor
+const smRoles=c=>{const r=String(c.role||'').split(/\s*[\/;,]\s*/).map(x=>x.trim()).filter(Boolean);return r.length?r:[c.name]};
+function importSM(s){let nc=0,nu=0,ns=0,np=0;const cmap={},smap={};
+ commit(()=>{if(impOpt.scenes||impOpt.ins)(s.scenes||[]).forEach(x=>{let m=show.scenes.find(y=>low(y.name)===low(x.name));if(!m){if(!impOpt.scenes)return;m={id:rid(),act:S1(x.act,20),name:S1(x.name,80),where:S1(x.script,200),inter:0};show.scenes.push(m);ns++}smap[x.id]=m.id});
+  (s.rows||[]).filter(c=>!c.crew&&(c.name||c.role)).forEach(c=>{const actor=c.role?S1(c.name,80):'';cmap[c.id]=[];smRoles(c).forEach(role=>{const nm=S1(role,80);let m=show.rows.find(y=>low(y.name)===low(nm));
+   if(!m){m={id:rid(),name:nm,actor,notes:''};show.rows.push(m);nc++}else if(actor&&m.actor!==actor){m.actor=actor;nu++}cmap[c.id].push(m.id)})});
+  if(impOpt.ins)Object.entries(s.ins||{}).forEach(([c,sc])=>{(cmap[c]||[]).forEach(ci=>{Object.keys(sc||{}).forEach(x=>{const si=smap[x];if(!si)return;const p=show.plot[ci]=show.plot[ci]||{};if(!p[si]){p[si]='?';np++}})})})},true);
+ imp=null;renderTab();status(`From “${s.name||'the SM Lab show'}”: ${nc} new character${nc===1?'':'s'}${nu?`, ${nu} updated with a new actor`:''}${ns?`, ${ns} scene${ns===1?'':'s'}`:''}${np?`, ${np} scene appearance${np===1?'':'s'}`:''}.`)}
+function doImport(id){const s=imp.shows.find(x=>x.id===id);if(s)importSM(s)}
+function impFromFile(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>{const f=i.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const s=JSON.parse(String(rd.result||''));if(!s||!Array.isArray(s.rows)||(s.app!=='sm'&&s.format!=='sm-lab'))throw 0;importSM(s)}catch(e){status('That file isn’t an SM Lab show. In SM Lab, use Export & import, then Show file backup (.json).')}};rd.readAsText(f)};i.click()}
 document.addEventListener('click',async e=>{const t=e.target.closest('button,[data-chsel]');if(!t)return;
  if(t.dataset.t){tab=t.dataset.t;header();renderTab();if(!t.closest('#tabs'))$('#tabs').scrollIntoView({block:'start'});return}
  if(t.dataset.go){tab=t.dataset.go;header();renderTab();$('#tabs').scrollIntoView({block:'start'});return}
@@ -119,15 +124,16 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
  if(t.dataset.scmv){const [id,d]=t.dataset.scmv.split(':');commit(()=>swapArr(show.scenes,id,+d),true);renderPlot();return}
  if(t.dataset.scdel){const id=t.dataset.scdel;if(arm!=='s'+id){arm='s'+id;renderPlot();return}arm=null;commit(()=>{show.scenes=show.scenes.filter(s=>s.id!==id);for(const k in show.plot)delete show.plot[k][id];for(const k in show.qc)if(k.endsWith('|'+id))delete show.qc[k]},true);renderPlot();return}
  if(t.dataset.imp){startImport(t.dataset.imp);return}
+ if(t.id==='impFile'){impFromFile();return}
  if(t.dataset.impgo){doImport(t.dataset.impgo);return}
- if(t.id==='impX'){imp=null;renderPlot();return}
+ if(t.id==='impX'){imp=null;renderTab();return}
  if(t.id==='exAdd'){const x={id:rid(),char:'',item:'',store:'',date:today(),amt:'',receipt:''};commit(()=>show.exp.push(x),true);renderBudget();const i=$('#ek-'+x.id+'-item');if(i)i.focus();return}
  if(t.dataset.exdel){const id=t.dataset.exdel;if(arm!=='e'+id){arm='e'+id;renderBudget();return}arm=null;commit(()=>{show.exp=show.exp.filter(x=>x.id!==id)},true);renderBudget();return}
  if(t.dataset.erec){const x=show.exp.find(y=>y.id===t.dataset.erec);pickImages(false,700,([img])=>{if(!roomFor(img.length))return;commit(()=>{x.receipt=img},true);renderBudget()});return}
  if(t.dataset.pkadd){const k=t.dataset.pkadd;pickImages(true,800,imgs=>{const add=imgs.slice(0,8-show.packet[k].length);if(!roomFor(add.join('').length))return;commit(()=>{add.forEach(img=>show.packet[k].push({id:rid(),img,cap:''}))},true);renderBinder()});return}
  if(t.dataset.pkdel){const [k,id]=t.dataset.pkdel.split('|');commit(()=>{show.packet[k]=show.packet[k].filter(x=>x.id!==id)},true);renderBinder();return}
 });
-document.addEventListener('change',async e=>{const t=e.target,rowOf=()=>t.closest('[data-rid]')&&t.closest('[data-rid]').dataset.rid;
+document.addEventListener('change',async e=>{if(e.target.id==='impScenes'||e.target.id==='impIns'){impOpt[e.target.id==='impScenes'?'scenes':'ins']=e.target.checked;return}const t=e.target,rowOf=()=>t.closest('[data-rid]')&&t.closest('[data-rid]').dataset.rid;
  if(t.dataset.g){const [k,id,f]=t.dataset.g.split('|'),x=show[k].find(y=>y.id===id);if(!x)return;const v=t.type==='checkbox'?(t.checked?1:0):t.value.trim();commit(()=>{x[f]=v},true);return}
  if(t.dataset.ch){const c=charOf(sel);if(!c)return;const k=t.dataset.ch,v=t.value.trim();commit(()=>{c[k]=v.slice(0,k==='notes'?600:80)},true);if(k!=='notes')keepFocus(renderChars);return}
  if(t.dataset.lk){const [id,f]=t.dataset.lk.split('|'),l=lookOf(id);if(!l)return;const v=f==='desc'?t.value:t.value.trim();commit(()=>{l[f]=v.slice(0,f==='desc'?1200:80)},true);if(f==='n'||f==='name')keepFocus(renderChars);return}

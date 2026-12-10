@@ -13,6 +13,7 @@ def must(s,a,b,cnt=1):
     assert s.count(a)==cnt,(a[:80],s.count(a));return s.replace(a,b)
 css=L0[L0.index('<style>')+7:L0.index('</style>')]
 css+='''
+.impopts{display:inline-flex;gap:14px;flex-wrap:wrap}.impopts label{display:inline-flex!important;gap:5px;align-items:center;margin:0;font-weight:400}
 .app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}
 .callcard{border:2px solid var(--blue);border-radius:12px;padding:12px 16px;background:var(--bg)}.callcard.empty{border-style:dashed;color:var(--mut)}
 .story{display:grid;gap:3px;overflow-x:auto;padding-bottom:4px}.sth{font:600 12px/1.15 Barlow,sans-serif;color:var(--mut);text-align:center;align-self:end;padding:0 2px 2px}.sth.inter{border-left:3px double var(--mut)}.stc{font:600 14px/1.1 Barlow,sans-serif;color:var(--ink);align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stc small{display:block;font-weight:400;font-size:11px;color:var(--mut)}
