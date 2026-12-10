@@ -74,7 +74,7 @@ function diffShows(a,b){b=normalize(clone(b));const out=[],S=o=>JSON.stringify(o
  cmp('character',a.rows,b.rows,lab);cmp('scene',a.scenes,b.scenes,s=>s.name);cmp('look',a.looks,b.looks,l=>lookLab(l));Object.keys(G).forEach(k=>{if(S(a[k])!==S(b[k]))out.push(G[k].t+' changed')});[['plot','Costume plot'],['qc','Quick-change plans'],['meas','Measurements'],['exp','Expenses'],['packet','Thespy packet']].forEach(([k,l])=>{if(S(a[k])!==S(b[k]))out.push(l+' changed')});return out}
 // ---------- events ----------
 const swapArr=(a,id,d)=>{const i=a.findIndex(x=>x.id===id),j=i+d;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]};
-async function startImport(app){imp={app,loading:true,shows:[]};const b=$('#impBox');if(b)b.innerHTML=impHTML();try{imp.shows=(await api('GET','/shows?app='+app)).shows;imp.loading=false}catch(e){imp=null;status(e.message)}const b2=$('#impBox');if(b2)b2.innerHTML=impHTML()}
+async function startImport(app){imp={app,loading:true,shows:[]};const b=$('#impBox');if(b)b.innerHTML=impHTML();try{const [A,B]=await Promise.all([api('GET','/shows?app='+app),api('GET','/productions/library?app='+app).catch(()=>({shows:[]}))]);imp.shows=A.shows.concat(B.shows.filter(x=>!A.shows.some(y=>y.id===x.id)));imp.loading=false}catch(e){imp=null;status(e.message)}const b2=$('#impBox');if(b2)b2.innerHTML=impHTML()}
 // an SM Lab role like "Nora / Townsperson" becomes two characters played by the same actor
 const smRoles=c=>{const r=String(c.role||'').split(/\s*[\/;,]\s*/).map(x=>x.trim()).filter(Boolean);return r.length?r:[c.name]};
 function importSM(s){let nc=0,nu=0,ns=0,np=0;const cmap={},smap={};

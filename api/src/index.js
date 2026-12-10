@@ -9,6 +9,8 @@ const MAX_VENUE_BYTES = 400_000;
 const MAX_SHOWS = 300;
 
 import { makeLti } from './lti.js';
+import { makeProd } from './prod.js';
+let prodRoute;
 let ltiRoute;
 export default {
   async fetch(req, env) {
@@ -63,6 +65,7 @@ async function route(req, env) {
   if (p === '/feedback' && m === 'POST') return feedback(req, env);
   if (seg[0] === 'f' && seg.length === 2) return publicForm(req, env, seg[1], m);
   if (seg[0] === 'forms') return formRoutes(req, env, url, seg, m);
+  if (seg[0] === 'productions') { prodRoute = prodRoute || makeProd({ json, bad, need, clean, cleanML, rid, parseJ, body, newCode, showAccess, appOf }); return prodRoute(req, env, url, seg, m); }
   if (seg[0] === 'lti') { ltiRoute = ltiRoute || makeLti({ json, bad, need, clean, rid, sha, parseJ, freshCode, body, pub, SESSION_MS: SESSION_DAYS * DAY }); return ltiRoute(req, env, url, seg, m); }
   if (p === '/me/export' && m === 'GET') { const u = await need(req, env); return json(await exportUser(env, u)); }
   if (p === '/me' && m === 'DELETE') {
@@ -397,6 +400,9 @@ async function deleteUser(env, uid) {
   for (const c of cls) for (const t of ['lti_contexts', 'lti_links']) await q(`DELETE FROM ${t} WHERE class_id=?`, c);
   await q('DELETE FROM classes WHERE teacher_id=?', uid);
   for (const t of ['lti_users', 'lti_codes', 'lti_dl']) await q(`DELETE FROM ${t} WHERE user_id=?`, uid);
+  for (const pr of (await env.DB.prepare('SELECT id FROM productions WHERE owner_id=?').bind(uid).all()).results) { for (const t of ['production_shows', 'production_members']) await q(`DELETE FROM ${t} WHERE production_id=?`, pr.id); await q('DELETE FROM productions WHERE id=?', pr.id); }
+  await q('DELETE FROM production_members WHERE user_id=?', uid);
+  await q('DELETE FROM production_shows WHERE added_by=?', uid);
   await q('DELETE FROM submissions WHERE user_id=?', uid);
   for (const f of (await env.DB.prepare('SELECT id FROM forms WHERE user_id=?').bind(uid).all()).results) await q('DELETE FROM form_responses WHERE form_id=?', f.id);
   await q('DELETE FROM forms WHERE user_id=?', uid);

@@ -502,7 +502,7 @@ function impHTML(){const fileBtn='<button class="btn sm" id="impFile">Open an SM
  if(!acct.user)return `<p style="margin:0"><b>Import characters and cast from SM Lab.</b> Sign in to choose one of your SM Lab shows, or open a show file the stage manager downloaded. <button class="btn sm" data-signin="1">Sign in</button>${fileBtn}</p>`;
  if(!imp)return `<p class="tool" style="margin:0"><b>Import characters and cast from SM Lab</b><button class="btn sm pri" data-imp="sm">Choose an SM Lab show</button>${fileBtn}</p><p class="note" style="margin:4px 0 0">Each role becomes a character with the actor who plays it. Crew are left out. Bringing in again updates who plays each part.</p>`;
  if(imp.loading)return '<p class="note" style="margin:0">Loading your shows…</p>';
- return `<p style="margin:0 0 8px"><b>Choose an SM Lab show</b> <span class="note">yours, or shared with you</span></p><p class="tool" style="margin:0 0 8px">Also bring in: ${opts}</p>${imp.shows.length?`<div class="list">${imp.shows.map(s=>`<div class="item"><span>${esc(s.name||'Untitled')} · ${(s.rows||[]).filter(c=>!c.crew).length} in the cast · ${(s.scenes||[]).length} scenes</span><button class="btn sm pri" data-impgo="${esc(s.id)}">Import</button></div>`).join('')}</div>`:'<p class="note">No SM Lab shows in your account yet.</p>'}<p style="margin:8px 0 0"><button class="btn sm" id="impX">Cancel</button></p>`}
+ return `<p style="margin:0 0 8px"><b>Choose an SM Lab show</b> <span class="note">yours, or shared with you</span></p><p class="tool" style="margin:0 0 8px">Also bring in: ${opts}</p>${imp.shows.length?`<div class="list">${imp.shows.map(s=>`<div class="item"><span>${esc(s.name||'Untitled')}${s._prod?` <small class="note">from ${esc(s._prod.owner)} · ${esc(s._prod.production)}</small>`:''} · ${(s.rows||[]).filter(c=>!c.crew).length} in the cast · ${(s.scenes||[]).length} scenes</span><button class="btn sm pri" data-impgo="${esc(s.id)}">Import</button></div>`).join('')}</div>`:'<p class="note">No SM Lab shows in your account yet.</p>'}<p style="margin:8px 0 0"><button class="btn sm" id="impX">Cancel</button></p>`}
 let impOpt={scenes:true,ins:true};
 // piece list
 function renderPieces(){const all=allPieces(),F=[['all','All'],['need','Still needed'],['Pull from stock','Pull list'],['buy','To buy, rent or borrow'],['Build','Build list']];
@@ -663,7 +663,7 @@ function diffShows(a,b){b=normalize(clone(b));const out=[],S=o=>JSON.stringify(o
  cmp('character',a.rows,b.rows,lab);cmp('scene',a.scenes,b.scenes,s=>s.name);cmp('look',a.looks,b.looks,l=>lookLab(l));Object.keys(G).forEach(k=>{if(S(a[k])!==S(b[k]))out.push(G[k].t+' changed')});[['plot','Costume plot'],['qc','Quick-change plans'],['meas','Measurements'],['exp','Expenses'],['packet','Thespy packet']].forEach(([k,l])=>{if(S(a[k])!==S(b[k]))out.push(l+' changed')});return out}
 // ---------- events ----------
 const swapArr=(a,id,d)=>{const i=a.findIndex(x=>x.id===id),j=i+d;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]};
-async function startImport(app){imp={app,loading:true,shows:[]};const b=$('#impBox');if(b)b.innerHTML=impHTML();try{imp.shows=(await api('GET','/shows?app='+app)).shows;imp.loading=false}catch(e){imp=null;status(e.message)}const b2=$('#impBox');if(b2)b2.innerHTML=impHTML()}
+async function startImport(app){imp={app,loading:true,shows:[]};const b=$('#impBox');if(b)b.innerHTML=impHTML();try{const [A,B]=await Promise.all([api('GET','/shows?app='+app),api('GET','/productions/library?app='+app).catch(()=>({shows:[]}))]);imp.shows=A.shows.concat(B.shows.filter(x=>!A.shows.some(y=>y.id===x.id)));imp.loading=false}catch(e){imp=null;status(e.message)}const b2=$('#impBox');if(b2)b2.innerHTML=impHTML()}
 // an SM Lab role like "Nora / Townsperson" becomes two characters played by the same actor
 const smRoles=c=>{const r=String(c.role||'').split(/\s*[\/;,]\s*/).map(x=>x.trim()).filter(Boolean);return r.length?r:[c.name]};
 function importSM(s){let nc=0,nu=0,ns=0,np=0;const cmap={},smap={};
@@ -891,6 +891,17 @@ document.addEventListener('change',e=>{const t=e.target;if(!csvSt)return;
 const csvBtn=(key,label)=>`<button class="btn" data-csv="${key}">${label||'Import from a spreadsheet'}</button>`;
 // find-or-add helper: match by a name-like key, case-insensitive
 const csvMatch=(arr,key,v)=>arr.find(x=>low(x[key])===low(v));
+
+// ---------- production budget: when this show is linked to a production on labs.mchstheatre.com,
+// the technical director's budget for this department fills in here and can only be changed there ----------
+const prodInfo={};
+async function prodCheck(){if(!acct.user||!API||!show||show.sample||viewLink||rev)return;const id=show.id,x=prodInfo[id];if(x&&(x.busy||Date.now()-x.at<60000))return prodDecorate();prodInfo[id]={busy:1,at:0};
+ try{const d=await api('GET','/productions/for-show?id='+encodeURIComponent(id)),P=d.productions||[],p=P.find(y=>y.budget!=null)||P[0]||null;prodInfo[id]={at:Date.now(),p};
+  if(p&&p.budget!=null&&show.id===id&&String(show.budget)!==String(p.budget)){show.budget=String(p.budget);save();header();if(tab==='budget')renderTab()}}
+ catch(e){prodInfo[id]={at:Date.now(),p:null}}prodDecorate()}
+function prodDecorate(){const i=document.getElementById('budget');if(!i||i.dataset.pd)return;const x=prodInfo[show.id],p=x&&x.p;if(!p||p.budget==null)return;
+ i.dataset.pd='1';i.disabled=true;i.title='Set by the technical director';i.insertAdjacentHTML('afterend',`<span class="note" style="margin-left:6px">set by the TD for ${esc(p.name)}</span>`)}
+new MutationObserver(()=>{if(document.getElementById('budget'))prodCheck()}).observe(document.getElementById('view'),{childList:true});
 
 // ---------- saving ----------
 const mode=()=>inClaude&&db?'claude':acct.user?'account':'local';

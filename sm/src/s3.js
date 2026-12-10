@@ -73,7 +73,7 @@ function openMailto(kind,ref){const r=mailRef(kind,ref);if(!r)return;const to=di
 const swapArr=(a,id,d)=>{const i=a.findIndex(x=>x.id===id),j=i+d;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]};
 const curPage=()=>show.pages.find(p=>p.id===pageSel);
 async function copyText(t,what){try{await navigator.clipboard.writeText(t);status(what+' copied. Paste it into an email, Remind or GroupMe.')}catch(e){status('Copy was blocked by the browser')}}
-async function startImport(app){imp={app,loading:true,shows:[]};$('#impBox').innerHTML=impHTML();try{imp.shows=(await api('GET','/shows?app='+app)).shows;imp.loading=false}catch(e){imp=null;status(e.message)}if(tab==='tracking')$('#impBox').innerHTML=impHTML()}
+async function startImport(app){imp={app,loading:true,shows:[]};$('#impBox').innerHTML=impHTML();try{const [A,B]=await Promise.all([api('GET','/shows?app='+app),api('GET','/productions/library?app='+app).catch(()=>({shows:[]}))]);imp.shows=A.shows.concat(B.shows.filter(x=>!A.shows.some(y=>y.id===x.id)));imp.loading=false}catch(e){imp=null;status(e.message)}if(tab==='tracking')$('#impBox').innerHTML=impHTML()}
 function doImport(id){const s=imp.shows.find(x=>x.id===id);if(!s)return;let n=0;
  commit(()=>{if(imp.app==='light'){(s.cues||[]).forEach(c=>{if(show.lx.some(x=>x.n===String(c.n)))return;show.lx.push({id:rid(),n:String(c.n||''),act:'',line:'',time:String(c.up||''),desc:String(c.label||'')});n++})}
   if(imp.app==='sound'){(s.rows||[]).forEach(c=>{if(show.sq.some(x=>x.n===String(c.n)))return;show.sq.push({id:rid(),n:String(c.n||''),act:String(c.act||''),line:String(c.call||''),time:String(c.dur||''),desc:String(c.desc||'')});n++})}

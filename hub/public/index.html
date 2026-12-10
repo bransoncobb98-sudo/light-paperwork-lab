@@ -241,7 +241,7 @@ tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
 .app a.sib.home{margin:0 12px 0 0;border:1px solid currentColor;border-radius:999px;padding:1px 10px;opacity:.95;text-decoration:none}
 
 a.btn{text-decoration:none;display:inline-flex;align-items:center}
-[hidden]{display:none!important}.fcust{display:grid;gap:12px;max-width:640px}.fcust label{display:grid;gap:4px}.fq{border:0;padding:0;margin:0}.fq legend{padding:0;margin-bottom:4px}.fopt{display:inline-flex!important;gap:6px;align-items:center;margin:0 16px 6px 0;font-weight:400}.req{color:var(--acc)}.codebox{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}.codebox label{margin:0}#fcode{text-transform:uppercase;letter-spacing:.1em;font-weight:600}
+[hidden]{display:none!important}.prod{margin-top:10px}.prodh{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:flex-start}.pname{font:600 20px Barlow,sans-serif;min-width:16em;max-width:100%}.pcode{display:grid;gap:4px;justify-items:start}.pcode small{color:var(--mut)}.pcode .code{font-size:26px;letter-spacing:.12em}.pbud td,.pbud th{white-space:nowrap}.pbud .dol{display:inline-flex;align-items:center;gap:2px}.pbud input{width:7em;text-align:right;min-height:34px}.pbud td.over{color:var(--acc);font-weight:700}.prodtabs{display:flex;flex-wrap:wrap;gap:6px}.fcust{display:grid;gap:12px;max-width:640px}.fcust label{display:grid;gap:4px}.fq{border:0;padding:0;margin:0}.fq legend{padding:0;margin-bottom:4px}.fopt{display:inline-flex!important;gap:6px;align-items:center;margin:0 16px 6px 0;font-weight:400}.req{color:var(--acc)}.codebox{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}.codebox label{margin:0}#fcode{text-transform:uppercase;letter-spacing:.1em;font-weight:600}
 .fform{margin-top:20px;max-width:760px}.fform>label{display:grid;gap:4px;margin:10px 0}.fform select{min-height:44px;font-size:16px}.fform h3{margin:16px 0 6px}
 .fconf{display:grid;gap:6px}.fc{display:grid;grid-template-columns:minmax(9em,1fr) minmax(12em,auto);gap:6px 10px;align-items:center;border:1px solid var(--rule);border-left:5px solid var(--rule);border-radius:10px;padding:8px 10px;background:var(--bg)}.fc.busy{border-left-color:var(--acc)}.fc b{display:block}.fc small{color:var(--mut)}.fc select{min-height:40px}.fcx{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.fcx label{display:flex;gap:6px;align-items:center;margin:0;font-size:14px}.fcn{grid-column:1/-1;min-height:38px}
 .fmeas{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
@@ -340,7 +340,7 @@ const DOCS={light:[['report','Plot, magic sheet and paperwork',1],['cuesheet','C
  scenic:[['cut','Cut list',1],['buy','Purchase list',1],['drawings','Build drawings',0]]};
 let fm=null,pOpen=false,pBusy='',pSel=new Set(),pDocs=Object.fromEntries(Object.entries(DOCS).map(([k,v])=>[k,new Set(v.filter(d=>d[2]).map(d=>d[0]))]));
 // ---------- state ----------
-let lti={dest:null,cls:{},admin:null,busy:'',admOpen:false,arm:null},acct={},cfg=null,recent=null,cls=null,detail={},tCur=null,aCur=null,gOpen=null,form=null,recF='all',showAll=false,teachOpen=false;
+let prod={list:null,det:{},cur:null,arm:null},lti={dest:null,cls:{},admin:null,busy:'',admOpen:false,arm:null},acct={},cfg=null,recent=null,cls=null,detail={},tCur=null,aCur=null,gOpen=null,form=null,recF='all',showAll=false,teachOpen=false;
 try{acct=JSON.parse(localStorage.getItem('lpw.acct')||'{}')||{}}catch(e){acct={}}
 const ago=t=>{if(!t)return '';const s=(Date.now()-t)/1000;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' hr ago';const d=Math.floor(s/86400);return d<7?d+' day'+(d>1?'s':'')+' ago':new Date(t).toLocaleDateString([],{month:'short',day:'numeric'})};
 const fmtDue=d=>{if(!d)return '';const x=new Date(d+'T12:00');return isNaN(x)?d:x.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})};
@@ -360,17 +360,17 @@ async function finishSignin(p){$('#sinErr').textContent='Signing in…';try{cons
 // ---------- data ----------
 async function pendingJoin(){let j=null;try{j=JSON.parse(sessionStorage.getItem('lpw.join')||'null')}catch(e){}if(!j)return null;if(!acct.user){status('Sign in to join your class');return null}
  try{sessionStorage.removeItem('lpw.join')}catch(e){}try{const d=await api('POST','/classes/join',{code:j.code});return {msg:'You’re in '+d.name,a:j.a}}catch(e){return {msg:e.status===409||/own class/.test(e.message)?e.message:e.message,a:j.a}}}
-async function loadAll(){render();if(!acct.user)return;const pj=await pendingJoin();status('Loading…');
- try{const [r,c]=await Promise.all([api('GET','/recent'),api('GET','/classes')]);recent=r.shows;cls=c;
+async function loadAll(){render();if(!acct.user)return;const pj=await pendingJoin(),pp=await pendingProd();status('Loading…');
+ try{const [r,c]=await Promise.all([api('GET','/recent'),api('GET','/classes'),loadProds()]);recent=r.shows;cls=c;
   const ids=[...c.enrolled.filter(x=>!x.archived).map(x=>x.id),...c.teaching.filter(x=>!x.archived).map(x=>x.id)];
   const ds=await Promise.all(ids.map(id=>api('GET','/classes/'+id).then(d=>d.class).catch(()=>null)));ds.forEach(d=>{if(d)detail[d.id]=d});await ltiLoad(c.teaching.filter(x=>!x.archived).map(x=>x.id));
   if(!tCur||!c.teaching.some(x=>x.id===tCur)){const t=c.teaching.find(x=>!x.archived);tCur=t?t.id:null}
-  status(pj?pj.msg:'')}catch(e){status(e.status===401?'':'Couldn’t load your account: '+e.message)}render();if(pj&&pj.a){const el=document.querySelector(`[data-arow="${CSS.escape(pj.a)}"]`);if(el){el.classList.add('flash');el.scrollIntoView({block:'center'})}}}
+  status(pp||(pj?pj.msg:''))}catch(e){status(e.status===401?'':'Couldn’t load your account: '+e.message)}render();if(pj&&pj.a){const el=document.querySelector(`[data-arow="${CSS.escape(pj.a)}"]`);if(el){el.classList.add('flash');el.scrollIntoView({block:'center'})}}}
 async function reloadClass(id){try{detail[id]=(await api('GET','/classes/'+id)).class;const c=await api('GET','/classes');cls=c}catch(e){status(e.message)}}
 // ---------- render ----------
 function render(){acctUI();if(fm){renderForm();return}$('#labsH').hidden=false;$('#labs').hidden=false;$('#codeBox').hidden=false;
  $('#labs').innerHTML=LABS.map(([k,n,d,t])=>`<article class="lab l-${k}"><div class="lh">${icon(k,30)}<div><h3>${n}</h3><p class="lsub">${d}</p></div></div><p>${t}</p><p class="lact"><a class="btn pri" href="${appURL(k)}">Open ${n}</a><a class="btn" href="${appURL(k)}?new=1">New show</a></p></article>`).join('');
- $('#main').innerHTML=acct.user?ltiTopHTML()+recentHTML()+printPanelHTML()+studentHTML()+teacherHTML()+adminHTML():`<section class="panel hero"><h2 class="v">Your projects and classes</h2><p>Sign in with the same account you use in the labs to see your recent projects from every lab in one place, and open any of them with one click.</p><p>Teachers can make classes and assignments for any lab and grade everything here.</p><p><button class="btn pri" id="signinBig">Sign in</button></p><p class="note">Signing in is optional. Each lab works on its own, and saves on your device until you sign in.</p></section>`}
+ $('#main').innerHTML=acct.user?ltiTopHTML()+recentHTML()+printPanelHTML()+prodHTML()+studentHTML()+teacherHTML()+adminHTML():`<section class="panel hero"><h2 class="v">Your projects and classes</h2><p>Sign in with the same account you use in the labs to see your recent projects from every lab in one place, and open any of them with one click.</p><p>Teachers can make classes and assignments for any lab and grade everything here.</p><p><button class="btn pri" id="signinBig">Sign in</button></p><p class="note">Signing in is optional. Each lab works on its own, and saves on your device until you sign in.</p></section>`}
 function acctUI(){const on=!!API;$('#signinBtn').hidden=!on||!!acct.user;$('#acctMenu').hidden=!acct.user;if(acct.user){$('#acctName').textContent=(acct.user.name||acct.user.email.split('@')[0]).split(' ')[0];$('#acctEmail').textContent=lmsOnly()?'Signed in through your school’s LMS':'Signed in as '+acct.user.email}}
 function recentHTML(){if(!recent)return '<section><h2 class="v">Recent projects</h2><p class="note">Loading…</p></section>';
  const apps=[...new Set(recent.map(s=>s.app))],list=recent.filter(s=>recF==='all'||s.app===recF),show=showAll?list:list.slice(0,9);
@@ -437,6 +437,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(t.id==='signoutBtn'){$('#acctMenu').open=false;try{await api('POST','/auth/logout')}catch(x){}signedOut('Signed out');return}
  if(await gcAct(t))return;
  if(await ltiAct(t))return;
+ if(await prodAct(t))return;
  if(t.id==='teachOpen'){teachOpen=true;render();const i=$('#newCls');if(i)i.focus();return}
  if(t.id==='pOpen'){pOpen=true;render();$('#pPanel').scrollIntoView({block:'start',behavior:'smooth'});return}
  if(t.id==='pClose'){pOpen=false;render();return}
@@ -449,7 +450,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(t.id==='joinBtn'){const code=$('#joinCode').value.trim();if(!code){$('#joinCode').focus();return}try{const d=await api('POST','/classes/join',{code});await loadAll();status('Joined '+d.name)}catch(err){status(err.message)}return}
  if(t.id==='newClsBtn'){const name=$('#newCls').value.trim();if(!name){$('#newCls').focus();status('Type a name for the class');return}try{const d=await api('POST','/classes',{name});tCur=d.id;aCur=null;form=null;await loadAll();status('Class made. Its code is '+d.code)}catch(err){status(err.message)}return}
  if(t.dataset.cls){tCur=t.dataset.cls;aCur=null;gOpen=null;form=null;render();return}
- if(t.dataset.copy){try{await navigator.clipboard.writeText(t.dataset.copy);status(t.dataset.copy.length>8?'Copied':'Class code copied')}catch(x){status(t.dataset.copy)}return}
+ if(t.dataset.copy){try{await navigator.clipboard.writeText(t.dataset.copy);status('Copied')}catch(x){status(t.dataset.copy)}return}
  if(t.id==='asgNew'){form={app:'light',title:'',due:'',instructions:'',rubric:[]};render();$('#afTitle').focus();return}
  if(t.dataset.aedit){const a=curClass().assignments.find(x=>x.id===t.dataset.aedit);form={id:a.id,app:a.app,title:a.title,due:a.due||'',instructions:a.instructions||'',rubric:(a.rubric||[]).map(r=>({t:r.t,p:r.p,d:r.d||''}))};render();$('#afTitle').focus();return}
  if(t.id==='afCancel'){form=null;render();return}
@@ -475,9 +476,11 @@ document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')retu
 // ---------- boot ----------
 render();
 (async()=>{if(!API){status('');return}const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code'),fk=sp.get('f');if(pe||pc)history.replaceState(null,'',location.pathname);if(fk)openForm(fk);
+ const pc0=sp.get('prod');if(pc0){try{sessionStorage.setItem('lpw.prod',pc0)}catch(e){}history.replaceState(null,'',location.pathname)}
  const jc=sp.get('join'),ja=sp.get('a');if(jc){try{sessionStorage.setItem('lpw.join',JSON.stringify({code:jc,a:ja||''}))}catch(e){}history.replaceState(null,'',location.pathname)}
  try{cfg=await (await fetch(API+'/config')).json()}catch(e){cfg=null}
- if(!acct.token&&(()=>{try{return sessionStorage.getItem('lpw.join')}catch(e){return null}})()){status('Sign in to join your class');setTimeout(openSignin,300)}
+ if(!acct.token&&!sp.get('sso')&&(()=>{try{return sessionStorage.getItem('lpw.prod')}catch(e){return null}})()){status('Sign in to join the production team');setTimeout(openSignin,300)}
+ if(!acct.token&&!sp.get('sso')&&(()=>{try{return sessionStorage.getItem('lpw.join')}catch(e){return null}})()){status('Sign in to join your class');setTimeout(openSignin,300)}
  const so=sp.get('sso');if(so){history.replaceState(null,'',location.pathname);await ltiSso(so)}
  if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}await loadAll();await ltiGo()}catch(e){if(e.status!==401)status('Couldn’t reach your account right now')}}
  if(pe&&pc&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',{email:pe,code:pc}))}})();
@@ -616,7 +619,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='gcCours
 // or dl (deep linking: a teacher picks lab assignments to add to the LMS course).
 const LMS_PRESETS={schoology:{name:'Schoology',iss:'https://schoology.schoology.com',auth_url:'https://lti-service.svc.schoology.com/lti-service/authorize-redirect',token_url:'https://lti-service.svc.schoology.com/lti-service/access-token',jwks_url:'https://lti-service.svc.schoology.com/lti-service/.well-known/jwks'}};
 function lmsOnly(){return !!(acct.user&&/@lms\.invalid$/.test(acct.user.email||''))}
-async function ltiSso(code){try{const d=await api('POST','/lti/sso',{code});acct={token:d.token,user:d.user};try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}lti.dest=d.dest||{};return true}catch(e){status(e.message);return false}}
+async function ltiSso(code){try{const d=await api('POST','/lti/sso',{code});acct={token:d.token,user:d.user};try{if($('#signin').open)$('#signin').close()}catch(x){}try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}lti.dest=d.dest||{};return true}catch(e){status(e.message);return false}}
 async function ltiGo(){const d=lti.dest;if(!d)return;
  if(d.kind==='open'&&d.app&&!d.teacher){lti.dest=null;status('Opening '+LAB[d.app][1]+'…');await goLab(appURL(d.app)+'?tab=class');return}
  if(d.class_id&&cls&&cls.teaching.some(x=>x.id===d.class_id)){tCur=d.class_id;if(d.kind==='open'){aCur=d.assignment_id;lti.dest=null}}
@@ -661,6 +664,59 @@ document.addEventListener('toggle',e=>{if(e.target.id==='ltiAdm'){lti.admOpen=e.
 // Links into a lab carry a one-time sign-in code, so the lab opens signed in as the same person.
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a||!acct.token||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;let u;try{u=new URL(a.href)}catch(x){return}
  if(!LABS.some(l=>new URL(appURL(l[0])).origin===u.origin))return;e.preventDefault();e.stopImmediatePropagation();goLab(a.href,a.target==='_blank')},true);
+
+// ---------- productions: one code links the whole team; the TD sets department budgets ----------
+const PDEPTS=[['scenic','Scenic'],['light','Lighting'],['sound','Sound'],['props','Props'],['costume','Costumes'],['sm','Stage management'],['hair','Hair & makeup'],['other','Other']];
+const PDN=Object.fromEntries(PDEPTS);
+const APP_DEPT={light:'light',sound:'sound',props:'props',costume:'costume',scenic:'scenic',sm:'sm'};
+const money=v=>v==null||v===''?'—':'$'+(+v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const prodLink=code=>(local?'http://127.0.0.1:8085/':'https://labs.mchstheatre.com/')+'?prod='+encodeURIComponent(code);
+async function loadProds(){try{prod.list=(await api('GET','/productions')).productions}catch(e){prod.list=[]}if(prod.cur&&!prod.list.some(p=>p.id===prod.cur))prod.cur=null;if(!prod.cur&&prod.list.length===1)prod.cur=prod.list[0].id;if(prod.cur)await loadProd(prod.cur)}
+async function loadProd(id){try{prod.det[id]=(await api('GET','/productions/'+id)).production}catch(e){status(e.message)}}
+async function pendingProd(){let c=null;try{c=sessionStorage.getItem('lpw.prod')}catch(e){}if(!c||!acct.user)return null;try{sessionStorage.removeItem('lpw.prod')}catch(e){}
+ try{const d=await api('POST','/productions/join',{code:c});prod.cur=d.id;return d.already?'You’re already on '+d.name+'’s team':'You joined '+d.name+'. Pick your department below.'}catch(e){return e.message}}
+const deptSel=(id,v,attr)=>`<select id="${id}" ${attr||''} aria-label="Department"><option value="">Department…</option>${PDEPTS.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')}</select>`;
+function prodHTML(){const L=prod.list;if(!L)return '';
+ return `<section id="prods"><div class="shead"><h2 class="v">Productions</h2><span class="joinrow"><input id="prodCode" placeholder="Production code" maxlength="8" aria-label="Production code">${deptSel('prodDept','')}<button class="btn" id="prodJoin">Join a production</button></span></div>
+ <p class="note" style="margin-top:0">A production links the whole team for one show. The technical director starts it and shares its code. Everyone joins with their own account, links the shows they make in the labs, and can import from each other’s. The TD sets each department’s budget.</p>
+ ${L.length?`<div class="filt prodtabs">${L.map(p=>`<button class="btn sm${p.id===prod.cur?' pri':''}" data-prod="${p.id}">${esc(p.name)}${p.role==='td'?' <small>(TD)</small>':''}</button>`).join('')}</div>`:''}
+ ${prod.cur&&prod.det[prod.cur]?prodPanel(prod.det[prod.cur]):prod.cur?'<p class="note">Loading…</p>':''}
+ <div class="panel" style="margin-top:8px"><span class="joinrow" style="display:flex;width:100%"><input id="newProd" placeholder="Production name, e.g. Into the Woods, spring 2027" maxlength="120" aria-label="New production name" style="flex:1 1 18em"><button class="btn${L.length?'':' pri'}" id="newProdBtn">Start a production as its TD</button></span></div></section>`}
+function prodPanel(d){const td=d.role==='td',B=d.data.budgets||{},spentBy={};d.shows.forEach(s=>{const k=APP_DEPT[s.app];if(s.spent!=null)spentBy[k]=(spentBy[k]||0)+s.spent});
+ const tot=PDEPTS.reduce((t,[k])=>t+(+B[k]||0),0),sp=Object.values(spentBy).reduce((a,b)=>a+b,0),T=d.data.total;
+ const mine=(recent||[]).filter(s=>s.mine!==false&&!d.shows.some(x=>x.id===s.id));
+ return `<div class="panel prod">
+ <div class="prodh"><div>${td?`<input id="pName" value="${esc(d.name)}" maxlength="120" aria-label="Production name" class="pname">`:`<h3 style="margin:0">${esc(d.name)}</h3>`}
+  <p class="note" style="margin:4px 0 0">${td?'You’re a <b>technical director</b> for this production.':`You’re on the team${d.dept?' for <b>'+esc(PDN[d.dept])+'</b>':''}.`}</p></div>
+  <div class="pcode"><small>Team code</small><b class="code">${esc(d.code)}</b><span class="tool" style="margin:0"><button class="btn sm" data-copy="${esc(d.code)}">Copy code</button><button class="btn sm" data-copy="${esc(prodLink(d.code))}">Copy join link</button></span></div></div>
+ <h3>Budgets<span>${td?'set by you as TD':'set by the technical director'}</span></h3>
+ <div class="scroll"><table class="atable pbud"><thead><tr><th>Department</th><th class="r">Budget</th><th class="r">Spent</th><th class="r">Left</th></tr></thead><tbody>
+ ${PDEPTS.map(([k,l])=>{const b=B[k],s=spentBy[k];return `<tr><td><b>${l}</b></td><td class="r">${td?`<span class="dol">$<input data-pb="${k}" id="pb-${k}" value="${b==null?'':b}" inputmode="decimal" aria-label="${l} budget"></span>`:money(b)}</td><td class="r">${s==null?(k==='props'||k==='costume'?'<span class="note">link the show</span>':'<span class="note">—</span>'):money(s)}</td><td class="r ${b!=null&&s!=null&&s>b?'over':''}">${b!=null&&s!=null?money(b-s):''}</td></tr>`}).join('')}
+ <tr class="g"><td><b>All departments</b></td><td class="r"><b>${money(tot)}</b></td><td class="r">${sp?money(sp):''}</td><td class="r">${sp?money(tot-sp):''}</td></tr>
+ <tr><td>Total production budget</td><td class="r">${td?`<span class="dol">$<input data-pt="1" id="pTotal" value="${T==null?'':T}" inputmode="decimal" aria-label="Total production budget"></span>`:money(T)}</td><td colspan="2" class="note">${T!=null?(tot>T?`<span class="err">Departments add up to ${money(tot-T)} more than the total.</span>`:`${money(T-tot)} not given to a department yet.`):''}</td></tr></tbody></table></div>
+ <p class="note">The Props Lab and Costume Lab budgets fill in from here, and their spending shows up in <b>Spent</b> once the designer links their show.</p>
+ <h3>Team<span>${d.members.length}</span></h3>
+ <table class="atable"><tbody>${d.members.map(x=>`<tr><td><b>${esc(x.name||x.email||'Team member')}</b>${x.name&&x.email?`<small>${esc(x.email)}</small>`:''}</td><td>${td||x.id===d.me?deptSel('pm-'+x.id,x.dept,`data-pmdept="${x.id}"`):esc(PDN[x.dept]||'')}</td><td>${x.role==='td'?'<span class="pill">TD</span>':''}</td><td class="r">${td&&x.id!==d.me?`<button class="btn sm" data-pmrole="${x.id}|${x.role==='td'?'member':'td'}">${x.role==='td'?'Remove TD':'Make a TD'}</button><button class="btn sm dng" data-pmdel="${x.id}">${prod.arm==='m'+x.id?'Sure?':'Remove'}</button>`:''}</td></tr>`).join('')}</tbody></table>
+ <h3>Linked shows<span>${d.shows.length}</span></h3>
+ ${d.shows.length?`<table class="atable"><tbody>${d.shows.map(s=>`<tr><td>${chip(s.app)}</td><td><b>${esc(s.name||'Untitled')}</b><small>${esc(s.owner)} · edited ${esc(ago(s.updated))}</small></td><td>${s.spent!=null?money(s.spent)+' spent':''}</td><td class="r">${s.mine?`<a class="btn sm" href="${appURL(s.app)}?open=${encodeURIComponent(s.id)}">Open</a>`:''}${td||s.mine||s.added_by===d.me?`<button class="btn sm" data-psun="${s.id}">Unlink</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No shows linked yet.</p>'}
+ ${mine.length?`<p class="joinrow" style="margin-top:8px"><select id="pLinkSel" aria-label="One of your shows">${mine.map(s=>`<option value="${esc(s.id)}">${esc(LAB[s.app]?LAB[s.app][1]:s.app)}: ${esc(s.name||'Untitled')}</option>`).join('')}</select><button class="btn pri" id="pLink">Link my show</button></p>`:'<p class="note">Save a show to your account in any lab, and you can link it here.</p>'}
+ <p class="note">Everyone on the team can import from linked shows (like bringing the SM’s cast into Costume Lab), but only the show’s owner can change it.</p>
+ <p class="tool" style="margin-top:12px">${d.members.some(x=>x.id===d.me&&x.role==='td')&&d.members.filter(x=>x.role==='td').length>=1&&prod.owner===d.me?'':''}<button class="btn sm dng" id="${d.members[0]&&d.members[0].id===d.me&&td?'pDel':'pLeave'}">${prod.arm==='leave'?'Click again to confirm':d.members[0]&&d.members[0].id===d.me&&td?'Delete this production':'Leave this production'}</button></p></div>`}
+async function prodAct(t){const d=t.dataset,cur=prod.cur&&prod.det[prod.cur];
+ if(d.prod){prod.cur=d.prod;prod.arm=null;render();await loadProd(d.prod);render();return true}
+ if(t.id==='newProdBtn'){const name=$('#newProd').value.trim();if(!name){$('#newProd').focus();status('Name the production first');return true}try{const r=await api('POST','/productions',{name});prod.cur=r.id;await loadProds();render();status('Production started. Share its code with your team.')}catch(e){status(e.message)}return true}
+ if(t.id==='prodJoin'){const code=$('#prodCode').value.trim();if(!code){$('#prodCode').focus();return true}try{const r=await api('POST','/productions/join',{code,dept:$('#prodDept').value});prod.cur=r.id;await loadProds();render();status(r.already?'You were already on this team':'You joined '+r.name)}catch(e){status(e.message)}return true}
+ if(t.id==='pLink'){try{await api('POST',`/productions/${cur.id}/shows`,{show_id:$('#pLinkSel').value});await loadProd(cur.id);render();status('Show linked. The team can import from it now.')}catch(e){status(e.message)}return true}
+ if(d.psun){try{await api('DELETE',`/productions/${cur.id}/shows/${encodeURIComponent(d.psun)}`);await loadProd(cur.id);render();status('Unlinked')}catch(e){status(e.message)}return true}
+ if(d.pmrole){const [id,role]=d.pmrole.split('|');try{await api('PUT',`/productions/${cur.id}/members/${id}`,{role});await loadProd(cur.id);render()}catch(e){status(e.message)}return true}
+ if(d.pmdel){if(prod.arm!=='m'+d.pmdel){prod.arm='m'+d.pmdel;render();return true}prod.arm=null;try{await api('DELETE',`/productions/${cur.id}/members/${d.pmdel}`);await loadProd(cur.id);render()}catch(e){status(e.message)}return true}
+ if(t.id==='pLeave'||t.id==='pDel'){if(prod.arm!=='leave'){prod.arm='leave';render();return true}prod.arm=null;try{if(t.id==='pDel')await api('DELETE','/productions/'+cur.id);else await api('DELETE',`/productions/${cur.id}/members/${cur.me}`);delete prod.det[cur.id];prod.cur=null;await loadProds();render();status(t.id==='pDel'?'Production deleted':'You left the production')}catch(e){status(e.message)}return true}
+ return false}
+async function prodSave(){const cur=prod.det[prod.cur];if(!cur)return;const budgets={};PDEPTS.forEach(([k])=>{const i=$('#pb-'+k);if(i&&i.value.trim()!=='')budgets[k]=i.value.trim()});
+ const data=Object.assign({},cur.data,{budgets,total:($('#pTotal')||{value:''}).value.trim()});const name=($('#pName')||{value:cur.name}).value.trim()||cur.name;
+ try{await api('PUT','/productions/'+cur.id,{name,data});await loadProd(cur.id);const a=document.activeElement&&document.activeElement.id;render();if(a&&$('#'+a))$('#'+a).focus();status('Saved')}catch(e){status(e.message)}}
+document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.pb||t.dataset.pt||t.id==='pName'){prodSave();return}
+ if(t.dataset.pmdept){const cur=prod.det[prod.cur];try{await api('PUT',`/productions/${cur.id}/members/${t.dataset.pmdept}`,{dept:t.value});await loadProd(cur.id);render()}catch(x){status(x.message)}}});
 
 }
 </script>
