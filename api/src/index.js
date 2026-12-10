@@ -59,6 +59,9 @@ async function route(req, env) {
     return json({ ok: true });
   }
   if (p === '/feedback' && m === 'POST') return feedback(req, env);
+  if (p === '/mail/sm' && m === 'POST') return mailSM(req, env, url);
+  if (p === '/mail/sm/optouts' && m === 'GET') return mailOptouts(req, env, url);
+  if (p === '/unsub' && (m === 'GET' || m === 'POST')) return unsub(req, env, url);
   if (p === '/me/export' && m === 'GET') { const u = await need(req, env); return json(await exportUser(env, u)); }
   if (p === '/me' && m === 'DELETE') {
     const u = await need(req, env); const b = await body(req);
@@ -99,6 +102,7 @@ async function route(req, env) {
     await env.DB.prepare('UPDATE show_links SET views=views+1,last_view=? WHERE token=?').bind(Date.now(), tok).run();
     const sh = JSON.parse(r.data); delete sh.owner; delete sh._share; delete sh._rev;
     if (r.app === 'sm' && Array.isArray(sh.rows)) sh.rows = sh.rows.map(c => ({ ...c, email: '', phone: '', ec: '', ecp: '' }));
+    if (r.app === 'sm') { sh.dist = []; sh.sent = []; }
     if (r.app === 'costume') sh.meas = {};
     return json({ app: r.app, show: sh, rev: r.rev, updated: r.updated, by: r.name || (r.email ? String(r.email).split('@')[0] : '') });
   }
@@ -268,6 +272,85 @@ async function emailStart(req, env) {
   return json({ ok: true });
 }
 
+// ---------- SM Lab: email reports and daily calls to a distribution list ----------
+// The email is built here from plain text (never from HTML a browser sends), one copy per person,
+// with replies going to the stage manager and a one-click unsubscribe for that show.
+const DIST_MAX_TO = 60, DIST_USER_DAY = 200, DIST_SENDS_DAY = 15;
+const MAIL_RE = /^[^\s@,;<>"]{1,64}@[^\s@,;<>"]{1,190}\.[a-z]{2,}$/i;
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function unsubTok(env, email, showId) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('unsub:' + (env.RESEND_API_KEY || 'dev-only')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(email + '|' + showId)));
+  return [...sig.slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function smShow(env, u, id) {
+  if (!isId(id)) bad('Save the show to your account first.');
+  const acc = await showAccess(env, id, u);
+  if (!acc.row) bad('Save the show to your account first, then try again.', 404);
+  if (!acc.member) bad('That show belongs to another account.', 403);
+  const r = await env.DB.prepare('SELECT data,app FROM shows WHERE id=?').bind(id).first();
+  if (!r || r.app !== 'sm') bad('Only SM Lab shows can email a distribution list.');
+  return parseJ(r.data, {});
+}
+async function mailOptouts(req, env, url) {
+  const u = await need(req, env); const id = url.searchParams.get('show') || ''; await smShow(env, u, id);
+  const r = await env.DB.prepare('SELECT email FROM mail_optout WHERE show_id=?').bind(id).all();
+  return json({ optouts: r.results.map(x => x.email) });
+}
+async function mailSM(req, env, url) {
+  const u = await need(req, env); const b = await body(req);
+  const kind = ['reh', 'perf', 'call'].includes(b.kind) ? b.kind : bad('Unknown email type.');
+  const sh = await smShow(env, u, String(b.show_id || ''));
+  const title = clean(b.title, 160) || bad('The email needs a title.');
+  const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 40).map(r => [clean(r && r[0], 80), cleanML(r && r[1], 4000)]).filter(r => r[0] || r[1]);
+  if (!rows.length) bad('There’s nothing in this email yet.');
+  if (JSON.stringify(rows).length > 40000) bad('This email is too long.', 413);
+  let to = [...new Set((Array.isArray(b.to) ? b.to : []).map(e => clean(e, 254).toLowerCase()).filter(e => MAIL_RE.test(e)))];
+  if (!to.length) bad('No one on the list has a valid email address.');
+  if (to.length > DIST_MAX_TO) bad(`A distribution list can email up to ${DIST_MAX_TO} people at a time.`);
+  const out = new Set((await env.DB.prepare('SELECT email FROM mail_optout WHERE show_id=?').bind(b.show_id).all()).results.map(x => x.email));
+  const skipped = to.filter(e => out.has(e)); to = to.filter(e => !out.has(e));
+  if (!to.length) return json({ ok: true, sent: 0, skipped });
+  const day = Date.now() - 86400000;
+  const mine = await env.DB.prepare('SELECT COUNT(*) c, COALESCE(SUM(n),0) n FROM mail_log WHERE user_id=? AND at>?').bind(u.id, day).first();
+  if (mine.c >= DIST_SENDS_DAY || mine.n + to.length > DIST_USER_DAY) bad('You’ve reached today’s email limit. Use “Open in my email app” instead, or try again tomorrow.', 429);
+  const cap = Number(env.DIST_DAILY_CAP || 80), all = await env.DB.prepare('SELECT COALESCE(SUM(n),0) n FROM mail_log WHERE at>?').bind(day).first();
+  if (all.n + to.length > cap) bad('The site’s free email allowance for today is used up. Use “Open in my email app” instead.', 429);
+  const showName = clean(sh.name, 200) || 'your show', who = clean(u.name, 80) || u.email, api = (env.API_URL || url.origin).replace(/\/+$/, '');
+  const fromName = (clean(u.name, 60) || 'Stage manager').replace(/["<>\\]/g, '') + ' via SM Lab';
+  const from = `"${fromName}" <${env.DIST_FROM || 'reports@lightlab.mchstheatre.com'}>`;
+  const subject = `${title} · ${showName}`.slice(0, 200);
+  const tableH = rows.map(([l, t]) => `<tr><td style="width:30%;font-weight:bold;vertical-align:top;padding:7px 10px 7px 0;border-bottom:1px solid #dde0ee">${escH(l)}</td><td style="vertical-align:top;padding:7px 0;border-bottom:1px solid #dde0ee;white-space:pre-wrap">${escH(t)}</td></tr>`).join('');
+  const textBody = rows.map(([l, t]) => (l ? l + ':\n' : '') + t).join('\n\n');
+  const mails = [];
+  for (const e of to) {
+    const link = `${api}/unsub?e=${encodeURIComponent(e)}&s=${encodeURIComponent(b.show_id)}&t=${await unsubTok(env, e, b.show_id)}`;
+    const foot = `Sent by ${who} (${u.email}) with SM Lab. Reply to this email to reach them.`;
+    mails.push({ from, to: [e], reply_to: u.email, subject,
+      headers: { 'List-Unsubscribe': `<${link}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+      text: `${showName}\n${title}\n\n${textBody}\n\n--\n${foot}\nYou get these because you’re on the distribution list for ${showName}. To stop: ${link}`,
+      html: `<div style="font:15px/1.5 Arial,Helvetica,sans-serif;color:#111733;max-width:680px"><p style="margin:0;color:#4b547a">${escH(showName)}</p><h1 style="font-size:22px;color:#2236a8;margin:2px 0 12px">${escH(title)}</h1><table style="border-collapse:collapse;width:100%;font-size:15px">${tableH}</table><p style="color:#4b547a;font-size:13px;margin-top:18px">${escH(foot)}<br>You get these because you’re on the distribution list for ${escH(showName)}. <a href="${link}">Stop getting emails about this show</a>.</p></div>` });
+  }
+  if (env.DEV_SHOW_CODE === '1' && !env.RESEND_API_KEY) {
+    await env.DB.prepare('INSERT INTO mail_log (user_id,show_id,kind,at,n) VALUES (?,?,?,?,?)').bind(u.id, b.show_id, kind, Date.now(), to.length).run();
+    return json({ ok: true, sent: to.length, skipped, dev: true, preview: mails[0] });
+  }
+  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) bad('Email isn’t set up on the server.', 503);
+  for (let i = 0; i < mails.length; i += 100) {
+    const r = await fetch('https://api.resend.com/emails/batch', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(mails.slice(i, i + 100)) });
+    if (!r.ok) { console.error('dist send failed', r.status, await r.text()); bad('The email couldn’t be sent right now. Try again, or use “Open in my email app”.', 502); }
+  }
+  await env.DB.prepare('INSERT INTO mail_log (user_id,show_id,kind,at,n) VALUES (?,?,?,?,?)').bind(u.id, b.show_id, kind, Date.now(), to.length).run();
+  return json({ ok: true, sent: to.length, skipped });
+}
+async function unsub(req, env, url) {
+  const e = clean(url.searchParams.get('e'), 254).toLowerCase(), s = clean(url.searchParams.get('s'), 40), t = clean(url.searchParams.get('t'), 64);
+  const page = (h, msg) => new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h}</title></head><body style="font:17px/1.5 Arial,sans-serif;color:#111733;max-width:560px;margin:60px auto;padding:0 20px"><h1 style="color:#2236a8;font-size:24px">${h}</h1><p>${msg}</p></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+  if (!MAIL_RE.test(e) || !s || t !== await unsubTok(env, e, s)) return page('That link didn’t work', 'Open the newest email and use the link there, or reply to the email and ask the stage manager to take you off the list.');
+  await env.DB.prepare('INSERT OR IGNORE INTO mail_optout (email,show_id,at) VALUES (?,?,?)').bind(e, s, Date.now()).run();
+  return page('You’re unsubscribed', `${escH(e)} won’t get more reports or daily calls about this show from SM Lab. If that was a mistake, ask the stage manager to send you an invitation to rejoin.`);
+}
+
 // ---------- public use: limits, account deletion, export, contact ----------
 async function ipLimit(env, req, kind, max) {
   const ip = req.headers.get('CF-Connecting-IP') || 'local', key = kind + ':' + ip, now = Date.now();
@@ -288,6 +371,7 @@ async function deleteUser(env, uid) {
   for (const c of cls) for (const t of ['submissions', 'assignments', 'enrollments']) await q(`DELETE FROM ${t} WHERE class_id=?`, c);
   await q('DELETE FROM classes WHERE teacher_id=?', uid);
   await q('DELETE FROM submissions WHERE user_id=?', uid);
+  await q('DELETE FROM mail_log WHERE user_id=?', uid);
   await q('DELETE FROM enrollments WHERE user_id=?', uid);
   await q('DELETE FROM stock WHERE user_id=?', uid);
   await q('UPDATE venues SET submitted_by=NULL WHERE submitted_by=?', uid);
