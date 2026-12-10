@@ -48,12 +48,14 @@ function openSignin(){const d=$('#signin');$('#sinErr').textContent='';$('#codeR
  try{d.showModal()}catch(err){d.setAttribute('open','')}setTimeout(()=>{if(e&&!g)$('#em').focus()},50)}
 async function finishSignin(p){$('#sinErr').textContent='Signing in…';try{const d=await p;acct={token:d.token,user:d.user};try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}$('#signin').close();await loadAll()}catch(e){$('#sinErr').textContent=e.message||'Sign-in failed.'}}
 // ---------- data ----------
-async function loadAll(){render();if(!acct.user)return;status('Loading…');
+async function pendingJoin(){let j=null;try{j=JSON.parse(sessionStorage.getItem('lpw.join')||'null')}catch(e){}if(!j)return null;if(!acct.user){status('Sign in to join your class');return null}
+ try{sessionStorage.removeItem('lpw.join')}catch(e){}try{const d=await api('POST','/classes/join',{code:j.code});return {msg:'You’re in '+d.name,a:j.a}}catch(e){return {msg:e.status===409||/own class/.test(e.message)?e.message:e.message,a:j.a}}}
+async function loadAll(){render();if(!acct.user)return;const pj=await pendingJoin();status('Loading…');
  try{const [r,c]=await Promise.all([api('GET','/recent'),api('GET','/classes')]);recent=r.shows;cls=c;
   const ids=[...c.enrolled.filter(x=>!x.archived).map(x=>x.id),...c.teaching.filter(x=>!x.archived).map(x=>x.id)];
   const ds=await Promise.all(ids.map(id=>api('GET','/classes/'+id).then(d=>d.class).catch(()=>null)));ds.forEach(d=>{if(d)detail[d.id]=d});
   if(!tCur||!c.teaching.some(x=>x.id===tCur)){const t=c.teaching.find(x=>!x.archived);tCur=t?t.id:null}
-  status('')}catch(e){status(e.status===401?'':'Couldn’t load your account: '+e.message)}render()}
+  status(pj?pj.msg:'')}catch(e){status(e.status===401?'':'Couldn’t load your account: '+e.message)}render();if(pj&&pj.a){const el=document.querySelector(`[data-arow="${CSS.escape(pj.a)}"]`);if(el){el.classList.add('flash');el.scrollIntoView({block:'center'})}}}
 async function reloadClass(id){try{detail[id]=(await api('GET','/classes/'+id)).class;const c=await api('GET','/classes');cls=c}catch(e){status(e.message)}}
 // ---------- render ----------
 function render(){acctUI();if(fm){renderForm();return}$('#labsH').hidden=false;$('#labs').hidden=false;$('#codeBox').hidden=false;
@@ -68,7 +70,7 @@ function myStatus(a,sub){if(!sub)return a.due&&a.due<todayS()?['late','Not turne
 function studentHTML(){const en=(cls&&cls.enrolled||[]).filter(c=>!c.archived);if(!en.length&&cls&&cls.teaching.length)return '';
  return `<section><div class="shead"><h2 class="v">My classes</h2><span class="joinrow"><input id="joinCode" placeholder="Class code" maxlength="8" aria-label="Class code"><button class="btn" id="joinBtn">Join a class</button></span></div>
  ${en.length?en.map(c=>{const d=detail[c.id];if(!d)return `<div class="panel"><b>${esc(c.name)}</b> <span class="note">loading…</span></div>`;const subs=d.submissions||[],as=d.assignments||[];
-  return `<div class="panel"><p class="ctitle"><b>${esc(d.name)}</b> <span class="note">with ${esc(d.teacher)}</span></p>${as.length?`<table class="atable"><tbody>${as.map(a=>{const s=subs.find(x=>x.assignment_id===a.id),[k,l]=myStatus(a,s);return `<tr><td>${chip(a.app)}</td><td><b>${esc(a.title)}</b>${a.due?`<small>Due ${esc(fmtDue(a.due))}</small>`:''}${a.instructions?`<details><summary>Instructions</summary><div class="txt">${esc(a.instructions)}</div></details>`:''}${s&&s.returned&&s.feedback?`<details open><summary>Feedback</summary><div class="txt">${esc(s.feedback)}</div></details>`:''}</td><td><span class="st st-${k}">${esc(l)}</span></td><td class="r"><a class="btn sm${s?'':' pri'}" href="${appURL(a.app)}?tab=class">${s?'Open in ':'Work on it in '}${esc(LAB[a.app][1])}</a></td></tr>`}).join('')}</tbody></table>`:'<p class="note">No assignments yet.</p>'}</div>`}).join(''):'<p class="note">Not in any classes. If your teacher gave you a class code, type it above.</p>'}</section>`}
+  return `<div class="panel"><p class="ctitle"><b>${esc(d.name)}</b> <span class="note">with ${esc(d.teacher)}</span></p>${as.length?`<table class="atable"><tbody>${as.map(a=>{const s=subs.find(x=>x.assignment_id===a.id),[k,l]=myStatus(a,s);return `<tr data-arow="${a.id}"><td>${chip(a.app)}</td><td><b>${esc(a.title)}</b>${a.due?`<small>Due ${esc(fmtDue(a.due))}</small>`:''}${a.instructions?`<details><summary>Instructions</summary><div class="txt">${esc(a.instructions)}</div></details>`:''}${s&&s.returned&&s.feedback?`<details open><summary>Feedback</summary><div class="txt">${esc(s.feedback)}</div></details>`:''}</td><td><span class="st st-${k}">${esc(l)}</span></td><td class="r"><a class="btn sm${s?'':' pri'}" href="${appURL(a.app)}?tab=class">${s?'Open in ':'Work on it in '}${esc(LAB[a.app][1])}</a></td></tr>`}).join('')}</tbody></table>`:'<p class="note">No assignments yet.</p>'}</div>`}).join(''):'<p class="note">Not in any classes. If your teacher gave you a class code, type it above.</p>'}</section>`}
 function teacherHTML(){const T=(cls&&cls.teaching)||[];
  if(!T.length&&!teachOpen)return `<p class="note" style="margin-top:26px">Teaching theatre? <button class="tutlink" id="teachOpen">Make a class</button> to give assignments in any lab and grade them here.</p>`;
  if(!T.length)return `<section><h2 class="v">Teaching</h2><div class="panel"><p style="margin:0 0 8px">Make a class, give students its code, then make assignments in any lab and grade them here.</p><span class="joinrow"><input id="newCls" placeholder="Class name, e.g. Theatre 2, 3rd period" maxlength="100" aria-label="Class name"><button class="btn pri" id="newClsBtn">Make a class</button></span></div></section>`;
@@ -78,8 +80,9 @@ function teacherHTML(){const T=(cls&&cls.teaching)||[];
 const rubMax=r=>(r||[]).reduce((t,c)=>t+(+c.p||0),0);
 function classHTML(c){const st=c.students||[],subs=c.submissions||[],as=c.assignments||[];
  return `<div class="panel cbar"><div><p class="ctitle"><b>${esc(c.name)}</b></p><p class="note" style="margin:0">${st.length} student${st.length===1?'':'s'} · Class code <b class="code">${esc(c.code)}</b> <button class="btn sm" data-copy="${esc(c.code)}">Copy</button></p></div><div class="tool" style="margin:0"><button class="btn sm pri" id="asgNew">New assignment</button><button class="btn sm" id="gradesCsv">Download grades (.csv)</button><a class="btn sm" href="${appURL('light')}?tab=class">Roster &amp; class settings</a></div></div>
+ ${gcBar(c)}
  ${form?formHTML(form):''}
- ${as.length?`<table class="atable tt"><thead><tr><th>Lab</th><th>Assignment</th><th class="c">Turned in</th><th class="c">To grade</th><th class="c">Returned</th><th></th></tr></thead><tbody>${as.map(a=>{const ss=subs.filter(s=>s.assignment_id===a.id),tg=ss.filter(s=>!s.returned&&s.submitted>s.reviewed).length,rt=ss.filter(s=>s.returned).length;return `<tr class="${aCur===a.id?'sel':''}"><td>${chip(a.app)}</td><td><b>${esc(a.title)}</b>${a.due?`<small>Due ${esc(fmtDue(a.due))}</small>`:''}</td><td class="c">${ss.length} / ${st.length}</td><td class="c">${tg?`<span class="badge">${tg}</span>`:'0'}</td><td class="c">${rt}</td><td class="r"><button class="btn sm${aCur===a.id?' pri':''}" data-grade="${a.id}">Grade</button><button class="btn sm" data-aedit="${a.id}">Edit</button></td></tr>`}).join('')}${subs.some(s=>!s.assignment_id)?`<tr class="${aCur===''?'sel':''}"><td></td><td><b>Other turn-ins</b><small>Turned in without an assignment</small></td><td class="c">${subs.filter(s=>!s.assignment_id).length}</td><td class="c">${subs.filter(s=>!s.assignment_id&&!s.returned&&s.submitted>s.reviewed).length}</td><td class="c">${subs.filter(s=>!s.assignment_id&&s.returned).length}</td><td class="r"><button class="btn sm" data-grade="">Grade</button></td></tr>`:''}</tbody></table>`:'<p class="empty">No assignments yet. Make one, and students see it in the lab it’s for.</p>'}
+ ${as.length?`<table class="atable tt"><thead><tr><th>Lab</th><th>Assignment</th><th class="c">Turned in</th><th class="c">To grade</th><th class="c">Returned</th><th></th></tr></thead><tbody>${as.map(a=>{const ss=subs.filter(s=>s.assignment_id===a.id),tg=ss.filter(s=>!s.returned&&s.submitted>s.reviewed).length,rt=ss.filter(s=>s.returned).length;return `<tr class="${aCur===a.id?'sel':''}"><td>${chip(a.app)}</td><td><b>${esc(a.title)}</b>${a.due?`<small>Due ${esc(fmtDue(a.due))}</small>`:''}</td><td class="c">${ss.length} / ${st.length}</td><td class="c">${tg?`<span class="badge">${tg}</span>`:'0'}</td><td class="c">${rt}</td><td class="r"><button class="btn sm${aCur===a.id?' pri':''}" data-grade="${a.id}">Grade</button><button class="btn sm" data-aedit="${a.id}">Edit</button>${gcBtns(c,a)}</td></tr>`}).join('')}${subs.some(s=>!s.assignment_id)?`<tr class="${aCur===''?'sel':''}"><td></td><td><b>Other turn-ins</b><small>Turned in without an assignment</small></td><td class="c">${subs.filter(s=>!s.assignment_id).length}</td><td class="c">${subs.filter(s=>!s.assignment_id&&!s.returned&&s.submitted>s.reviewed).length}</td><td class="c">${subs.filter(s=>!s.assignment_id&&s.returned).length}</td><td class="r"><button class="btn sm" data-grade="">Grade</button></td></tr>`:''}</tbody></table>`:'<p class="empty">No assignments yet. Make one, and students see it in the lab it’s for.</p>'}
  ${aCur!=null?gradeHTML(c):''}`}
 function formHTML(f){return `<div class="panel aform"><h3 style="margin:0 0 8px">${f.id?'Edit assignment':'New assignment'}</h3><div class="fgrid">
  <label>Lab<select id="afApp"${f.id?' disabled':''}>${LABS.map(l=>`<option value="${l[0]}"${f.app===l[0]?' selected':''}>${l[1]}</option>`).join('')}</select></label>
@@ -122,6 +125,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(t.id==='emSend'){const em=$('#em').value.trim();$('#sinErr').textContent='Sending…';t.disabled=true;try{const d=await api('POST','/auth/email/start',{email:em,app:APP});$('#codeRow').hidden=false;$('#sinErr').textContent=d.dev_code?'Test mode code: '+d.dev_code:'Check your email for a 6-digit code (look in spam too).';$('#emCode').focus()}catch(err){$('#sinErr').textContent=err.message}setTimeout(()=>{t.disabled=false},2000);return}
  if(t.id==='emVerify'){finishSignin(api('POST','/auth/email/verify',{email:$('#em').value.trim(),code:$('#emCode').value.trim()}));return}
  if(t.id==='signoutBtn'){$('#acctMenu').open=false;try{await api('POST','/auth/logout')}catch(x){}signedOut('Signed out');return}
+ if(await gcAct(t))return;
  if(t.id==='teachOpen'){teachOpen=true;render();const i=$('#newCls');if(i)i.focus();return}
  if(t.id==='pOpen'){pOpen=true;render();$('#pPanel').scrollIntoView({block:'start',behavior:'smooth'});return}
  if(t.id==='pClose'){pOpen=false;render();return}
@@ -160,7 +164,9 @@ document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')retu
 // ---------- boot ----------
 render();
 (async()=>{if(!API){status('');return}const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code'),fk=sp.get('f');if(pe||pc)history.replaceState(null,'',location.pathname);if(fk)openForm(fk);
+ const jc=sp.get('join'),ja=sp.get('a');if(jc){try{sessionStorage.setItem('lpw.join',JSON.stringify({code:jc,a:ja||''}))}catch(e){}history.replaceState(null,'',location.pathname)}
  try{cfg=await (await fetch(API+'/config')).json()}catch(e){cfg=null}
+ if(!acct.token&&(()=>{try{return sessionStorage.getItem('lpw.join')}catch(e){return null}})()){status('Sign in to join your class');setTimeout(openSignin,300)}
  if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}await loadAll()}catch(e){if(e.status!==401)status('Couldn’t reach your account right now')}}
  if(pe&&pc&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',{email:pe,code:pc}))}})();
 
@@ -227,3 +233,58 @@ async function sendForm(t){const who=$('#fWho').value,isNew=who==='__new',name=i
 document.addEventListener('change',e=>{const t=e.target;if(!fm||!fm.form)return;
  if(t.id==='fWho'){$('#fNew').hidden=t.value!=='__new';$('#fBody').hidden=!t.value;if(t.value==='__new')$('#fName').focus()}
  if(t.classList.contains('fcm')){const el=t.closest('.fc');el.querySelector('.fcx').hidden=t.value!=='part';el.querySelector('.fcn').hidden=t.value==='ok';el.classList.toggle('busy',t.value!=='ok')}});
+
+// ---------- Google Classroom ----------
+// Share to Classroom is a plain link (no setup). The connection uses the teacher's own Google sign-in in this
+// browser (a short-lived token, never sent to the labs' server) to list their Classroom classes, create a
+// Classroom assignment for a lab assignment, and send grades to it. Classroom only lets an app grade
+// assignments that app created, which is why assignments are posted from here first.
+const low=s=>String(s||'').trim().toLowerCase();
+const GC_API='https://classroom.googleapis.com/v1/';
+const GC_SCOPES=['https://www.googleapis.com/auth/classroom.courses.readonly','https://www.googleapis.com/auth/classroom.coursework.students','https://www.googleapis.com/auth/classroom.rosters.readonly','https://www.googleapis.com/auth/classroom.profile.emails'].join(' ');
+let gc={token:'',exp:0,courses:null,busy:'',pick:false};
+const joinLink=(c,a)=>(local?'http://127.0.0.1:8085/':'https://labs.mchstheatre.com/')+'?join='+encodeURIComponent(c.code)+(a?'&a='+encodeURIComponent(a.id):'');
+const shareURL=(c,a)=>'https://classroom.google.com/share?url='+encodeURIComponent(joinLink(c,a));
+const gcId=c=>String(c.gc_course||'').split('|')[0];
+function gcBar(c){const linked=gcId(c),cn=String(c.gc_course||'').split('|').slice(1).join('|')||(linked&&gc.courses?(gc.courses.find(x=>x.id===linked)||{}).name:'');
+ return `<div class="panel gcbar"><div class="gch"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" fill="#0f9d58"/><circle cx="12" cy="11" r="2.4" fill="#fff"/><path d="M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3" fill="#fff"/></svg><b>Google Classroom</b></div>
+ ${!cfg||!cfg.google_client_id?'<span class="note">Google sign-in isn’t set up on the server, so only sharing links works.</span>':
+  linked?`<span>Linked to <b>${esc(cn||'a Classroom class')}</b>${gc.token?'':' <span class="note">(connect to post assignments and send grades)</span>'}</span>${gc.token?'':'<button class="btn sm pri" id="gcConn">Connect Google Classroom</button>'}<button class="btn sm" id="gcUnlink">Unlink</button>`:
+  gc.token?(gc.courses?`<label class="gcpick">Link this class to<select id="gcCourse"><option value="">Choose your Classroom class…</option>${gc.courses.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${x.section?' · '+esc(x.section):''}</option>`).join('')}</select></label>`:'<span class="note">Loading your Classroom classes…</span>'):
+  `<span class="note">Post lab assignments to Classroom and send grades back to it.</span><button class="btn sm pri" id="gcConn">Connect Google Classroom</button>`}
+ <a class="btn sm" href="${shareURL(c)}" target="_blank" rel="noopener" title="Post the class code link in Classroom">Share the class link to Classroom</a>${gc.busy?`<span class="note">${esc(gc.busy)}</span>`:''}</div>`}
+function gcBtns(c,a){const w=a.gc_work;if(c.gc_course&&gc.token)return w?`<button class="btn sm" data-gcsend="${a.id}">Send grades to Classroom</button>`:`<button class="btn sm" data-gcpost="${a.id}">Post to Classroom</button>`;
+ if(w)return `<span class="pill" title="Posted to Google Classroom">In Classroom</span>`;return `<a class="btn sm" href="${shareURL(c,a)}" target="_blank" rel="noopener" title="Share a link to this assignment in Google Classroom">Share to Classroom</a>`}
+function gcMsg(t){gc.busy=t;const b=document.querySelector('.gcbar');if(b)render()}
+let gisP=null;
+function loadGIS(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();if(!gisP)gisP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>{gisP=null;no(new Error('Google sign-in didn’t load. Check your connection.'))};document.head.appendChild(s)});return gisP}
+async function gcConnect(){try{await loadGIS();await new Promise((ok,no)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:cfg.google_client_id,scope:GC_SCOPES,hint:acct.user&&acct.user.email,callback:r=>{if(r.error){no(new Error(r.error==='access_denied'?'Google Classroom access wasn’t allowed.':r.error))}else{gc.token=r.access_token;gc.exp=Date.now()+(+r.expires_in||3000)*1000;ok()}},error_callback:e=>no(new Error(e&&e.type==='popup_closed'?'The Google window was closed.':'Google sign-in didn’t finish.'))});tc.requestAccessToken({prompt:''})});
+  if(!google.accounts.oauth2.hasGrantedAllScopes({access_token:gc.token,scope:GC_SCOPES},...GC_SCOPES.split(' '))){gc.token='';throw new Error('Allow every Classroom permission Google asked for, then connect again.')}
+  status('Connected to Google Classroom');await gcCourses()}catch(e){status(e.message)}render()}
+async function gcFetch(path,opt={}){if(!gc.token||Date.now()>gc.exp-60000){gc.token='';render();throw new Error('Your Google Classroom connection timed out. Connect again.')}
+ const r=await fetch(GC_API+path,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+gc.token,'Content-Type':'application/json'},opt.headers||{})}));let d={};try{d=await r.json()}catch(e){}
+ if(!r.ok){const m=(d.error&&d.error.message)||('Classroom error '+r.status);const e=new Error(r.status===403?'Google Classroom said no: '+m+' Your school’s Google admin may need to allow this app.':m);e.status=r.status;throw e}return d}
+async function gcPaged(path,key){let out=[],tok='';do{const d=await gcFetch(path+(path.includes('?')?'&':'?')+'pageSize=100'+(tok?'&pageToken='+encodeURIComponent(tok):''));out=out.concat(d[key]||[]);tok=d.nextPageToken||''}while(tok&&out.length<2000);return out}
+async function gcCourses(){gc.courses=await gcPaged('courses?teacherId=me&courseStates=ACTIVE','courses')}
+const gcPoints=s=>{if(!s)return null;if((s.scores||[]).some(x=>x&&x.pts!=null))return Math.round(s.scores.reduce((t,x)=>t+(+(x&&x.pts)||0),0)*100)/100;const g=String(s.grade||'').trim(),m=g.match(/^(\d+(?:\.\d+)?)\s*(?:\/\s*(\d+(?:\.\d+)?))?\s*%?$/);return m?+m[1]:null};
+async function gcPost(c,a){const max=rubMax(a.rubric)||100,link=joinLink(c,a),due=a.due&&/^\d{4}-\d\d-\d\d$/.test(a.due)?a.due.split('-').map(Number):null;
+ const body={title:a.title,description:`${a.instructions?a.instructions+'\n\n':''}Do this in ${LAB[a.app][1]}: ${link}\nSign in with your school Google account. Your grade comes back here when it’s graded.`,materials:[{link:{url:link,title:a.title+' · '+LAB[a.app][1]}}],workType:'ASSIGNMENT',state:'PUBLISHED',maxPoints:max};
+ if(due){body.dueDate={year:due[0],month:due[1],day:due[2]};body.dueTime={hours:23,minutes:59}}
+ const w=await gcFetch(`courses/${encodeURIComponent(gcId(c))}/courseWork`,{method:'POST',body:JSON.stringify(body)});
+ await api('PUT',`/classes/${c.id}/assignments/${a.id}`,{gc_work:gcId(c)+'/'+w.id});a.gc_work=gcId(c)+'/'+w.id;return w}
+async function gcSend(c,a){const [course,work]=String(a.gc_work).split('/');if(!course||!work)throw new Error('This assignment isn’t posted to Classroom yet.');
+ gcMsg('Getting the Classroom roster…');const studs=await gcPaged(`courses/${encodeURIComponent(course)}/students`,'students'),email=new Map(studs.map(s=>[s.userId,low((s.profile||{}).emailAddress)]));
+ const subs=await gcPaged(`courses/${encodeURIComponent(course)}/courseWork/${encodeURIComponent(work)}/studentSubmissions`,'studentSubmissions');
+ const users=new Map((c.students||[]).map(u=>[u.id,low(u.email)])),mine=(c.submissions||[]).filter(s=>s.assignment_id===a.id);let sent=0,skipped=[],ret=0;
+ for(const s of mine){const pts=gcPoints(s),em=users.get(s.user_id),gs=subs.find(x=>email.get(x.userId)===em),who=((c.students||[]).find(u=>u.id===s.user_id)||{}).name||em;
+  if(pts==null){if(s.grade||s.returned)skipped.push(`${who} (grade “${s.grade}” isn’t a number)`);continue}if(!gs){skipped.push(`${who} (not in the Classroom class)`);continue}
+  gcMsg(`Sending grades… ${sent+1}`);await gcFetch(`courses/${encodeURIComponent(course)}/courseWork/${encodeURIComponent(work)}/studentSubmissions/${encodeURIComponent(gs.id)}?updateMask=draftGrade,assignedGrade`,{method:'PATCH',body:JSON.stringify({draftGrade:pts,assignedGrade:pts})});sent++;
+  if(s.returned&&gs.state==='TURNED_IN'){try{await gcFetch(`courses/${encodeURIComponent(course)}/courseWork/${encodeURIComponent(work)}/studentSubmissions/${encodeURIComponent(gs.id)}:return`,{method:'POST',body:'{}'});ret++}catch(e){}}}
+ return {sent,skipped,ret}}
+async function gcAct(t){const d=t.dataset,c=curClass();
+ if(t.id==='gcConn'){gcConnect();return true}
+ if(t.id==='gcUnlink'){try{await api('PUT','/classes/'+c.id,{gc_course:''});c.gc_course='';status('Unlinked from Google Classroom. Assignments already posted stay there.')}catch(e){status(e.message)}render();return true}
+ if(d.gcpost){const a=c.assignments.find(x=>x.id===d.gcpost);t.disabled=true;gcMsg('Posting to Classroom…');try{await gcPost(c,a);gc.busy='';status(`Posted “${a.title}” to Google Classroom`)}catch(e){gc.busy='';status(e.message)}render();return true}
+ if(d.gcsend){const a=c.assignments.find(x=>x.id===d.gcsend);t.disabled=true;try{await reloadClass(c.id);const r=await gcSend(curClass(),curClass().assignments.find(x=>x.id===a.id));gc.busy='';status(`Sent ${r.sent} grade${r.sent===1?'':'s'} to Classroom${r.ret?`, ${r.ret} returned`:''}${r.skipped.length?'. Not sent: '+r.skipped.join('; '):''}`)}catch(e){gc.busy='';status(e.message)}render();return true}
+ return false}
+document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='gcCourse'||!t.value)return;const c=curClass();const co=(gc.courses||[]).find(x=>x.id===t.value)||{},v=t.value+'|'+String(co.name||'').slice(0,80);try{await api('PUT','/classes/'+c.id,{gc_course:v});c.gc_course=v;status('Linked. Use Post to Classroom on each assignment.')}catch(err){status(err.message)}render()});

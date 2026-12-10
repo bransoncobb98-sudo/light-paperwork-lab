@@ -19,6 +19,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .fmeas{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 @media(max-width:600px){.fc{grid-template-columns:1fr}}
 .featlink{font:600 15px Barlow,sans-serif;margin-left:10px;color:var(--blue);vertical-align:middle}
+.gcbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px}.gch{display:inline-flex;gap:6px;align-items:center}.gcpick{display:inline-flex!important;gap:8px;align-items:center;margin:0}.gcpick select{min-height:36px}.pill{display:inline-block;border:1px solid var(--rule);border-radius:999px;padding:1px 9px;font-size:13px}tr.flash td{animation:fl 1.8s}@keyframes fl{0%{background:color-mix(in srgb,var(--acc) 25%,transparent)}}
 .lead2{max-width:46em;margin:6px 0 0;opacity:.92}
 .labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:6px 0 4px}
 .lab{border:1px solid var(--rule);border-radius:14px;background:var(--bg);padding:14px 14px 10px;display:flex;flex-direction:column;border-top:5px solid var(--lc)}
@@ -120,6 +121,7 @@ FEAT=[
 SHARED=[('Free, for anyone','Any teacher or theatre student can use the labs. Signing in is optional: without an account, work saves on your device.'),
  ('One account everywhere','Sign in with Google or an emailed code, and your shows are saved to your account and open on any computer.'),
  ('Classes and grading','Teachers make a class and give students its code. Make assignments for any lab, with rubrics, and grade them on this site or inside the lab, with notes right on the student’s design.'),
+ ('Works with Google Classroom','Share a class or an assignment to Google Classroom with one click; students who open it join the class. Or connect Google Classroom to post lab assignments there and send grades straight to the Classroom gradebook.'),
  ('Work together','Share a show with classmates by code, see each other’s changes as they happen, and take turns editing.'),
  ('Labs work together','Light and sound cue sheets, props tracking and costume tracking all import into SM Lab, and Costume Lab can bring in the cast and scenes from SM Lab.'),
  ('History','Every show keeps saved versions you can compare and go back to.'),
