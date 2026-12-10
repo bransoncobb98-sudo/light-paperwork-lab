@@ -65,6 +65,25 @@ async function route(req, env) {
     return json({ user: pub({ ...u, name }, env) });
   }
 
+  // School props storage
+  if (seg[0] === 'stock') {
+    const u = await need(req, env);
+    if (seg.length === 1 && m === 'GET') {
+      const own = await env.DB.prepare('SELECT data,updated FROM stock WHERE user_id=?').bind(u.id).first();
+      const r = await env.DB.prepare(`SELECT s.user_id,s.data,s.updated,us.name,us.email FROM stock s JOIN users us ON us.id=s.user_id
+        WHERE s.user_id IN (SELECT c.teacher_id FROM classes c JOIN enrollments e ON e.class_id=c.id WHERE e.user_id=?) AND s.user_id<>?`).bind(u.id, u.id).all();
+      return json({ mine: own ? { items: parseJ(own.data, []), updated: own.updated } : null, shared: r.results.map(x => ({ owner: x.name || String(x.email).split('@')[0], items: parseJ(x.data, []), updated: x.updated })) });
+    }
+    if (seg.length === 1 && m === 'PUT') {
+      const text = await req.text(); if (text.length > MAX_SHOW_BYTES) bad('The storage list is too large (over 1.9 MB). Use smaller photos.', 413);
+      let b; try { b = JSON.parse(text); } catch { bad('Bad data.'); }
+      const items = Array.isArray(b.items) ? b.items.slice(0, 2000) : [];
+      await env.DB.prepare('INSERT INTO stock (user_id,data,updated) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data,updated=excluded.updated').bind(u.id, JSON.stringify(items), Date.now()).run();
+      return json({ ok: true });
+    }
+    bad('Not found.', 404);
+  }
+
   // View-only links: public, read only
   if (seg[0] === 'view' && seg.length === 2 && m === 'GET') {
     const tok = seg[1]; if (!/^[A-Za-z0-9_-]{16,40}$/.test(tok)) bad('That link isn’t right. Check it with the person who sent it.', 404);
@@ -216,15 +235,15 @@ async function emailStart(req, env) {
   await env.DB.prepare('INSERT INTO login_codes (email,code_hash,expires,attempts,sent_at,sends_hour,hour_start) VALUES (?,?,?,0,?,?,?) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,expires=excluded.expires,attempts=0,sent_at=excluded.sent_at,sends_hour=excluded.sends_hour,hour_start=excluded.hour_start')
     .bind(email, await sha(email + ':' + code), now + CODE_MINUTES * 60000, now, sendsHour, hourStart).run();
   if (env.DEV_SHOW_CODE === '1') return json({ ok: true, dev_code: code });
-  const sound = b.app === 'sound', site = sound ? (env.SOUND_URL || 'https://soundlab.mchstheatre.com') : (env.SITE_URL || 'https://lightlab.mchstheatre.com');
+  const app = appOf(b.app), sound = app !== 'light', site = app === 'sound' ? (env.SOUND_URL || 'https://soundlab.mchstheatre.com') : app === 'props' ? (env.PROPS_URL || 'https://propslab.mchstheatre.com') : (env.SITE_URL || 'https://lightlab.mchstheatre.com');
   const link = `${site}/?email=${encodeURIComponent(email)}&code=${code}`;
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      from: env.EMAIL_FROM, to: [email], subject: `Your ${sound ? 'Sound Lab' : 'Theatre Lighting Design & Paperwork Lab'} sign-in code: ${code}`,
-      text: `Your ${sound ? 'Sound Lab' : 'Theatre Lighting Design & Paperwork Lab'} sign-in code is ${code}\n\nType it on the sign-in screen, or open this link on the same device:\n${link}\n\nThe code works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.`,
-      html: `<div style="font:16px/1.5 Arial,sans-serif;color:#111733"><p>Your ${sound ? 'Sound Lab (Theatre Lighting Design &amp; Paperwork Lab)' : 'Theatre Lighting Design &amp; Paperwork Lab'} sign-in code is</p><p style="font-size:32px;font-weight:700;letter-spacing:4px;color:#2236a8;margin:8px 0">${code}</p><p>Type it on the sign-in screen, or <a href="${link}">open the Lab signed in</a> on the same device.</p><p style="color:#4b547a;font-size:14px">The code works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.</p></div>`,
+      from: env.EMAIL_FROM, to: [email], subject: `Your ${APPN[app]} sign-in code: ${code}`,
+      text: `Your ${APPN[app]} sign-in code is ${code}\n\nType it on the sign-in screen, or open this link on the same device:\n${link}\n\nThe code works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.`,
+      html: `<div style="font:16px/1.5 Arial,sans-serif;color:#111733"><p>Your ${APPN[app].replace('&', '&amp;')} sign-in code is</p><p style="font-size:32px;font-weight:700;letter-spacing:4px;color:#2236a8;margin:8px 0">${code}</p><p>Type it on the sign-in screen, or <a href="${link}">open the Lab signed in</a> on the same device.</p><p style="color:#4b547a;font-size:14px">The code works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.</p></div>`,
     }),
   });
   if (!r.ok) { console.error('email send failed', r.status, await r.text()); bad('The sign-in email could not be sent. Try again, or use Google sign-in.', 502); }
@@ -291,6 +310,8 @@ const b64text = s => new TextDecoder().decode(b64bytes(s));
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => CODE_ABC[x % CODE_ABC.length]).join('');
 const MAX_SUB_BYTES = 1_900_000;
+const appOf = a => (a === 'sound' || a === 'props') ? a : 'light';
+const APPN = { light: 'Theatre Lighting Design & Paperwork Lab', sound: 'Sound Lab', props: 'Props Lab' };
 const isId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(v);
 const parseJ = (t, d) => { try { return JSON.parse(t); } catch { return d; } };
 async function freshCode(env) { for (let i = 0; i < 8; i++) { const c = newCode(); if (!(await env.DB.prepare('SELECT 1 FROM classes WHERE code=?').bind(c).first())) return c; } bad('Could not make a class code. Try again.', 500); }
@@ -315,7 +336,7 @@ async function classRoutes(req, env, url, seg, m) {
     if (seg.length === 2 && m === 'GET') {
       const who = await env.DB.prepare('SELECT name,email FROM users WHERE id=?').bind(sub.user_id).first();
       const shw = parseJ(sub.data, null);
-      return json({ submission: { ...subSummary(sub, teacher), student: who ? (who.name || who.email) : '', email: teacher && who ? who.email : undefined, class_name: cls.name, class_id: cls.id, app: shw && shw.app === 'sound' ? 'sound' : 'light' }, show: shw });
+      return json({ submission: { ...subSummary(sub, teacher), student: who ? (who.name || who.email) : '', email: teacher && who ? who.email : undefined, class_name: cls.name, class_id: cls.id, app: appOf(shw && shw.app) }, show: shw });
     }
     if (seg[2] === 'versions' && m === 'GET') {
       if (!teacher) bad('Only the teacher can see a student’s work history.', 403);
@@ -410,7 +431,7 @@ async function classRoutes(req, env, url, seg, m) {
     if (seg.length === 3 && m === 'POST') {
       const b = await body(req); const title = clean(b.title, 120); if (!title) bad('Give the assignment a title.');
       const n = await env.DB.prepare('SELECT COUNT(*) n FROM assignments WHERE class_id=?').bind(cls.id).first(); if (n.n >= 100) bad('A class can have up to 100 assignments.', 409);
-      const id = rid(12); await env.DB.prepare('INSERT INTO assignments (id,class_id,title,due,instructions,rubric,created,app) VALUES (?,?,?,?,?,?,?,?)').bind(id, cls.id, title, clean(b.due, 20), cleanML(b.instructions, 4000), JSON.stringify(cleanRubric(b.rubric)), Date.now(), b.app === 'sound' ? 'sound' : 'light').run();
+      const id = rid(12); await env.DB.prepare('INSERT INTO assignments (id,class_id,title,due,instructions,rubric,created,app) VALUES (?,?,?,?,?,?,?,?)').bind(id, cls.id, title, clean(b.due, 20), cleanML(b.instructions, 4000), JSON.stringify(cleanRubric(b.rubric)), Date.now(), appOf(b.app)).run();
       return json({ ok: true, id });
     }
     const aid = seg[3]; if (!isId(aid)) bad('Bad assignment id.');
@@ -507,7 +528,7 @@ async function shareInfo(env, id, u) {
 async function showRoutes(req, env, url, seg, m) {
   const u = await need(req, env);
   if (seg.length === 1 && m === 'GET') {
-    const app = url.searchParams.get('app') === 'sound' ? 'sound' : 'light';
+    const app = appOf(url.searchParams.get('app'));
     const r = await env.DB.prepare(`SELECT s.data,s.rev,s.user_id,sh.mode FROM shows s LEFT JOIN show_shares sh ON sh.show_id=s.id
       WHERE (s.user_id=? OR s.id IN (SELECT show_id FROM show_members WHERE user_id=?)) AND s.app=? ORDER BY s.updated DESC`).bind(u.id, u.id, app).all();
     return json({ shows: r.results.map(x => Object.assign(JSON.parse(x.data), { _rev: x.rev, _share: x.mode ? { mode: x.mode, role: x.user_id === u.id ? 'owner' : 'editor' } : null })) });
@@ -551,7 +572,7 @@ async function showRoutes(req, env, url, seg, m) {
     if (!acc.row) {
       const c = await env.DB.prepare('SELECT COUNT(*) n FROM shows WHERE user_id=?').bind(u.id).first();
       if (c.n >= MAX_SHOWS) bad(`An account can keep up to ${MAX_SHOWS} shows. Delete some old ones first.`, 409);
-      await env.DB.prepare('INSERT INTO shows (id,user_id,name,data,updated,rev,app) VALUES (?,?,?,?,?,1,?)').bind(id, u.id, clean(s.name, 200), JSON.stringify(s), updated, s.app === 'sound' ? 'sound' : 'light').run();
+      await env.DB.prepare('INSERT INTO shows (id,user_id,name,data,updated,rev,app) VALUES (?,?,?,?,?,1,?)').bind(id, u.id, clean(s.name, 200), JSON.stringify(s), updated, appOf(s.app)).run();
       await autoSnap(env, id, s, u.id, 1);
       return json({ ok: true, updated, rev: 1 });
     }

@@ -20,6 +20,8 @@ Students sign in with **Google** or with a **6-digit code emailed to them**. Bot
 
 **Console export:** Export & import → *Patch & cues as USITT ASCII* writes the patch, numeric groups and cues in the USITT ASCII format that ETC Eos-family and many other consoles can import. *Patch list (.csv)* is a spreadsheet of the same patch.
 
+**Sound Lab and Props Lab:** soundlab.mchstheatre.com and propslab.mchstheatre.com are sister sites built from this page's shared code (accounts, saving, sharing, history, classes, tutorial) plus their own pages in `sound/src/` and `props/src/`. `python3 sound/build.py` and `python3 props/build.py` rebuild them; the Deploy Sound Lab and Deploy Props Lab workflows do that and publish each one as a Cloudflare static site. Shows and assignments are tagged with the app they belong to; classes are shared across all three.
+
 **History:** every show keeps a version every 10 minutes of work plus named versions (in the account, or on the device when signed out). Restore, open as a copy, or see what changed. Teachers can view the versions saved before a turn-in from the review screen. Old versions don't store the ground plan image or focus photos; restoring keeps the current ones.
 
 Anyone signed in can submit a venue. It stays **pending** until a teacher approves it on the Venue tab. Teacher accounts are listed in `ADMIN_EMAILS` in `api/wrangler.toml`; a teacher's own venues publish right away.

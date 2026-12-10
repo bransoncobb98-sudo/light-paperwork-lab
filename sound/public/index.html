@@ -253,7 +253,7 @@ tr.flash td{animation:fl 1.6s}@keyframes fl{0%{background:color-mix(in srgb,var(
 </style></head><body>
 <header class="top band"><div class="wrap">
  <div class="tbar">
-  <div><p class="app">Sound Lab · Theatre Sound Design &amp; Paperwork<a class="sib" href="https://lightlab.mchstheatre.com/">Light Lab →</a></p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample show with two deliberate mistakes for the Check page. Start your own under Show &amp; settings.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
+  <div><p class="app">Sound Lab · Theatre Sound Design &amp; Paperwork<a class="sib" href="https://lightlab.mchstheatre.com/">Light Lab →</a><a class="sib" href="https://propslab.mchstheatre.com/">Props Lab →</a></p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample show with two deliberate mistakes for the Check page. Start your own under Show &amp; settings.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span><button class="hb" id="undo" disabled>Undo</button><button class="hb" id="verBtn" title="Saved versions of this show">History</button>
    <details class="menu" id="menu"><summary>Print &amp; export</summary><div class="pop">
     <small>Print</small>
@@ -892,9 +892,9 @@ async function linkAct(t){
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(t)await linkAct(t)});
 
 // ---------- Light Lab and Sound Lab ----------
-const APP='sound',APPS={light:{n:'Light Lab',host:'lightlab.mchstheatre.com',port:8080},sound:{n:'Sound Lab',host:'soundlab.mchstheatre.com',port:8081}};
-const appURL=(a,q)=>{const A=APPS[a==='sound'?'sound':'light'];if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return `${location.protocol}//${location.hostname}:${A.port}/${q||''}`;return 'https://'+A.host+'/'+(q||'')};
-const appName=a=>APPS[a==='sound'?'sound':'light'].n;
+const APP='sound',APPS={light:{n:'Light Lab',host:'lightlab.mchstheatre.com',port:8080},sound:{n:'Sound Lab',host:'soundlab.mchstheatre.com',port:8081},props:{n:'Props Lab',host:'propslab.mchstheatre.com',port:8082}};
+const appURL=(a,q)=>{const A=APPS[APPS[a]?a:'light'];if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return `${location.protocol}//${location.hostname}:${A.port}/${q||''}`;return 'https://'+A.host+'/'+(q||'')};
+const appName=a=>(APPS[a]||APPS.light).n;
 function goApp(a,q,msg){status(msg||('Opening '+appName(a)+'…'));setTimeout(()=>{location.href=appURL(a,q)},700)}
 async function openReviewParam(id){try{const d=await api('GET','/submissions/'+encodeURIComponent(id));if(d.submission.class_id)await loadClass(d.submission.class_id);await openRev(id)}catch(e){status('Couldn’t open that turn-in: '+e.message)}}
 const appTag=a=>(a||'light')!==APP?` <span class="chip">${appName(a)}</span>`:'';

@@ -30,7 +30,7 @@ dlg=dlg.replace('Sign in to Theatre Lighting Design &amp; Paperwork Lab','Sign i
 foot=re.search(r'<footer class="foot">.*?</footer>',L0).group(0)
 body='''<header class="top band"><div class="wrap">
  <div class="tbar">
-  <div><p class="app">Sound Lab · Theatre Sound Design &amp; Paperwork<a class="sib" href="https://lightlab.mchstheatre.com/">Light Lab →</a></p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample show with two deliberate mistakes for the Check page. Start your own under Show &amp; settings.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
+  <div><p class="app">Sound Lab · Theatre Sound Design &amp; Paperwork<a class="sib" href="https://lightlab.mchstheatre.com/">Light Lab →</a><a class="sib" href="https://propslab.mchstheatre.com/">Props Lab →</a></p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample show with two deliberate mistakes for the Check page. Start your own under Show &amp; settings.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span><button class="hb" id="undo" disabled>Undo</button><button class="hb" id="verBtn" title="Saved versions of this show">History</button>
    <details class="menu" id="menu"><summary>Print &amp; export</summary><div class="pop">
     <small>Print</small>

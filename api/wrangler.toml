@@ -14,7 +14,8 @@ database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
 [vars]
-ALLOWED_ORIGINS = "https://lightlab.mchstheatre.com,https://soundlab.mchstheatre.com"
+ALLOWED_ORIGINS = "https://lightlab.mchstheatre.com,https://soundlab.mchstheatre.com,https://propslab.mchstheatre.com"
+PROPS_URL = "https://propslab.mchstheatre.com"
 SOUND_URL = "https://soundlab.mchstheatre.com"
 SITE_URL = "https://lightlab.mchstheatre.com"
 # Teacher accounts that can approve venues (comma-separated).
