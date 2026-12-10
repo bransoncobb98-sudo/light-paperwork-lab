@@ -407,7 +407,7 @@ function normalize(s){
  s.plan=normPlan(s.plan);s.magic=normMagic(s.magic);s.focus=normFocus(s.focus,s.rows);s.cues=normCues(s.cues);s.geo=normGeo(s.geo);s.gel=normGel(s.gel);s.inv=normInv(s.inv);s.style=normStyle(s.style);s.invLimit=!!s.invLimit;s.dimCap=+s.dimCap||2400;s.volts=+s.volts||120;s.updated=+s.updated||Date.now();if(!s.id)s.id=rid();
  return s}
 function sample(){
- const s=blankShow('Our Town');Object.assign(s,{sample:true,designer:'Sample designer',me:'Sample electrician',venue:'School auditorium (sample)',dates:'Spring production'});
+ const s=blankShow('Sample Show: Our Town');Object.assign(s,{sample:true,designer:'Sample designer',me:'Sample electrician',venue:'School auditorium (sample)',dates:'Spring production'});
  s.hang=[mkPos('FOH Cove','foh','FOH-',10,1),mkPos('Box Boom SL','boxboom','BBL-',4,11),mkPos('Box Boom SR','boxboom','BBR-',4,15),mkPos('1st Electric','electric','1E-',12,19),mkPos('2nd Electric','electric','2E-',12,31),mkPos('Cyc Electric','electric','CE-',6,43)];
  const R=s.rows,add=(pos,unit,type,purpose,color,ch,o)=>R.push(blankRow(Object.assign({pos,unit:String(unit),type,purpose,color,ch:ch==null?'':String(ch)},o||{})));
  ['DSL','DSC','DSR','USL','USC','USR'].forEach((x,i)=>add('FOH Cove',i+1,'Source Four 19°','Front warm '+x,'R33',i+1,{circuit:'FOH-'+(i+1)}));

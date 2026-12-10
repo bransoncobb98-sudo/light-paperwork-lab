@@ -28,7 +28,7 @@ function normalize(s){
  s.budget=S1(s.budget,12);['name','designer','asst','sm','director','venue','dates','org','rev','troupe'].forEach(k=>s[k]=S1(s[k],200));
  s.updated=+s.updated||Date.now();if(!s.id)s.id=rid();return s}
 function blankShow(name){const s=normalize({id:rid(),name:name||'Untitled show',updated:Date.now()});s.tables=[{id:rid(),name:'SR prop table',side:'SR',w:6,d:2.5},{id:rid(),name:'SL prop table',side:'SL',w:6,d:2.5}];return s}
-function sample(){const s=blankShow('Our Town');Object.assign(s,{sample:true,designer:'Sample props designer',sm:'Sample stage manager',venue:'School auditorium (sample)',dates:'Spring production',budget:'250'});
+function sample(){const s=blankShow('Sample Show: Our Town');Object.assign(s,{sample:true,designer:'Sample props designer',sm:'Sample stage manager',venue:'School auditorium (sample)',dates:'Spring production',budget:'250'});
  const sc=['I-1 Morning','I-2 Evening','II-1 Wedding day','II-2 The soda fountain','II-3 The wedding','III-1 The cemetery'].map(t=>({id:rid(),name:t.split(' ')[0],title:t.slice(t.indexOf(' ')+1)}));s.scenes=sc;
  const P=(name,who,pre,src,status,cost,o)=>blankProp(Object.assign({name,who,pre,src,status,cost:String(cost||'')},o||{}));
  s.rows=[P('Newspapers (bundle)','Joe Crowell','SR table','Stock','Ready',0,{qty:'6',consum:1,desc:'1901 newspapers, folded and tied'}),P('Milk bottles in carrier','Howie Newsome','SR table','Borrow','Sourced',0,{qty:'4',risk:'Breakable',safety:'Plastic replicas, not glass',notes:'Borrowed from the community theatre'}),P('Bowl of snap beans','Mrs. Gibbs','SL table','Buy','Ready',6,{risk:'Food or drink',safety:'Fresh beans each night; check for allergies'}),

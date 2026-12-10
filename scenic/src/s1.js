@@ -97,7 +97,7 @@ function normalize(s){
  s.notes=S1(s.notes,4000);['name','designer','builder','td','director','venue','dates','org','rev','item'].forEach(k=>s[k]=S1(s[k],200));
  s.updated=+s.updated||Date.now();if(!s.id)s.id=rid();return s}
 function blankShow(name){return normalize({id:rid(),name:name||'Untitled build',updated:Date.now()})}
-function sample(){const s=blankShow('Our Town');Object.assign(s,{sample:true,item:'4′ × 8′ platform, 24″ high',designer:'Sample scenic designer',td:'Sample technical director',venue:'School auditorium (sample)',dates:'Spring production'});
+function sample(){const s=blankShow('Sample Show: Our Town');Object.assign(s,{sample:true,item:'4′ × 8′ platform, 24″ high',designer:'Sample scenic designer',td:'Sample technical director',venue:'School auditorium (sample)',dates:'Spring production'});
  const P=(k,L,o,x,y,z,w)=>({id:rid(),k,L,o,w:w||48,p:[x,y,z]});
  s.rows=[
   P('2x4',96,1,0,19.75,0),P('2x4',96,1,0,19.75,46.5),
