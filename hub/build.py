@@ -109,7 +109,8 @@ FEAT=[
   ('Pre-production',['Pre-production checklist, scenic and location breakdown, and actor scene breakdown','Cast list and contact sheet (kept private)']),
   ('The prompt book',['Use your script PDF as the prompt book: click on a page to place cues and blocking notes, and print it with every cue in the margin. The PDF stays on your computer','Or type in the pages you need: blocking script with your blocking legend','Calling script with warnings, standbys and GOs, color-coded by department, with standbys added for you','A print generator for the binder: script pages with cues in the margin, each facing a blocking sheet you design (portrait or landscape, on the left or right, your own boxes and colors, your ground plan), set up for double-sided printing']),
   ('Working with the team',['A distribution list that opens reports and daily calls in your own email app, with everyone in BCC','Links the cast fill in without an account: their rehearsal conflicts and their contact information']),
-  ('Tech and performance',['Prop and costume tracking, light and sound cue sheets, run sheet, fly rail sheet, fight call, and preshow and postshow duties']),
+  ('Tech and performance',['Prop and costume tracking, light and sound cue sheets, fly rail sheet, fight call, and preshow and postshow duties','A run sheet built section by section (preshow, every scene, intermission, postshow) with who, where and how long, plus a printed crew track for each person']),
+  ('Custom forms',['Write your own questions, like T-shirt sizes or a parent’s phone number, and collect the answers with a link or code']),
   ('Festival',['A Thespy binder that prints the whole prompt book in order, with presentation notes']),
   ('Checking',['A Check page for conflicts, GOs without a standby, cues that are never called, and overdue tasks'])]),
  ('costume','Costume Lab','Costume design','costumelab.mchstheatre.com','From the first sketch to the last load of laundry.',[

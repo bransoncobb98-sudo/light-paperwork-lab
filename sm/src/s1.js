@@ -38,6 +38,10 @@ function bsetNorm(b){b=b&&typeof b==='object'?b:{};const orient=b.orient==='land
   duplex:b.duplex===0?0:1,cues:b.cues===0?0:1,fill:b.fill===0?0:1,src:b.src==='typed'?'typed':'pdf',range:['all','marked','from'].includes(b.range)?b.range:'all',from:Math.max(1,+b.from||1),to:Math.max(1,+b.to||1),bsheet:b.bsheet===0?0:1}}
 const QTYPES=[['text','Short answer'],['long','Paragraph'],['choice','Pick one'],['multi','Pick any'],['yesno','Yes or no'],['date','Date'],['number','Number']];
 const CF_TEMPLATES=[['Blank form',[]],['T-shirt sizes',[['T-shirt size','choice','Youth M,Youth L,Adult XS,Adult S,Adult M,Adult L,Adult XL,Adult 2XL,Adult 3XL',1]]],['Allergies and medical',[['Allergies (food, latex, makeup, other)','long','',0],['Medical conditions or medicine we should know about','long','',0],['Can we share this with the director and the crew who need it?','yesno','',1]]],['Parent or guardian',[['Parent or guardian name','text','',1],['Their phone number','text','',1],['Their email','text','',0],['Who can pick you up after rehearsal?','long','',0]]],['Pronouns and name',[['Name you go by','text','',0],['Pronouns','text','',0],['How do you say your name?','text','',0]]]];
+const RUNK=['Shift','Preset','Fly','Props','Costume','Curtain','Lights / sound','Other'];
+const RSIDE=['','SL','SR','US','DS','Onstage','Booth','House','Dressing room'];
+const durS=v=>{v=String(v||'').trim();if(!v)return 0;const m=v.match(/^(\d+):(\d{1,2})$/);if(m)return +m[1]*60+ +m[2];const n=parseFloat(v);return isNaN(n)?0:n};
+const durT=s=>s?Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0'):'';
 function normalize(s){
  s.app='sm';s.rows=arr(s.rows,c=>({id:String(c.id||rid()),name:S1(c.name,80),role:S1(c.role,80),initials:S1(c.initials,8),email:S1(c.email,120),phone:S1(c.phone,40),ec:S1(c.ec,80),ecp:S1(c.ecp,40),crew:c.crew?1:0}),300);
  s.scenes=arr(s.scenes,c=>({id:String(c.id||rid()),act:S1(c.act,20),name:S1(c.name,80),script:S1(c.script,600),dir:S1(c.dir,600)}),200);
@@ -60,6 +64,10 @@ function normalize(s){
  ['name','dates','director','td','sm','asm','venue','org','rev','troupe','callboard'].forEach(k=>s[k]=S1(s[k],200));
  s.cforms=arr(s.cforms,f=>({id:String(f.id||rid()),title:S1(f.title,120),intro:S1(f.intro,600),qs:arr(f.qs,q=>({id:String(q.id||rid()),label:S1(q.label,200),type:QTYPES.some(t=>t[0]===q.type)?q.type:'text',opts:(Array.isArray(q.opts)?q.opts:[]).map(o=>S1(o,80)).filter(Boolean).slice(0,30),req:q.req?1:0}),30)}),10);
  {const fids=new Set(s.cforms.map(f=>f.id)),cans={};if(s.cans&&typeof s.cans==='object')for(const f in s.cans){if(!fids.has(f)||!s.cans[f]||typeof s.cans[f]!=='object')continue;const o={};for(const pid in s.cans[f]){const a=s.cans[f][pid];if(a&&typeof a==='object')o[pid]=JSON.parse(JSON.stringify(a))}cans[f]=o}s.cans=cans}
+ {const sid=new Set((s.scenes||[]).map(x=>String(x.id)));
+  if(!Array.isArray(s.runs)&&Array.isArray(s.run)&&s.run.length){s.runs=s.run.map(x=>({id:String(x.id||rid()),at:'',when:x.scene,kind:'Other',task:x.task,whoT:x.who,side:['SL','SR','US','DS'].includes(String(x.side||'').toUpperCase())?String(x.side).toUpperCase():'',notes:x.notes}));s.run=[]}
+  s.runs=arr(s.runs,x=>({id:String(x.id||rid()),at:['pre','int','post'].includes(x.at)||sid.has(String(x.at))?String(x.at):'',when:S1(x.when,120),kind:RUNK.includes(x.kind)?x.kind:'Shift',task:S1(x.task,600),who:(Array.isArray(x.who)?x.who:[]).map(String).slice(0,12),whoT:S1(x.whoT,120),side:RSIDE.includes(x.side)?x.side:'',dur:S1(x.dur,10),notes:S1(x.notes,600),src:S1(x.src,60)}),600);
+  s.rint=sid.has(String(s.rint))||s.rint==='none'?String(s.rint):''}
  s.asms=arr(s.asms,x=>({id:String(x.id||rid()),name:S1(x.name,80),job:S1(x.job,80)}),20);if(!s.asms.length&&s.asm)s.asms=s.asm.split(/\s*[,;&]\s*|\s+and\s+/).filter(Boolean).map(n=>({id:rid(),name:n,job:''}));s.asm=s.asms.map(a=>a.name).filter(Boolean).join(', ');s.updated=+s.updated||Date.now();if(!s.id)s.id=rid();return s}
 function blankShow(name){return normalize({id:rid(),name:name||'Untitled show',updated:Date.now()})}
 function sample(){const s=blankShow('Sample Show: Harbor Lights');Object.assign(s,{sample:true,dates:'March 5–8',director:'Sample director',td:'Sample technical director',sm:'Sample stage manager',asm:'',asms:[{id:rid(),name:'Sample ASM 1',job:'Stage left'},{id:rid(),name:'Sample ASM 2',job:'Stage right'}],venue:'School auditorium (sample)',callboard:'Callboard by the green room door'});
@@ -77,6 +85,15 @@ function sample(){const s=blankShow('Sample Show: Harbor Lights');Object.assign(
  s.sq=[{id:rid(),n:'4',act:'A1/S1',line:'“…the morning ferry, right on time”',time:':06',desc:'Ferry horn, far off'}];
  s.reports=[{id:rid(),type:'reh',date:d(-1),by:'Avery Jones, Stage Manager',abs:'',tardy:'Casey Nguyen (10 min)',overview:'Read-through of the full script, then table work on Act 1.',est:'',sched:'',actual:'',act1:'',act2:'',n:{acting:'Director: everyone off book for Act 1 by next Friday.',costume:'',scenic:'Can we get a rehearsal ladder by Thursday?',props:'Rehearsal coffee pot and mugs needed for Mrs. Marsh.',sound:'',lighting:'',foh:'',misc:''}}];
  s.duties=[{id:rid(),when:'Preshow',time:'5:30',task:'Sweep and mop the stage',who:'ASM'},{id:rid(),when:'Preshow',time:'6:15',task:'Check prop tables against the preset sheet',who:'Props crew'},{id:rid(),when:'Postshow',time:'',task:'Turn off the lantern practical and lock the booth',who:'SM'}];
+  s.rows.push(C('Gray Okafor','Deck crew, stage left',{crew:1}),C('Harper Quinn','Deck crew, stage right',{crew:1}),C('Indy Shah','Props and fly rail',{crew:1}));
+ {const [g,h,i]=s.rows.slice(-3).map(c=>c.id),[s1,s2,s3,s4,s5]=s.scenes.map(x=>x.id),T=(at,kind,task,who,side,o)=>Object.assign({id:rid(),at,when:'',kind,task,who,whoT:'',side,dur:'',notes:'',src:''},o||{});
+  s.runs=[T('pre','Preset','Two kitchen tables and four chairs on their spike marks',[g,h],'Onstage'),T('pre','Props','Check the SL and SR prop tables against the preset list',[i],'SL'),T('pre','Curtain','Main curtain in; house to half at places',[h],'SR'),
+   T(s2,'Shift','Strike SL table and two chairs',[g],'SL',{when:'Blackout after “Morning”',dur:'0:20'}),T(s2,'Shift','Set the gallery ladder on the US spike',[h],'SR',{when:'Same blackout',dur:'0:25'}),
+   T('int','Shift','Strike the ladder; reset both tables for the storm',[g,h],'Onstage',{dur:'2:00'}),T('int','Props','Reset the lantern and wet the rain jacket',[i],'SL'),
+   T(s4,'Shift','Set two crates and the plank',[g],'SL',{when:'Lights fade after the storm',dur:'0:30'}),T(s4,'Fly','Fly in the pier sign, line set 7',[i],'SL',{when:'On LX 31 GO',dur:'0:10'}),
+   T(s5,'Shift','Strike crates and plank; leave the stage bare',[g,h],'Onstage',{when:'Blackout after the bait shop',dur:'0:45'}),T(s5,'Props','Hand the lit lantern to Blake Rivera (Nora)',[i],'SL',{when:'Before Act 3 begins'}),
+   T('post','Props','Collect and lock up all props; check the lantern is off',[i],'SL'),T('post','Curtain','Ghost light on; main curtain out',[h],'SR')];
+  s.rint=s2}
  return s}
 // ---------- helpers ----------
 const castName=id=>{const c=show.rows.find(x=>x.id===id);return c?c.name||c.role||'?':''};
@@ -95,6 +112,10 @@ function check(){const out=[],add=(lvl,msg,ids,go)=>out.push({lvl,msg,ids:ids||[
  const go={},sb={};allCues().forEach(({p,c})=>{const k=c.d+' '+c.n;if(c.k==='go'){(go[k]=go[k]||[]).push(p);}if(c.k==='sb')sb[k]=1});
  Object.entries(go).forEach(([k,ps])=>{if(ps.length>1)add('error',`${k} has ${ps.length} GOs in the calling script. Each cue should be called once.`,[],'book');if(!sb[k])add('warn',`${k} has a GO but no standby before it.`,[],'book')});
  [['lx','LX'],['sq','SQ']].forEach(([key,d])=>{const have=new Set(Object.keys(go).filter(k=>k.startsWith(d+' ')).map(k=>k.slice(d.length+1)));show[key].forEach(c=>{if(c.n&&(show.pages.length||show.pmarks.length)&&!have.has(c.n))add('warn',`${d} ${c.n} is on the ${d==='LX'?'light':'sound'} cue sheet but isn’t called in the calling script.`,[c.id],'book')});Object.keys(go).filter(k=>k.startsWith(d+' ')).forEach(k=>{const n=k.slice(d.length+1);if(show[key].length&&!show[key].some(c=>c.n===n))add('warn',`${k} is called in the script but isn’t on the ${d==='LX'?'light':'sound'} cue sheet.`,[],'tracking')})});
+ runGroups().forEach(g=>{const R=g.rows;R.forEach(r=>{if(r.task&&!r.who.length&&!r.whoT)add('warn',`Run sheet: nobody is assigned to “${r.task.slice(0,60)}” (${g.label}).`,[r.id],'perf')});
+  const sides={};R.forEach(r=>{if(r.side!=='SL'&&r.side!=='SR')return;r.who.forEach(w=>{(sides[w]=sides[w]||new Set()).add(r.side)})});
+  Object.entries(sides).forEach(([w,set])=>{if(set.size>1)add('warn',`Run sheet: ${castName(w)} has jobs on both stage left and stage right during ${g.label}. Check they can cross in time.`,[],'perf')});
+  const t=R.reduce((n,r)=>n+durS(r.dur),0);if(g.at!=='pre'&&g.at!=='post'&&g.at!=='int'&&t>90)add('warn',`Run sheet: the shift into ${g.label} adds up to ${durT(t)}. Shifts over a minute and a half can stall the show.`,[],'perf')});
  show.tasks.forEach(t=>{if(!t.done&&t.due&&t.due<today())add('warn',`Pre-production task overdue: “${t.task||'untitled'}” (due ${fmtDay(t.due)}).`,[t.id],'pre')});
  return out.sort((a,b)=>(a.lvl==='error'?0:1)-(b.lvl==='error'?0:1))}
 function figs(){const is=check(),er=is.filter(i=>i.lvl==='error').length,nr=nextReh();
@@ -112,3 +133,13 @@ function drawPlot(){const b=$('#callBoard');if(!b)return;const r=nextReh();
  if(!r){b.innerHTML=`<div class="callcard empty"><b>No upcoming rehearsals.</b> Add the rehearsal calendar on <button class="tutlink" data-t="cal">Calendar &amp; calls</button>, and the next daily call shows here.</div>`;return}
  const who=called(r),cf=conflictsFor(r);
  b.innerHTML=`<div class="callcard"><div class="cch"><span class="ccd">${esc(fmtDay(r.date))}</span><span>${esc(fmtTime(r.start))}${r.end?' – '+esc(fmtTime(r.end)):''}</span><span>${esc(r.where||'Where: TBA')}</span><span class="chip">${esc(r.kind)}</span></div><p class="ccw"><b>What:</b> ${esc(r.what||'')}${r.scenes.length?` <span class="note">(${esc(r.scenes.map(id=>(show.scenes.find(s=>s.id===id)||{}).name).filter(Boolean).join(', '))})</span>`:''}</p><p class="ccw"><b>Called:</b> ${r.all?'Full cast':who.length?who.map(c=>`<span class="pill${cf.some(x=>x.cast===c.id)?' bad':''}" title="${cf.some(x=>x.cast===c.id)?'Has a conflict':''}">${esc(lab(c))}</span>`).join(' '):'<span class="note">nobody yet</span>'}</p>${r.notes?`<p class="ccw"><b>Notes:</b> ${esc(r.notes)}</p>`:''}<p class="tool" style="margin:6px 0 0"><button class="btn sm" data-callprint="${r.id}">Print daily call</button><button class="btn sm" data-rollgo="${r.id}">Take roll</button><button class="btn sm" data-callcopy="${r.id}">Copy for text or email</button>${mailBox('call',r.id,1)}${cf.length?`<span class="err">${cf.length} conflict${cf.length===1?'':'s'}</span>`:''}</p></div>`}
+
+// run sheet sections in show order: preshow, each scene (with intermission after the chosen scene), postshow, then anything not placed
+function runGroups(){const sc=show.scenes,out=[],G=(at,label,sub)=>({at,label,sub,rows:show.runs.filter(r=>r.at===at)});
+ if(show.runs.some(r=>!r.at))out.push(G('','Not placed yet','pick a section for each of these'));
+ out.push(G('pre','Preshow','presets and checks before places'));
+ const ia=show.rint==='none'?null:show.rint||(()=>{const a=sc.length&&sc[0].act,i=sc.findIndex(x=>x.act&&x.act!==a);return i>0?sc[i-1].id:null})();
+ sc.forEach(x=>{out.push(G(x.id,(x.act&&!/^act/i.test(x.name)?'Act '+x.act+' · ':'')+(x.name||'Scene'),'shift into this scene and moves during it'));if(x.id===ia)out.push(G('int','Intermission','resets during intermission'))});
+ if(ia===null||!sc.length)out.push(G('int','Intermission','resets during intermission'));
+ out.push(G('post','Postshow','strike, lock up and ghost light'));
+ return out}
