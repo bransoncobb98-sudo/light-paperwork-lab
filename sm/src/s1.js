@@ -30,6 +30,12 @@ const PRES=[['def','Your own definition of what it means to be a stage manager']
 const TABS=[['cal','Calendar & calls'],['pre','Pre-production'],['scenes','Scenes'],['cast','Cast & contacts'],['dist','Distribution list'],['signin','Roll & sign-in'],['book','Prompt book'],['reports','Reports'],['tracking','Tracking & cues'],['perf','Performance'],['binder','Thespy binder'],['check','Check'],['show','Show & settings'],['learn','Tutorial']];
 const FONTS={default:{n:'Default',f:''}};const fontOf=()=>FONTS.default;const fontHead=()=>'';
 function normG(k,a){const F=G[k].f;return arr(a,x=>{const o={id:String(x.id||rid())};F.forEach(([f,,,t])=>{o[f]=t==='check'?(x[f]?1:0):S1(x[f],f==='line'||f==='desc'||f==='task'||f==='notes'||f==='move'?600:120)});return o},600)}
+const BS_DEF={portrait:['Props','Lighting & Sound','Costuming','Scenic'],landscape:['Props','Costumes','Lighting','Scenic','Misc.']};
+const BS_COL={blue:['#a4c2f4','Blue'],yellow:['#ffe599','Yellow'],gray:['#d9d9d9','Gray'],green:['#b6d7a8','Green'],none:['#ffffff','None']};
+function bsetNorm(b){b=b&&typeof b==='object'?b:{};const orient=b.orient==='landscape'?'landscape':'portrait';
+ return {orient,side:b.side==='right'?'right':'left',color:BS_COL[b.color]?b.color:(orient==='landscape'?'yellow':'blue'),gp:b.gp==='blank'?'blank':'plan',
+  boxes:Array.isArray(b.boxes)&&b.boxes.length?b.boxes.slice(0,8).map(x=>({id:String(x&&x.id||rid()),label:S1(x&&x.label,40)})):BS_DEF[orient].map(l=>({id:rid(),label:l})),
+  duplex:b.duplex===0?0:1,cues:b.cues===0?0:1,fill:b.fill===0?0:1,src:b.src==='typed'?'typed':'pdf',range:['all','marked','from'].includes(b.range)?b.range:'all',from:Math.max(1,+b.from||1),to:Math.max(1,+b.to||1),bsheet:b.bsheet===0?0:1}}
 function normalize(s){
  s.app='sm';s.rows=arr(s.rows,c=>({id:String(c.id||rid()),name:S1(c.name,80),role:S1(c.role,80),initials:S1(c.initials,8),email:S1(c.email,120),phone:S1(c.phone,40),ec:S1(c.ec,80),ecp:S1(c.ecp,40),crew:c.crew?1:0}),300);
  s.scenes=arr(s.scenes,c=>({id:String(c.id||rid()),act:S1(c.act,20),name:S1(c.name,80),script:S1(c.script,600),dir:S1(c.dir,600)}),200);
@@ -42,6 +48,7 @@ function normalize(s){
  s.reports=arr(s.reports,r=>{const n={};NOTES.forEach(([k])=>{n[k]=S1(r.n&&r.n[k],3000)});return {id:String(r.id||rid()),type:r.type==='perf'?'perf':'reh',date:S1(r.date,10),by:S1(r.by,80),abs:S1(r.abs,400),tardy:S1(r.tardy,400),overview:S1(r.overview,3000),est:S1(r.est,10),sched:S1(r.sched,10),actual:S1(r.actual,10),act1:S1(r.act1,10),act2:S1(r.act2,10),n}},300);
  const pd=s.pdf&&typeof s.pdf==='object'?s.pdf:null;s.pdf=pd&&pd.fp?{name:S1(pd.name,120),pages:Math.max(1,Math.min(5000,+pd.pages||1)),fp:S1(pd.fp,120),size:+pd.size||0}:null;
  s.pmarks=arr(s.pmarks,m=>({id:String(m.id||rid()),pg:Math.max(1,Math.round(+m.pg||1)),x:Math.max(0,Math.min(1,+m.x||0)),y:Math.max(0,Math.min(1,+m.y||0)),type:m.type==='note'?'note':'cue',d:DCOL[m.d]?m.d:(m.type==='note'?'':'Other'),n:S1(m.n,12),k:['warn','sb','go','time'].includes(m.k)?m.k:(m.type==='note'?'':'go'),note:S1(m.note,300)}),3000);
+ s.bset=bsetNorm(s.bset);const bn={};if(s.bnotes&&typeof s.bnotes==='object')Object.keys(s.bnotes).slice(0,2000).forEach(k=>{const o=s.bnotes[k];if(!/^[pt][\w-]{1,40}$/.test(k)||!o||typeof o!=='object')return;const x={};Object.keys(o).slice(0,12).forEach(f=>{const v=S1(o[f],2000);if(v)x[f]=v});if(Object.keys(x).length)bn[k]=x});s.bnotes=bn;
  s.dist=arr(s.dist,d=>({id:String(d.id||rid()),name:S1(d.name,80),email:S1(d.email,254),role:S1(d.role,80),reh:d.reh?1:0,perf:d.perf?1:0,call:d.call?1:0,cast:S1(d.cast,40)}),120);
  s.sent=arr(s.sent,x=>({id:String(x.id||rid()),kind:['reh','perf','call'].includes(x.kind)?x.kind:'reh',ref:S1(x.ref,40),at:+x.at||0,n:+x.n||0}),200);
  const lg=s.legend&&typeof s.legend==='object'?s.legend:{};s.legend={signin:arr(lg.signin,x=>({id:String(x.id||rid()),k:S1(x.k,6),v:S1(x.v,40)}),12),block:S1(lg.block??'X = cross   ↑ = stand   ↓ = sit   E = enter   Ex = exit   DSL/DSC/DSR/USL/USC/USR = stage areas',1000),call:S1(lg.call??'Warning: “Warning lights 5”   Standby: “Standby lights 5”   GO: “Lights 5 GO”. Lights are blue, sound green, fly brown, deck purple.',1000)};

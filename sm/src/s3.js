@@ -93,6 +93,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
  if(await collabAct(t))return;
  if(await csvAct(t))return;
  if(await pdfAct(t))return;
+ if(await genAct(t))return;
  if(await formAct(t))return;
  if(await clsAct(t))return;
  if(t.id==='navMode'){navSide=!navSide;try{localStorage.setItem('lpw.nav',navSide?'side':'top')}catch(x){}header();$('#tabs').scrollIntoView({block:'start'});return}

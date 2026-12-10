@@ -34,6 +34,11 @@ css+='''
 .pmn{transform:translate(-4px,-50%);background:#fff8c4;color:#3a3300;border:1px solid #d9c860;border-radius:4px;padding:1px 5px;font:12px Barlow,sans-serif;max-width:200px;text-align:left}.pmn.on{outline:3px solid var(--acc)}.pnote-i{background:#fff8c4;color:#3a3300;border-radius:3px;padding:0 4px;font-size:13px}
 .pmlist{margin-top:12px}.pmlist summary{cursor:pointer;font-weight:600;color:var(--blue)}.pmlist p{margin:6px 0}
 @media(max-width:700px){.pdfgut{display:none}.pmc span{display:inline-block;position:absolute;left:10px;top:-9px;white-space:nowrap;background:var(--dc);color:#fff;border-radius:4px;padding:0 4px;font:700 11px Barlow,sans-serif}.pmc.k-sb span,.pmc.k-warn span{background:#fff;color:var(--dc);border:1px solid var(--dc)}.pln{display:none}}
+.bned{margin:10px 0}.bned summary{cursor:pointer;font-weight:600;color:var(--blue)}.bnedg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:8px}.bnedg label{display:grid;gap:3px;margin:0;font-weight:600;font-size:14px}.bnedg .note{font-weight:400}.bnedg textarea{width:100%;padding:6px;font-size:14px}.bnblk{grid-column:1/-1}
+.gen{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}.genprev{position:sticky;top:10px}.gpbox{overflow:hidden;border:1px solid var(--rule);border-radius:8px;background:#fff}.gpbox iframe{border:0;transform-origin:0 0;display:block;background:#fff}
+.gen h3{margin:0 0 8px}.gro{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:0 0 10px}.gro>b{flex-basis:100%;font-size:14px}.gro>.note{flex-basis:100%}.gro label.ck{margin:0;width:auto;display:inline-flex;gap:6px;align-items:center}.gfrom{display:inline-flex;gap:6px;align-items:center}.gfrom input{width:4.5em;min-height:34px}
+.sw2{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid #0003;vertical-align:-3px}.bxl{display:grid;gap:4px;flex-basis:100%}.bxr{display:flex;gap:4px;align-items:center}.bxr input{flex:1;min-height:34px}
+@media(max-width:900px){.gen{grid-template-columns:1fr}.genprev{position:static}}
 .mailbox{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}.mailbox small{margin-left:2px}
 .pill{display:inline-block;border:1px solid var(--rule);border-radius:999px;padding:1px 9px;margin:2px 0;font-size:13px;background:color-mix(in srgb,var(--blue) 8%,var(--bg))}.pill.bad{border-color:#c8005a;background:#c8005a22;color:#a0004a;font-weight:600}
 .addwho{display:inline-flex;gap:6px;align-items:center;font-size:13px;margin-left:6px}.addwho select{min-height:30px;width:auto}
@@ -107,13 +112,13 @@ account=sec('// ---------- account')
 account=must(account,"api('GET','/shows')","api('GET','/shows?app=sm')")
 collab=sec('// ---------- working together')
 collab=must(collab,"aimDrag||pdrag||ddraw||pal||mDrag||","")
-collab=must(collab,"skip=new Set(['rows','updated','owner','_rev','_share','sample','id','cues','focus']);","skip=new Set(['rows','updated','owner','_rev','_share','sample','id','scenes','reh','pages','reports','dist','sent','asms','pmarks','ins','att','attn','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties']);")
+collab=must(collab,"skip=new Set(['rows','updated','owner','_rev','_share','sample','id','cues','focus']);","skip=new Set(['rows','updated','owner','_rev','_share','sample','id','scenes','reh','pages','reports','dist','sent','asms','pmarks','ins','att','attn','bnotes','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties']);")
 i=collab.index(" {const bC=new Map((b.cues||[])");j=collab.index(" out.updated=Date.now();return out}")
 collab=collab[:i]+''' const mergeArr=(B,M,Tt)=>{B=B||[];M=M||[];Tt=Tt||[];const bm=new Map(B.map(x=>[x.id,x])),mm=new Map(M.map(x=>[x.id,x])),tm=new Map(Tt.map(x=>[x.id,x])),o=[];
   Tt.forEach(tx=>{const bx=bm.get(tx.id),mx=mm.get(tx.id);if(!mx){if(bx&&S(bx)===S(tx))return;o.push(tx);return}if(!bx){o.push(mx);return}const r=Object.assign({},tx);for(const f in mx)if(S(mx[f])!==S(bx[f]))r[f]=mx[f];o.push(r)});
   M.forEach(mx=>{if(tm.has(mx.id))return;const bx=bm.get(mx.id);if(!bx||S(bx)!==S(mx))o.push(mx)});return o};
  ['scenes','reh','pages','reports','dist','sent','asms','pmarks','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties'].forEach(k=>{out[k]=mergeArr(b[k],m[k],t[k])});
- ['ins','att','attn'].forEach(key=>{const bF=b[key]||{},mF=m[key]||{},f=Object.assign({},t[key]||{});new Set([...Object.keys(bF),...Object.keys(mF)]).forEach(k=>{if(S(mF[k])!==S(bF[k])){if(mF[k]==null)delete f[k];else f[k]=mF[k]}});out[key]=f});
+ ['ins','att','attn','bnotes'].forEach(key=>{const bF=b[key]||{},mF=m[key]||{},f=Object.assign({},t[key]||{});new Set([...Object.keys(bF),...Object.keys(mF)]).forEach(k=>{if(S(mF[k])!==S(bF[k])){if(mF[k]==null)delete f[k];else f[k]=mF[k]}});out[key]=f});
 '''+collab[j:]
 hist_=sec('// ---------- revision history')
 a=hist_.index('const canon=');b=hist_.index('const verWhen=')
@@ -147,7 +152,7 @@ inp=ev[ev.index("document.addEventListener('input',e=>{"):ev.index("document.add
 inp=inp.replace(" if(e.target.id==='q'){q=e.target.value;fillBody()}\n","").replace(" if(e.target.id==='vq'){vq=e.target.value;clearTimeout(vSearchT);vSearchT=setTimeout(loadVenues,300)}});","});")
 assert inp.strip().endswith('});'),inp[-200:]
 evs=(open(D+'s3.js').read()+'\n'+open(os.path.join(ROOT,'shared','forms.js')).read()+'\n'+open(os.path.join(ROOT,'shared','csv.js')).read()).replace('@@INFRA_CLICK@@',click).replace('@@INFRA_SHOW@@',shw).replace('@@INFRA_ACCT@@',acc).replace('@@CMODE@@',cm).replace('@@INPUT@@',inp)
-js=pro+open(D+'s1.js').read()+'\n'+state+open(D+'s2.js').read()+'\n'+open(D+'s4.js').read()+'\n'+evs+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+psvc+'\n'+boot
+js=pro+open(D+'s1.js').read()+'\n'+state+open(D+'s2.js').read()+'\n'+open(D+'s4.js').read()+'\n'+open(D+'s5.js').read()+'\n'+evs+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+psvc+'\n'+boot
 html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Stage Management &amp; Paperwork Lab</title>
 <meta property="og:type" content="website"><meta name="description" content="SM Lab: rehearsal calendars, daily calls, sign-in sheets, blocking and calling scripts, rehearsal and performance reports, and a Thespy-ready prompt book for student stage managers.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
