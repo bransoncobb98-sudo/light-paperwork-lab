@@ -42,7 +42,7 @@ function normalize(s){
  s.budget=S1(s.budget,12);['name','authors','designer','asst','director','sm','venue','dates','org','rev','troupe'].forEach(k=>s[k]=S1(s[k],200));
  s.updated=+s.updated||Date.now();if(!s.id)s.id=rid();return s}
 function blankShow(name){return normalize({id:rid(),name:name||'Untitled show',updated:Date.now()})}
-function sample(){const s=blankShow('Harbor Lights');Object.assign(s,{sample:true,authors:'Sample playwright',designer:'Sample costume designer',director:'Sample director',sm:'Sample stage manager',venue:'School auditorium (sample)',dates:'March 5–8',budget:'400'});
+function sample(){const s=blankShow('Sample Show: Harbor Lights');Object.assign(s,{sample:true,authors:'Sample playwright',designer:'Sample costume designer',director:'Sample director',sm:'Sample stage manager',venue:'School auditorium (sample)',dates:'March 5–8',budget:'400'});
  const C=(name,actor,notes)=>({id:rid(),name,actor,notes:notes||''});
  s.rows=[C('Narrator','Avery Jones','Watches the whole play; one look, ages with the town'),C('Nora Vale','Blake Rivera'),C('Theo Marsh','Casey Nguyen'),C('Mrs. Marsh','Dana Lee'),C('Captain Vale','Eli Brooks'),C('Aunt Ruth','Frankie Diaz'),C('Ferry passenger','Eli Brooks','Doubled with Captain Vale')];
  const sc=[['1','Act 1 · Morning','Two kitchens and the dock, 1920'],['1','Act 1 · Evening','The lighthouse gallery at dusk'],['2','Act 2 · The storm','Kitchens, a year later'],['2','Act 2 · The bait shop','Ruth’s shop on the pier'],['3','Act 3 · The point','The empty lighthouse, 1930']].map((a,i)=>({id:rid(),act:a[0],name:a[1],where:a[2],inter:i===2||i===4?1:0}));s.scenes=sc;
