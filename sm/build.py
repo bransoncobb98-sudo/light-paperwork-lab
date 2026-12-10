@@ -26,6 +26,14 @@ css+='''
 .fpanel h3{font-size:17px}.flink{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.flink input{flex:1;min-width:14em;min-height:36px;font-size:13px}.fcode{margin:6px 0 0}.fcode .code{font:700 18px Barlow,sans-serif;letter-spacing:.12em;color:var(--blue)}
 .fresp{display:grid;gap:6px}.fr{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border:1px solid var(--rule);border-radius:8px;padding:8px 10px;background:var(--bg)}.frd{font-size:14px;margin-top:2px}
 .asmbox{margin:0 0 12px}.asmn{display:inline-flex!important;align-items:center;gap:8px}.asmn input{width:5em}.asmrows{display:grid;gap:6px;margin-top:6px}.asmrow{display:grid;grid-template-columns:4.5em 1fr 1.3fr auto;gap:6px;align-items:center}@media(max-width:600px){.asmrow{grid-template-columns:1fr 1fr auto}.asmrow .note{grid-column:1/-1}}
+.pdfnav{display:inline-flex;gap:6px;align-items:center}.pdfnav label{display:flex!important;align-items:center;gap:6px;margin:0;white-space:nowrap}.pdfnav input{width:4.5em;min-height:34px}.pdfedit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--rule)}
+.pdfwrap{display:flex;gap:0;margin-top:10px;align-items:flex-start}.pdfpage{position:relative;box-shadow:0 2px 10px #0003;background:#fff;flex:none;cursor:crosshair;touch-action:manipulation}.pdfpage canvas{display:block}.pdfov{position:absolute;inset:0}
+.pdfgut{position:relative;width:170px;flex:none}.gchip{position:absolute;left:8px;right:0;text-align:left;border:1.5px solid var(--dc);color:var(--dc);background:var(--bg);border-radius:5px;padding:1px 6px;font:700 12px Barlow,sans-serif;cursor:pointer;line-height:1.3}.gchip.k-go{background:var(--dc);color:#fff}.gchip.k-warn{border-style:dashed}.gchip small{font-weight:400;opacity:.9}.gchip.on{outline:3px solid var(--acc)}
+.pln{position:absolute;right:0;height:0;border-top:1.5px solid var(--dc);pointer-events:none;opacity:.8}
+.pm{position:absolute;transform:translate(-50%,-50%);cursor:grab;border:0;padding:0;background:none;touch-action:none}.pmc i{display:block;width:12px;height:12px;border-radius:50%;background:var(--dc);border:2px solid #fff;box-shadow:0 0 0 1px var(--dc)}.pmc.k-sb i,.pmc.k-warn i{background:#fff}.pmc span{display:none}.pm.on i{box-shadow:0 0 0 3px var(--acc)}
+.pmn{transform:translate(-4px,-50%);background:#fff8c4;color:#3a3300;border:1px solid #d9c860;border-radius:4px;padding:1px 5px;font:12px Barlow,sans-serif;max-width:200px;text-align:left}.pmn.on{outline:3px solid var(--acc)}.pnote-i{background:#fff8c4;color:#3a3300;border-radius:3px;padding:0 4px;font-size:13px}
+.pmlist{margin-top:12px}.pmlist summary{cursor:pointer;font-weight:600;color:var(--blue)}.pmlist p{margin:6px 0}
+@media(max-width:700px){.pdfgut{display:none}.pmc span{display:inline-block;position:absolute;left:10px;top:-9px;white-space:nowrap;background:var(--dc);color:#fff;border-radius:4px;padding:0 4px;font:700 11px Barlow,sans-serif}.pmc.k-sb span,.pmc.k-warn span{background:#fff;color:var(--dc);border:1px solid var(--dc)}.pln{display:none}}
 .mailbox{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}.mailbox small{margin-left:2px}
 .pill{display:inline-block;border:1px solid var(--rule);border-radius:999px;padding:1px 9px;margin:2px 0;font-size:13px;background:color-mix(in srgb,var(--blue) 8%,var(--bg))}.pill.bad{border-color:#c8005a;background:#c8005a22;color:#a0004a;font-weight:600}
 .addwho{display:inline-flex;gap:6px;align-items:center;font-size:13px;margin-left:6px}.addwho select{min-height:30px;width:auto}
@@ -99,12 +107,12 @@ account=sec('// ---------- account')
 account=must(account,"api('GET','/shows')","api('GET','/shows?app=sm')")
 collab=sec('// ---------- working together')
 collab=must(collab,"aimDrag||pdrag||ddraw||pal||mDrag||","")
-collab=must(collab,"skip=new Set(['rows','updated','owner','_rev','_share','sample','id','cues','focus']);","skip=new Set(['rows','updated','owner','_rev','_share','sample','id','scenes','reh','pages','reports','dist','sent','asms','ins','att','attn','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties']);")
+collab=must(collab,"skip=new Set(['rows','updated','owner','_rev','_share','sample','id','cues','focus']);","skip=new Set(['rows','updated','owner','_rev','_share','sample','id','scenes','reh','pages','reports','dist','sent','asms','pmarks','ins','att','attn','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties']);")
 i=collab.index(" {const bC=new Map((b.cues||[])");j=collab.index(" out.updated=Date.now();return out}")
 collab=collab[:i]+''' const mergeArr=(B,M,Tt)=>{B=B||[];M=M||[];Tt=Tt||[];const bm=new Map(B.map(x=>[x.id,x])),mm=new Map(M.map(x=>[x.id,x])),tm=new Map(Tt.map(x=>[x.id,x])),o=[];
   Tt.forEach(tx=>{const bx=bm.get(tx.id),mx=mm.get(tx.id);if(!mx){if(bx&&S(bx)===S(tx))return;o.push(tx);return}if(!bx){o.push(mx);return}const r=Object.assign({},tx);for(const f in mx)if(S(mx[f])!==S(bx[f]))r[f]=mx[f];o.push(r)});
   M.forEach(mx=>{if(tm.has(mx.id))return;const bx=bm.get(mx.id);if(!bx||S(bx)!==S(mx))o.push(mx)});return o};
- ['scenes','reh','pages','reports','dist','sent','asms','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties'].forEach(k=>{out[k]=mergeArr(b[k],m[k],t[k])});
+ ['scenes','reh','pages','reports','dist','sent','asms','pmarks','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties'].forEach(k=>{out[k]=mergeArr(b[k],m[k],t[k])});
  ['ins','att','attn'].forEach(key=>{const bF=b[key]||{},mF=m[key]||{},f=Object.assign({},t[key]||{});new Set([...Object.keys(bF),...Object.keys(mF)]).forEach(k=>{if(S(mF[k])!==S(bF[k])){if(mF[k]==null)delete f[k];else f[k]=mF[k]}});out[key]=f});
 '''+collab[j:]
 hist_=sec('// ---------- revision history')
@@ -139,7 +147,7 @@ inp=ev[ev.index("document.addEventListener('input',e=>{"):ev.index("document.add
 inp=inp.replace(" if(e.target.id==='q'){q=e.target.value;fillBody()}\n","").replace(" if(e.target.id==='vq'){vq=e.target.value;clearTimeout(vSearchT);vSearchT=setTimeout(loadVenues,300)}});","});")
 assert inp.strip().endswith('});'),inp[-200:]
 evs=(open(D+'s3.js').read()+'\n'+open(os.path.join(ROOT,'shared','forms.js')).read()+'\n'+open(os.path.join(ROOT,'shared','csv.js')).read()).replace('@@INFRA_CLICK@@',click).replace('@@INFRA_SHOW@@',shw).replace('@@INFRA_ACCT@@',acc).replace('@@CMODE@@',cm).replace('@@INPUT@@',inp)
-js=pro+open(D+'s1.js').read()+'\n'+state+open(D+'s2.js').read()+'\n'+evs+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+psvc+'\n'+boot
+js=pro+open(D+'s1.js').read()+'\n'+state+open(D+'s2.js').read()+'\n'+open(D+'s4.js').read()+'\n'+evs+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+psvc+'\n'+boot
 html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Stage Management &amp; Paperwork Lab</title>
 <meta property="og:type" content="website"><meta name="description" content="SM Lab: rehearsal calendars, daily calls, sign-in sheets, blocking and calling scripts, rehearsal and performance reports, and a Thespy-ready prompt book for student stage managers.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">

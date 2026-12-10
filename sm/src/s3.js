@@ -92,6 +92,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
  if(t.id==='verBack'&&rev&&rev.subShow){show=rev.subShow;rev.subShow=null;rev.verView=null;sel=null;renderAll();status('Back to the turned-in version');return}
  if(await collabAct(t))return;
  if(await csvAct(t))return;
+ if(await pdfAct(t))return;
  if(await formAct(t))return;
  if(await clsAct(t))return;
  if(t.id==='navMode'){navSide=!navSide;try{localStorage.setItem('lpw.nav',navSide?'side':'top')}catch(x){}header();$('#tabs').scrollIntoView({block:'start'});return}
@@ -200,7 +201,7 @@ const TUT=[
   {id:'rep',t:'Send a rehearsal report',d:'After every rehearsal: attendance, an overview, and notes for every department. Copy it into an email to the whole team.',go:['reports','[data-rpadd=reh]'],done:()=>show.reports.some(r=>r.type==='reh')}]},
  {id:'tech',t:'Tech',i:'Bring in the designers’ paperwork.',s:[
   {id:'imp',t:'Bring in cues and props',d:'Pull the light cues from Light Lab, sound cues from Sound Lab and props from Props Lab, or type them in.',go:['tracking','#impBox'],done:()=>show.lx.length>0||show.sq.length>0},
-  {id:'callscript',t:'Write the calling script',d:'On each page, add a GO where each cue is called. The page adds the standby a couple of lines earlier, and flags any GO without a standby.',go:['book','[data-addcue]'],done:()=>allCues().some(x=>x.c.k==='go')}]},
+  {id:'callscript',t:'Write the calling script',d:'On each page, add a GO where each cue is called. The page adds the standby above it, and flags any GO without a standby. If you have the script as a PDF, choose PDF script and click right on its pages.',go:['book','[data-addcue]'],done:()=>allCues().some(x=>x.c.k==='go')}]},
  {id:'perf',t:'Performance',i:'Call the show.',s:[
   {id:'duties',t:'List preshow and postshow duties',d:'Who sweeps, who checks the prop tables, who locks up.',go:['perf','[data-gadd=duties]'],done:()=>show.duties.length>0},
   {id:'prep',t:'Write a performance report',d:'Start time, run times, audience, and notes for every department.',go:['reports','[data-rpadd=perf]'],done:()=>show.reports.some(r=>r.type==='perf')},

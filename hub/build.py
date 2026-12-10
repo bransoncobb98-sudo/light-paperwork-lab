@@ -105,7 +105,7 @@ FEAT=[
  ('sm','SM Lab','Stage management','smlab.mchstheatre.com','A prompt book that can be handed to someone else to take over the show.',[
   ('Rehearsals',['Rehearsal calendar: pick the scenes and the right actors are called, with conflict warnings','Daily calls to print, copy for a group text, or email','Take roll at each rehearsal on a phone, with late arrivals time-stamped, and a sign-in sheet','Rehearsal reports and performance reports with notes for every department']),
   ('Pre-production',['Pre-production checklist, scenic and location breakdown, and actor scene breakdown','Cast list and contact sheet (kept private)']),
-  ('The prompt book',['Blocking script with your blocking legend','Calling script with warnings, standbys and GOs, color-coded by department, with standbys added for you']),
+  ('The prompt book',['Use your script PDF as the prompt book: click on a page to place cues and blocking notes, and print it with every cue in the margin. The PDF stays on your computer','Or type in the pages you need: blocking script with your blocking legend','Calling script with warnings, standbys and GOs, color-coded by department, with standbys added for you']),
   ('Working with the team',['A distribution list that opens reports and daily calls in your own email app, with everyone in BCC','Links the cast fill in without an account: their rehearsal conflicts and their contact information']),
   ('Tech and performance',['Prop and costume tracking, light and sound cue sheets, run sheet, fly rail sheet, fight call, and preshow and postshow duties']),
   ('Festival',['A Thespy binder that prints the whole prompt book in order, with presentation notes']),
