@@ -18,6 +18,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .fconf{display:grid;gap:6px}.fc{display:grid;grid-template-columns:minmax(9em,1fr) minmax(12em,auto);gap:6px 10px;align-items:center;border:1px solid var(--rule);border-left:5px solid var(--rule);border-radius:10px;padding:8px 10px;background:var(--bg)}.fc.busy{border-left-color:var(--acc)}.fc b{display:block}.fc small{color:var(--mut)}.fc select{min-height:40px}.fcx{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.fcx label{display:flex;gap:6px;align-items:center;margin:0;font-size:14px}.fcn{grid-column:1/-1;min-height:38px}
 .fmeas{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 @media(max-width:600px){.fc{grid-template-columns:1fr}}
+.featlink{font:600 15px Barlow,sans-serif;margin-left:10px;color:var(--blue);vertical-align:middle}
 .lead2{max-width:46em;margin:6px 0 0;opacity:.92}
 .labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:6px 0 4px}
 .lab{border:1px solid var(--rule);border-radius:14px;background:var(--bg);padding:14px 14px 10px;display:flex;flex-direction:column;border-top:5px solid var(--lc)}
@@ -56,7 +57,7 @@ html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 </div></header>
 <main class="band"><div class="wrap">
  <div class="panel codebox" id="codeBox"><label for="fcode"><b>Got a code</b> from your stage manager or costume designer?</label><span class="joinrow"><input id="fcode" maxlength="8" placeholder="Code" autocomplete="off" autocapitalize="characters"><button class="btn pri" id="fcodeGo">Open the form</button></span></div>
- <h2 class="v" style="margin-top:22px" id="labsH">Open a lab</h2>
+ <h2 class="v" style="margin-top:22px" id="labsH">Open a lab <a class="featlink" href="features.html">See everything each lab does →</a></h2>
  <div class="labs" id="labs"></div>
  <div id="main"></div>
 </div></main>
@@ -72,3 +73,77 @@ html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 os.makedirs(os.path.join(ROOT,'hub','public'),exist_ok=True)
 open(os.path.join(ROOT,'hub','public','index.html'),'w').write(html)
 print('built',len(html))
+
+# ---------- features page ----------
+ICON={'light':'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1 2.2h5c0-.9.5-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',
+ 'sound':'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+ 'props':'<path d="M5 8h11v5a5.5 5.5 0 0 1-11 0V8z"/><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16M4 21h13"/>',
+ 'sm':'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+ 'costume':'<path d="M12 6a2 2 0 1 1 2 2c-1 0-2 .6-2 1.6V10L3.5 16.2c-.9.7-.4 1.8.6 1.8h15.8c1 0 1.5-1.1.6-1.8L12 10"/>'}
+ico=lambda k,n=34:f'<svg class="ico" viewBox="0 0 24 24" width="{n}" height="{n}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{ICON[k]}</svg>'
+FEAT=[
+ ('light','Light Lab','Lighting design','lightlab.mchstheatre.com','Draw a light plot, and every piece of lighting paperwork fills in from it.',[
+  ('Design',['Drag-and-design light plot: place instruments on hang positions, aim them, and draw the set','Pick a theatre from a shared venue library, or build your own venue with its pipes, booms and circuits','Upload a ground plan (picture or PDF) to design over','Beam spread and pool size for every instrument, from its throw distance','Section view showing trim heights, throws and sightlines','Magic sheet laid out the way you’ll use it at the console']),
+  ('Paperwork',['Worksheet, instrument schedule and channel hookup','Patch, DMX addresses and an address check for overlaps','Positions and dimmers, color and gobos, and an equipment list','Focus charts with photos','Cue sheet with a builder, plus a tracking sheet']),
+  ('Print and export',['Light plot on letter paper, a large-format sheet (Arch D or E), or tiled pages to tape together, drawn to USITT plot conventions','All paperwork in one printout, plus hang labels (Avery 5160)','Gel cut list with buying totals and printable cutting templates','Patch and cues as a USITT ASCII file for the light board, and spreadsheets (.csv) for Sheets or Excel']),
+  ('Checking',['A Check page that finds overlapping addresses, overloaded dimmers, instruments with no channel or patch, and circuits on the wrong position'])]),
+ ('sound','Sound Lab','Sound design','soundlab.mchstheatre.com','Plan every cue, speaker and mic, and print the paperwork a sound team needs.',[
+  ('Design',['Speaker plot with coverage shapes and delay times, over your ground plan','Mic plot by scene, with mic swaps and conflicts found for you','Signal flow diagram you can wire by dragging, or build from your input and output lists']),
+  ('Paperwork',['Sound cue sheet with placement, type, duration, fades and levels','Input and output lists','Equipment pull list']),
+  ('Print and export',['Cue sheet, speaker plot, mic plot, signal flow, input and output list and equipment list','Cue sheet and input list as spreadsheets (.csv)']),
+  ('Festival',['A design packet for the Thespian sound design event']),
+  ('Checking',['A Check page that finds one mic on two actors at once, duplicate cue numbers, two inputs on one channel, and seats no speaker reaches'])]),
+ ('props','Props Lab','Props design','propslab.mchstheatre.com','Track every prop from the first read to the last performance.',[
+  ('Design and tracking',['Props list with who uses each prop, where it comes from, cost, and a safety plan for risky props','Tracking grid: where every prop is in every scene, with checks that it’s on the right side','Prop table maps you lay out by dragging, with outline labels (Avery 5160)','Build log with photos of each step']),
+  ('Running the show',['Preset sheet and running sheet for the props crew']),
+  ('Budget',['Shopping list and expenses, with photos of receipts']),
+  ('For teachers',['Props storage: a list of what your theatre already owns, shared with your classes so students can pull from it']),
+  ('Festival',['A Thespian festival binder']),
+  ('Checking',['A Check page for risky props with no safety plan, props never used, table spots that don’t match the preset, and going over budget'])]),
+ ('sm','SM Lab','Stage management','smlab.mchstheatre.com','A prompt book that can be handed to someone else to take over the show.',[
+  ('Rehearsals',['Rehearsal calendar: pick the scenes and the right actors are called, with conflict warnings','Daily calls to print, copy for a group text, or email','Take roll at each rehearsal on a phone, with late arrivals time-stamped, and a sign-in sheet','Rehearsal reports and performance reports with notes for every department']),
+  ('Pre-production',['Pre-production checklist, scenic and location breakdown, and actor scene breakdown','Cast list and contact sheet (kept private)']),
+  ('The prompt book',['Blocking script with your blocking legend','Calling script with warnings, standbys and GOs, color-coded by department, with standbys added for you']),
+  ('Working with the team',['A distribution list that opens reports and daily calls in your own email app, with everyone in BCC','Links the cast fill in without an account: their rehearsal conflicts and their contact information','Bring in light cues, sound cues, props and costume tracking from the other labs']),
+  ('Tech and performance',['Prop and costume tracking, light and sound cue sheets, run sheet, fly rail sheet, fight call, and preshow and postshow duties']),
+  ('Festival',['A Thespy binder that prints the whole prompt book in order, with presentation notes']),
+  ('Checking',['A Check page for conflicts, GOs without a standby, cues that are never called, and overdue tasks'])]),
+ ('costume','Costume Lab','Costume design','costumelab.mchstheatre.com','From the first sketch to the last load of laundry.',[
+  ('Design',['Characters and looks, each with colors, a rendering, fabric swatches and the pieces that make it up','Costume plot: which look every character wears in every scene','Color story: every character’s colors scene by scene, at a glance','Quick changes found for you, including actors who play two parts']),
+  ('Building the show',['Piece list with where each piece comes from and how close it is to ready, plus pull and shopping lists','Measurements (kept private), with blank forms to print, or a link actors fill in themselves','Fitting schedule and alterations','Quick-change plot with the dresser, where it happens and every step']),
+  ('Running the show',['Wardrobe run sheet, laundry and maintenance plan, and a rack list of each actor’s costumes in order']),
+  ('Budget',['Expenses with photos of receipts, and the estimated cost of what’s still needed']),
+  ('Festival',['A Thespy packet: up to five renderings with title blocks, design statement, research, sketches, budget and costume plot']),
+  ('Checking',['A Check page for actors in two places at once, quick changes with no dresser, and the budget'])])]
+SHARED=[('Free, for anyone','Any teacher or theatre student can use the labs. Signing in is optional: without an account, work saves on your device.'),
+ ('One account everywhere','Sign in with Google or an emailed code, and your shows are saved to your account and open on any computer.'),
+ ('Classes and grading','Teachers make a class and give students its code. Make assignments for any lab, with rubrics, and grade them on this site or inside the lab, with notes right on the student’s design.'),
+ ('Work together','Share a show with classmates by code, see each other’s changes as they happen, and take turns editing.'),
+ ('History','Every show keeps saved versions you can compare and go back to.'),
+ ('View-only links','Share a link that lets a director or designer look without changing anything. Private details like contacts and measurements are left out.'),
+ ('Print from several shows at once','On this site, choose shows from any lab and print all their paperwork in one go.'),
+ ('A tutorial in every lab','Step-by-step lessons that check themselves off as you go, with a sample show to practice on.'),
+ ('Phones and tablets','Every lab works on a phone, a tablet or a computer.')]
+LABURL=lambda k:'https://'+[f[3] for f in FEAT if f[0]==k][0]+'/'
+feat=f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Features · Theatre Design &amp; Paperwork Labs</title>
+<meta name="description" content="Everything Light Lab, Sound Lab, Props Lab, SM Lab and Costume Lab can do: free theatre design and stage management paperwork for students and teachers.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>{css}
+.fnav{{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 6px}}.fnav a{{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--lc);color:var(--lc);border-radius:999px;padding:4px 12px 4px 8px;font-weight:600;text-decoration:none;background:var(--bg)}}
+.flab{{border:1px solid var(--rule);border-top:6px solid var(--lc);border-radius:16px;background:var(--bg);padding:18px 20px;margin:20px 0;scroll-margin-top:12px}}
+.flh{{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}}.flh>div{{display:flex;gap:12px;align-items:center;color:var(--lc)}}.flh h2{{margin:0;font:400 32px/1.1 'Architects Daughter',cursive;color:var(--ink)}}.flh small{{display:block;text-transform:uppercase;letter-spacing:.05em;font-size:12px;color:var(--mut)}}
+.flab>p{{margin:8px 0 4px;font-size:17px}}.fgroups{{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:4px 24px}}.fgroups h3{{margin:12px 0 4px;font-size:15px;color:var(--lc);text-transform:uppercase;letter-spacing:.04em}}.fgroups ul{{margin:0;padding-left:1.1em}}.fgroups li{{margin:3px 0}}
+.shared{{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}}.shared div{{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:var(--bg)}}.shared b{{display:block;margin-bottom:2px}}
+.app a{{color:inherit}}
+</style></head><body>
+<header class="top band"><div class="wrap"><div class="tbar"><div><p class="app"><a href="./">← All labs</a></p><h1>What the labs can do</h1><p class="lead2">Five free labs for theatre students and teachers. Here’s everything in each one.</p></div></div></div></header>
+<main class="band"><div class="wrap">
+<nav class="fnav" aria-label="Labs">{''.join(f'<a class="l-{k}" href="#{k}">{ico(k,18)}{n}</a>' for k,n,*_ in FEAT)}<a class="l-sm" href="#all">In every lab</a></nav>
+{''.join(f"""<section class="flab l-{k}" id="{k}"><div class="flh"><div>{ico(k)}<h2>{n}<small>{sub}</small></h2></div><span class="tool" style="margin:0"><a class="btn pri" href="https://{host}/">Open {n}</a><a class="btn" href="https://{host}/?new=1">New show</a></span></div><p>{tag}</p><div class="fgroups">{''.join(f'<div><h3>{g}</h3><ul>{"".join(f"<li>{x}</li>" for x in items)}</ul></div>' for g,items in groups)}</div></section>""" for k,n,sub,host,tag,groups in FEAT)}
+<section id="all" style="scroll-margin-top:12px"><h2 class="v" style="margin-top:28px">In every lab</h2><div class="shared">{''.join(f'<div><b>{t}</b>{d}</div>' for t,d in SHARED)}</div></section>
+<p style="margin:26px 0"><a class="btn pri" href="./">Go to the labs</a> <a class="btn" href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a></p>
+</div></main>
+{foot}
+</body></html>"""
+open(os.path.join(ROOT,'hub','public','features.html'),'w').write(feat.replace('’','’'))
+print('built features',len(feat))
