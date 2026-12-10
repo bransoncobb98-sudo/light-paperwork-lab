@@ -264,6 +264,8 @@ tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
     <button data-x="csv">Worksheet spreadsheet (.csv)</button>
     <button data-x="json">Show file backup (.json)</button>
     <button data-x="jsonnoset">Show file backup without the set (.json)</button>
+    <small>Share</small>
+    <button id="shareLinkMenu">Share a view-only link…</button>
     <small>Copy</small>
     <button data-x="copy">Copy worksheet for Sheets or Excel</button>
     <small>Bring in</small>
@@ -275,6 +277,7 @@ tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
  </div>
  <div class="revbar" id="revBar" hidden></div>
  <div class="revbar collab" id="collabBar" hidden></div>
+ <div class="revbar" id="viewBar" hidden></div>
  <div class="figs" id="figs"></div>
 </div></header>
 <section class="plotband band"><div class="wrap">
@@ -489,7 +492,7 @@ let navSide=false;try{navSide=localStorage.getItem('lpw.nav')==='side'}catch(e){
 let stAt=0;function status(t,quiet){if(quiet&&Date.now()-stAt<3500)return;if(!quiet)stAt=Date.now();$('#status').textContent=t}
 function local(){try{localStorage.setItem('lpw.lib',JSON.stringify(lib))}catch(e){}}
 function col(){return db.collection('data/users/'+uid)}
-function save(){if(rev)return;show.updated=Date.now();try{verAutoLocal()}catch(e){}if(acct.user)show.owner=acct.user.id;lib[show.id]=show;local();pend.add(show.id);clearTimeout(saveT);saveT=setTimeout(push,700);status('Saving…',1)}
+function save(){if(rev||viewLink)return;show.updated=Date.now();try{verAutoLocal()}catch(e){}if(acct.user)show.owner=acct.user.id;lib[show.id]=show;local();pend.add(show.id);clearTimeout(saveT);saveT=setTimeout(push,700);status('Saving…',1)}
 async function push(){
  const md=mode();
  if(md==='local'){pend.clear();status('Saved on this device '+hhmm()+(API?' · sign in to save to an account':''),1);return}
@@ -509,7 +512,7 @@ async function push(){
  if(failed){status(mode()==='account'?'Couldn’t reach your account; kept on this device, retrying…':'Not saved to your account yet; kept on this device');clearTimeout(retryT);if(mode()!=='local')retryT=setTimeout(push,20000)}
  else status((md==='claude'?'Saved to your account ':'Saved to '+(acct.user.name||acct.user.email)+'’s account ')+hhmm(),1);
  if(again){again=false;push()}}
-function commit(fn,keep){if(turnBlocked()){const L=show._share.lock;status(L?`It’s ${L.name}’s turn to edit. You can watch their changes as they make them.`:'Choose Take a turn at the top to edit this show.');renderAll();return}if(rev){status('This is a turned-in copy, so it can’t be changed. Use Back to return to your own work.');renderAll();return}hist.push(JSON.stringify(show,(k,v)=>k==='img'&&v?'@img':v));if(hist.length>80)hist.shift();fn();dirty=true;if(show.sample)show.sample=false;save();refresh(keep)}
+function commit(fn,keep){if(viewLink){status('This is a view-only link, so changes can’t be saved. Choose Make my own copy to edit.');renderAll();return}if(turnBlocked()){const L=show._share.lock;status(L?`It’s ${L.name}’s turn to edit. You can watch their changes as they make them.`:'Choose Take a turn at the top to edit this show.');renderAll();return}if(rev){status('This is a turned-in copy, so it can’t be changed. Use Back to return to your own work.');renderAll();return}hist.push(JSON.stringify(show,(k,v)=>k==='img'&&v?'@img':v));if(hist.length>80)hist.shift();fn();dirty=true;if(show.sample)show.sample=false;save();refresh(keep)}
 function undo(){if(!hist.length||turnBlocked())return;const cur=show.plan&&show.plan.img,o=JSON.parse(hist.pop());o._rev=show._rev;o._share=show._share;if(o.plan&&o.plan.img==='@img')o.plan.img=cur;show=normalize(o);lib[show.id]=show;save();renderAll()}
 
 // ---------- account ----------
@@ -547,8 +550,8 @@ async function syncAll(fresh){
  for(const l of Object.values(lib)){if(l.owner&&l.owner!==uidA)continue;if(l.sample)continue;
   const s=server.get(l.id);if(!s||(l.updated||0)>(s.updated||0)){l.owner=uidA;pend.add(l.id);if(!s)up++}else l.owner=uidA}
  local();
- if(lib[show.id]&&lib[show.id]!==show&&!dirty)show=lib[show.id];
- if((show.sample||!lib[show.id])&&!dirty){const n=newest();if(n&&!n.sample)show=n}
+ if(!viewLink){if(lib[show.id]&&lib[show.id]!==show&&!dirty)show=lib[show.id];
+ if((show.sample||!lib[show.id])&&!dirty){const n=newest();if(n&&!n.sample)show=n}}
  hist=[];renderAll();
  if(pend.size)await push();
  status(`Signed in · ${shows.length+up} show${shows.length+up===1?'':'s'} in your account`+(up?` (${up} moved from this device)`:''))}
@@ -566,7 +569,7 @@ function figs(){
  const w=show.rows.reduce((s,r)=>s+Wt(r),0);
  $('#figs').innerHTML=`<div class="fg"><b>${show.rows.length}</b><span>instruments</span></div><div class="fg"><b>${chs}</b><span>channels used</span></div><div class="fg"><b>${circ?usedC+' / '+circ:'—'}</b><span>circuits in use</span></div><div class="fg"><b>${(w/1000).toFixed(1)} kW</b><span>${Math.round(w/show.volts)} A at ${show.volts} V</span></div><button class="fg" data-go="check"><b>${er} / ${is.length-er}</b><span>errors / warnings</span></button>`;
  return is}
-function header(){revUI();collabUI();tutPill();
+function header(){revUI();collabUI();viewUI();tutPill();
  $('#showName').textContent=show.name||'Untitled show';
  $('#meta').textContent=[show.designer&&'Lighting design: '+show.designer,show.venue,show.dates].filter(Boolean).join('  ·  ');
  $('#samp').hidden=!show.sample;$('#undo').disabled=!hist.length;
@@ -796,12 +799,12 @@ function renderShow(){
  <h3>Fixture types<span>addresses required = DMX channels the fixture uses; frame = gel frame size in inches (0 for no gel); spread = field angle in degrees, for pool sizes</span></h3>
  <div class="scroll"><table class="types"><thead><tr><th>Type name</th><th>Kind</th><th class="n">Watts</th><th class="n">Addresses required</th><th class="n">Frame</th><th class="n">Spread°</th><th></th></tr></thead><tbody>${show.types.map((t,i)=>`<tr><td><input id="t${i}-n" data-ti="${i}" data-tf="n" value="${esc(t.n)}" style="width:100%"></td><td><select id="t${i}-k" data-ti="${i}" data-tf="k">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}"${t.k===k?' selected':''}>${l}</option>`).join('')}</select></td>${['w','fp','f','b'].map(f=>`<td class="n"><input id="t${i}-${f}" data-ti="${i}" data-tf="${f}" value="${f==='b'?(+t.b||spreadGuess(t)):t[f]}" inputmode="decimal" style="width:5.5em;text-align:right"></td>`).join('')}<td><button class="btn" data-tdel="${i}">Remove</button></td></tr>`).join('')}</tbody></table></div>
  <p><button class="btn" id="tadd">Add a fixture type</button></p><p class="note">LED and moving light footprints here are generic; check the fixture's manual for the mode you use. Renaming a type updates every instrument using it.</p>
- ${collabPanel()}<h3>Your shows<span>${list.length} saved · ${where}</span></h3>
+ ${linkPanel()}${collabPanel()}<h3>Your shows<span>${list.length} saved · ${where}</span></h3>
  <div class="list">${list.map(x=>`<div class="item"><span class="${x.id===show.id?'cur':''}">${esc(x.name||'Untitled show')} · ${x.rows.length} instruments${x._share?` <span class="chip approved">${x._share.role==='owner'?'shared':'shared with you'}</span>`:''}${x.id===show.id?' (open)':''}</span><span>${x.id===show.id?'':`<button class="btn sm" data-open="${esc(x.id)}">Open</button>`}</span></div>`).join('')||'<p class="note">Nothing saved yet. The sample saves as soon as you change it.</p>'}</div>
  <p class="tool" style="margin-top:12px"><button class="btn pri" id="newShow">New blank show</button><button class="btn" id="dupShow">Duplicate this show</button><button class="btn" id="sampShow">Load the sample show</button><button class="btn dng" id="delShow">${show._share&&show._share.role==='editor'?(delArm===show.id?'Click again to leave':'Leave this shared show'):(delArm===show.id?'Click again to delete':'Delete this show')}</button>${API&&!acct.user?'<button class="btn" data-signin="1">Sign in to save to an account</button>':''}</p>`}
 function renderAll(){acctUI();header();drawPlot();renderTab()}
 function refresh(keep){header();drawPlot();if(tab!=='sheet'&&!keep)renderTab();if(tab==='sheet'&&addrFlags)addrCheck()}
-function openShow(s){rev=null;addrFlags=null;pendingIn=null;collabArm=null;show=s;hist=[];sel=null;q='';delArm=null;hDel=null;renderAll();window.scrollTo(0,0);if(isShared(s))setTimeout(syncNow,50)}
+function openShow(s){leaveView();rev=null;addrFlags=null;pendingIn=null;collabArm=null;show=s;hist=[];sel=null;q='';delArm=null;hDel=null;renderAll();window.scrollTo(0,0);if(isShared(s))setTimeout(syncNow,50)}
 function jump(id){tab='sheet';q='';header();renderTab();const tr=view.querySelector(`tr[data-id="${id}"]`);if(!tr)return;sel=id;tr.classList.add('sel','flash');tr.scrollIntoView({block:'center'});tr.querySelector('input').focus({preventScroll:true});drawPlot()}
 function newRow(o){const r=blankRow(o);show.rows.push(r);return r}
 // ---------- working together: shared shows, live sync, turns ----------
@@ -861,7 +864,7 @@ async function collabAct(t){const id=t.id;
  if(id==='joinShow'){const code=$('#joinShowCode').value.trim();if(!code){$('#joinShowCode').focus();return true}
   try{const d=await api('POST','/shows/join',{code});const s=adoptServer(d.show,d.rev,d.share);lib[s.id]=s;local();openShow(s);tab='show';renderAll();status(`Joined “${s.name}”. You’re ${d.share.mode==='turns'?'taking turns':'editing together'} with ${d.share.owner}.`)}catch(e){status(e.message)}return true}
  return false}
-function collabPanel(){if(!API||inClaude)return '';
+function collabPanel(){if(!API||inClaude||viewLink)return '';
  if(!acct.user)return `<h3>Work together</h3><div class="panel"><p style="margin:0 0 10px">Sign in to share a show with a partner, or to join theirs with a share code.</p><button class="btn pri" data-signin="1">Sign in</button></div>`;
  const sh=show._share;let h='<h3>Work together</h3><div class="panel">';
  if(sh){const mem=sh.members.map(m=>`<div class="item"><span>${m.active?'<span class="dot"></span>':''}<b>${esc(m.name)}</b>${m.owner?' <span class="note">started it</span>':''}${m.me?' <span class="note">(you)</span>':''}${m.email?` <span class="note">${esc(m.email)}</span>`:''}</span>${sh.role==='owner'&&!m.owner?`<button class="btn sm dng" data-cremove="${esc(m.id)}">${collabArm==='rm:'+m.id?'Click again to remove':'Remove'}</button>`:''}</div>`).join('');
@@ -1092,7 +1095,7 @@ function verLocalAdd(s,label,auto){const all=verLocalAll(),L=all[s.id]=all[s.id]
 function verAutoLocal(){if(mode()==='account'||rev||show.sample)return;const id=show.id;if(verLast[id]==null){const L=verLocalAll()[id]||[];verLast[id]=L.length?L[0].saved:0}if(Date.now()-verLast[id]>AUTO_LOCAL)verLocalAdd(show,'',true)}
 const verTeacher=()=>!!(rev&&rev.teacher);
 async function verLoad(){const sid=show.id;verS={list:null,err:'',open:null,diff:{},arm:null};verUI();
- try{if(verTeacher()){verS.list=(await api('GET',`/submissions/${encodeURIComponent(rev.sub.id)}/versions`)).versions}
+ try{if(viewLink){verS.err='History isn’t available on a view-only link. Make your own copy to keep versions of it.'}else if(verTeacher()){verS.list=(await api('GET',`/submissions/${encodeURIComponent(rev.sub.id)}/versions`)).versions}
   else if(rev){verS.err='This is a turned-in copy. Use Back to return to your own work, then open History.'}
   else if(mode()==='account'){if(show.sample){verS.list=[]}else{await push();verS.list=(await api('GET',`/shows/${encodeURIComponent(sid)}/versions`)).versions}}
   else verS.list=(verLocalAll()[sid]||[]).map(v=>({id:v.id,saved:v.saved,label:v.label,auto:v.auto,summary:v.summary,by:''}))}catch(e){verS.err=e.status===404?'Nothing saved for this show yet. Make a change and try again.':e.message}verUI()}
@@ -1231,6 +1234,7 @@ const TUT=[
  {id:'finish',t:'Turn it in & work together',i:'Share your work with your teacher and your partners.',s:[
   {id:'ver',t:'Save a version before big changes',d:'<b>History</b> keeps a version every 10 minutes. Save a named one, like “Before tech”, and you can always go back.',go:[null,'#verBtn']},
   {id:'collab',t:'Work with a partner',d:'Under Show &amp; types, <b>Work together</b> gives you a code for a partner. Choose to edit together or take turns.',go:['show','#shareStart'],done:()=>isShared(show)},
+  {id:'vlink',t:'Share a view-only link',d:'Under Show &amp; types, <b>Make a view-only link</b> gives you a web address anyone can open to look at your show, without changing it. Send it to your director or crew.',go:['show','#linkBox'],done:()=>!!linkInfo[show.id]},
   {id:'turnin',t:'Join your class and turn it in',d:'Open the menu under your name and choose <b>My classes &amp; grading</b>. Join with your teacher’s class code, then turn in your show. Your teacher’s notes and grade show up there.',go:['acct','#acctName']}]}];
 const GLOSS=[['Channel','The number the board operator uses to control a light or a group of lights.'],['Dimmer','The device that sets how bright a conventional light is. It usually has the same number as its DMX address.'],['Circuit','The outlet on a pipe or wall that a light plugs into. Each circuit runs to a dimmer.'],['DMX address','Where a dimmer or fixture listens in the control signal, 1 to 512 in each universe.'],['Universe','One set of 512 DMX addresses. Big rigs use more than one.'],['Patch','Connecting channels to dimmers or addresses, so channel 1 controls the right light.'],['Hookup','The paperwork sorted by channel.'],['Two-fer','A splitter that plugs two lights into one circuit, so they always move together.'],['Footprint','How many DMX addresses a fixture uses. LEDs and moving lights use several.'],['Trim','How high a pipe or border hangs above the stage.'],['Throw','The distance from a light to where it lands.'],['Spread / field angle','How wide a light’s beam opens, in degrees. A 26° light makes a wider pool than a 19° one from the same spot.'],['Pool','The patch of light an instrument makes where it lands.'],['Shutters','Four metal blades in an ellipsoidal that cut straight edges into the beam.'],['Gel','Colored plastic film that goes in front of a light. Codes like R33 (Rosco) or L201 (Lee) name the color.'],['Gobo','A metal or glass pattern, like leaves or a window, that projects a shape.'],['Tracking','Console behavior where a channel keeps its level from earlier cues until a cue changes it.'],['Plaster line','A line across the stage at the back of the proscenium arch. Distances are measured from it.'],['Centerline','The line down the middle of the stage, front to back.'],['Border','A short curtain hung across the stage to hide pipes and lights from the audience.'],['FOH','Front of house: positions out over the audience, like the cove and box booms.'],['Electric','A pipe over the stage that holds lights. The 1st electric is closest to the audience.'],['Magic sheet','A one-page map of channels laid out the way the designer thinks about the stage.']];
 let tutCur=null,tutOpen=null;
@@ -1260,6 +1264,36 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.id==='tutSample'){openShow(sample());tab='learn';header();renderTab();status('Sample show open. It saves as a new show if you change it.');return}
  if(t.id==='tutReset'){try{localStorage.removeItem('lpw.tut')}catch(x){}renderTut();return}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.tch&&d.open)tutOpen=d.dataset.tch},true);
+
+// ---------- view-only links ----------
+let viewLink=null,linkInfo={},linkArm=null,viewT=null;const linkBusy=new Set();
+const viewURL=tok=>{const base=location.protocol.startsWith('http')?location.origin+location.pathname:'https://lightlab.mchstheatre.com/';return base+'?view='+encodeURIComponent(tok)};
+function leaveView(){if(!viewLink)return;viewLink=null;clearInterval(viewT);try{const u=new URL(location.href);u.searchParams.delete('view');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}const b=$('#viewBar');if(b)b.hidden=true}
+function viewUI(){const b=$('#viewBar');if(!b)return;if(!viewLink){b.hidden=true;return}b.hidden=false;
+ b.innerHTML=`<span>👁 <b>View only</b> · “${esc(show.name||'Untitled show')}”${viewLink.by?` shared by ${esc(viewLink.by)}`:''} · updated ${esc(fmtD(viewLink.updated))}. Look through every page and print anything; changes can’t be saved here.</span><span class="tool" style="margin:0"><button class="btn sm pri" id="viewCopy">Make my own copy to edit</button><button class="btn sm" id="viewClose">Close</button></span>`}
+async function openViewLink(tok){if(!API){status('View-only links open on lightlab.mchstheatre.com.');return}status('Opening the shared show…');
+ try{const d=await api('GET','/view/'+encodeURIComponent(tok));show=normalize(Object.assign(d.show,{sample:false}));hist=[];sel=null;viewLink={token:tok,by:d.by,rev:d.rev,updated:d.updated};if(tab==='learn'||tab==='class')tab='sheet';renderAll();window.scrollTo(0,0);status('Opened a view-only link'+(d.by?' from '+d.by:''));
+  clearInterval(viewT);viewT=setInterval(viewRefresh,30000)}
+ catch(e){leaveView();status(e.message||'Couldn’t open that link');}}
+async function viewRefresh(){if(!viewLink||document.hidden||editingNow())return;try{const d=await api('GET','/view/'+encodeURIComponent(viewLink.token));if(!viewLink||d.rev===viewLink.rev)return;viewLink.rev=d.rev;viewLink.updated=d.updated;show=normalize(Object.assign(d.show,{sample:false}));rerenderKeep();status('Updated with the latest changes')}catch(e){if(e.status===404){viewUI();status('This link was turned off.');clearInterval(viewT)}}}
+function linkPanel(){if(!API||inClaude)return '';let h='<h3 id="linkBox">View-only link</h3><div class="panel">';
+ if(viewLink)return h+'<p style="margin:0">You’re looking at someone else’s show through a view-only link. Make your own copy to edit it or share it.</p></div>';
+ if(!acct.user)return h+'<p style="margin:0 0 10px">Sign in to share a link that lets anyone look at this show without changing it: a teacher, a director, your crew.</p><button class="btn pri" data-signin="1">Sign in</button></div>';
+ if(show.sample)return h+'<p style="margin:0">Change something in the sample, or start your own show, and it saves to your account. Then you can share a view-only link.</p></div>';
+ const L=linkInfo[show.id];if(L===undefined){if(!linkBusy.has(show.id))linkLoad(show.id);return h+'<p class="note" style="margin:0">Checking for a link…</p></div>'}
+ if(!L)return h+`<p style="margin:0 0 10px">Anyone with the link can look through every page of “${esc(show.name)}” and print it, but can’t change anything. They see your latest saved work. You can turn the link off any time.</p><button class="btn pri" id="linkMake">Make a view-only link</button></div>`;
+ const url=viewURL(L.token);
+ return h+`<p style="margin:0 0 8px">Anyone with this link can look at “${esc(show.name)}” but not change it. It always shows your latest saved work.</p><div class="tool" style="margin:0"><input id="linkUrl" readonly value="${esc(url)}" style="flex:1 1 22em;font-size:14px" aria-label="View-only link"><button class="btn pri" id="linkCopy">Copy link</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Open it</a><button class="btn dng" id="linkOff">${linkArm==='off'?'Click again: the old link stops working':'Turn off link'}</button></div><p class="note" style="margin:6px 0 0">Made ${esc(fmtD(L.created))} · opened ${L.views} time${L.views===1?'':'s'}${L.last_view?', last '+esc(fmtD(L.last_view)):''}.</p></div>`}
+async function linkLoad(id){linkBusy.add(id);try{if(pend.has(id))await push();linkInfo[id]=(await api('GET',`/shows/${encodeURIComponent(id)}/link`)).link}catch(e){linkInfo[id]=null}linkBusy.delete(id);if(tab==='show'&&show.id===id)keepFocus(renderShow)}
+async function linkAct(t){
+ if(t.id==='viewCopy'){const s=normalize(Object.assign(clone(show),{id:rid(),name:(show.name||'Show')+' (copy)',sample:false,updated:Date.now()}));delete s._rev;delete s._share;if(acct.user)s.owner=acct.user.id;else delete s.owner;leaveView();lib[s.id]=s;openShow(s);save();status('This copy is yours to edit. It saves '+(acct.user?'to your account':'on this device')+'.');return true}
+ if(t.id==='viewClose'){leaveView();openShow(newest()||sample());status('Back to your own shows');return true}
+ if(t.id==='linkMake'){t.disabled=true;try{await push();const d=await api('POST',`/shows/${encodeURIComponent(show.id)}/link`,{});linkInfo[show.id]=d.link;renderShow();const i=$('#linkUrl');if(i){i.focus();i.select()}status('View-only link made. Copy it and send it to anyone.')}catch(e){status(e.message);t.disabled=false}return true}
+ if(t.id==='linkCopy'){const u=$('#linkUrl').value;try{await navigator.clipboard.writeText(u);status('Link copied')}catch(e){$('#linkUrl').select();status('Press Ctrl+C (or ⌘C) to copy the selected link')}return true}
+ if(t.id==='linkOff'){if(linkArm!=='off'){linkArm='off';renderShow();return true}linkArm=null;try{await api('DELETE',`/shows/${encodeURIComponent(show.id)}/link`);linkInfo[show.id]=null;renderShow();status('Link turned off. Anyone who had it can no longer open the show.')}catch(e){status(e.message)}return true}
+ if(t.id==='shareLinkMenu'){$('#menu').open=false;tab='show';header();renderTab();setTimeout(()=>{const b=$('#linkBox');if(b)b.scrollIntoView({block:'start',behavior:'smooth'})},50);return true}
+ return false}
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(t)await linkAct(t)});
 
 // ---------- class: turn-in and teacher review ----------
 let rev=null,clsList=null,clsCur=null,clsArm=null,rubEdit=null;
@@ -1339,7 +1373,7 @@ async function saveRev(returned){const s=rev.sub;rev.grade=$('#rvGrade').value.t
   Object.assign(s,{returned,grade:rev.grade,feedback:rev.feedback,notes:rev.notes.slice(),reviewed:Date.now()});
   const cs=clsCur&&clsCur.submissions.find(x=>x.id===s.id);if(cs)Object.assign(cs,{returned,grade:s.grade,feedback:s.feedback,notes:s.notes,reviewed:s.reviewed});
   status(returned?'Feedback returned to '+s.student:'Saved as a draft. '+s.student+' can’t see it yet.');renderReview()}catch(e){status('Not saved: '+e.message)}}
-async function turnIn(aid){const c=clsCur,is=check(),er=is.filter(i=>i.lvl==='error').length,snap=clone(show);delete snap.owner;delete snap.sample;
+async function turnIn(aid){if(viewLink){status('This show came from a view-only link. Make your own copy first, then turn that in.');return}const c=clsCur,is=check(),er=is.filter(i=>i.lvl==='error').length,snap=clone(show);delete snap.owner;delete snap.sample;
  try{const r=await api('POST',`/classes/${encodeURIComponent(c.id)}/submissions`,{assignment_id:aid,show:snap,meta:{errors:er,warnings:is.length-er,instruments:show.rows.length}});
   status(`Turned in “${show.name}”${r.group?' for your group ('+r.group.join(', ')+')':''}${r.versions>1?' (version '+r.versions+')':''}${er?`. Heads up: the Check tab shows ${er} error${er===1?'':'s'}.`:''}`);loadClass(c.id)}catch(e){status('Not turned in: '+e.message)}}
 async function clsAct(t){
@@ -1945,6 +1979,7 @@ status(mine().length?'Opened your last show':'Sample show loaded');
 if(API){(async()=>{
  const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code');
  if(pe||pc)history.replaceState(null,'',location.pathname+location.hash);
+ const vt=sp.get('view');if(vt)openViewLink(vt);
  try{cfg=await (await fetch(API+'/config')).json()}catch(e){cfg=null}
  if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}acctUI();await syncAll()}catch(e){if(e.status!==401){acctUI();status('Couldn’t reach your account; working on this device')}}}
  else{acctUI();if(cfg&&(cfg.google_client_id||cfg.email))status(mine().length?'Saved on this device · sign in to save to an account':'Sign in to save shows to your account')}

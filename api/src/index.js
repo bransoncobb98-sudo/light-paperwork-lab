@@ -65,6 +65,16 @@ async function route(req, env) {
     return json({ user: pub({ ...u, name }, env) });
   }
 
+  // View-only links: public, read only
+  if (seg[0] === 'view' && seg.length === 2 && m === 'GET') {
+    const tok = seg[1]; if (!/^[A-Za-z0-9_-]{16,40}$/.test(tok)) bad('That link isn’t right. Check it with the person who sent it.', 404);
+    const r = await env.DB.prepare('SELECT l.show_id,s.data,s.rev,s.updated,u.name,u.email FROM show_links l JOIN shows s ON s.id=l.show_id LEFT JOIN users u ON u.id=s.user_id WHERE l.token=?').bind(tok).first();
+    if (!r) bad('This view-only link was turned off, or the show was deleted.', 404);
+    await env.DB.prepare('UPDATE show_links SET views=views+1,last_view=? WHERE token=?').bind(Date.now(), tok).run();
+    const sh = JSON.parse(r.data); delete sh.owner; delete sh._share; delete sh._rev;
+    return json({ show: sh, rev: r.rev, updated: r.updated, by: r.name || (r.email ? String(r.email).split('@')[0] : '') });
+  }
+
   // Shows: private to each account, or shared with collaborators by code
   if (seg[0] === 'shows') return showRoutes(req, env, url, seg, m);
 
@@ -564,6 +574,7 @@ async function showRoutes(req, env, url, seg, m) {
       await env.DB.prepare('DELETE FROM show_members WHERE show_id=?').bind(id).run();
       await env.DB.prepare('DELETE FROM show_shares WHERE show_id=?').bind(id).run();
       await env.DB.prepare('DELETE FROM show_versions WHERE show_id=?').bind(id).run();
+      await env.DB.prepare('DELETE FROM show_links WHERE show_id=?').bind(id).run();
       await env.DB.prepare('DELETE FROM shows WHERE id=?').bind(id).run();
       return json({ ok: true, deleted: true });
     }
@@ -571,6 +582,22 @@ async function showRoutes(req, env, url, seg, m) {
     return json({ ok: true, left: true });
   }
   if (!acc.row) bad('Save the show first, then share it.', 404);
+  if (sub === 'link') {
+    const cur = await env.DB.prepare('SELECT token,user_id,created,views,last_view FROM show_links WHERE show_id=?').bind(id).first();
+    const out = x => x ? { token: x.token, created: x.created, views: x.views, last_view: x.last_view } : null;
+    if (m === 'GET') return json({ link: out(cur) });
+    if (m === 'POST') {
+      if (cur) return json({ link: out(cur) });
+      const tok = rid(24), now = Date.now();
+      await env.DB.prepare('INSERT INTO show_links (token,show_id,user_id,created) VALUES (?,?,?,?)').bind(tok, id, u.id, now).run();
+      return json({ link: { token: tok, created: now, views: 0, last_view: 0 } });
+    }
+    if (m === 'DELETE') {
+      if (cur && !acc.owner && cur.user_id !== u.id) bad('Only the person who made this link, or who started the show, can turn it off.', 403);
+      await env.DB.prepare('DELETE FROM show_links WHERE show_id=?').bind(id).run();
+      return json({ link: null });
+    }
+  }
   if (sub === 'versions') {
     const vid = seg[3];
     if (!vid && m === 'GET') return json({ versions: await verList(env, id) });
