@@ -125,7 +125,7 @@ cm='\n'.join(l for l in evl if l.startswith(" if(t.name==='cmode'"))
 inp=ev[ev.index("document.addEventListener('input',e=>{"):ev.index("document.addEventListener('keydown',e=>{")]
 inp=inp.replace(" if(e.target.id==='q'){q=e.target.value;fillBody()}\n","").replace(" if(e.target.id==='vq'){vq=e.target.value;clearTimeout(vSearchT);vSearchT=setTimeout(loadVenues,300)}});","});")
 assert inp.strip().endswith('});'),inp[-200:]
-evs=open(D+'ev.js').read().replace('@@INFRA_CLICK@@',click).replace('@@INFRA_SHOW@@',shw).replace('@@INFRA_ACCT@@',acc).replace('@@CMODE@@',cm).replace('@@INPUT@@',inp)
+evs=(open(D+'ev.js').read()+'\n'+open(os.path.join(ROOT,'shared','csv.js')).read()).replace('@@INFRA_CLICK@@',click).replace('@@INFRA_SHOW@@',shw).replace('@@INFRA_ACCT@@',acc).replace('@@CMODE@@',cm).replace('@@INPUT@@',inp)
 js=pro+open(D+'dom1.js').read()+'\n'+state+open(D+'dom2.js').read()+'\n'+open(D+'dom3.js').read()+'\n'+open(D+'dom4.js').read()+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+open(D+'tut.js').read()+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+evs+'\n'+psvc+'\n'+boot
 html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Sound Design &amp; Paperwork Lab</title>
 <meta property="og:type" content="website"><meta name="description" content="Sound Lab: cue sheets, speaker plots with coverage and delay times, mic plots, signal flow and design packets for theatre students.">

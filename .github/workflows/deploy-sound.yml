@@ -3,7 +3,7 @@ name: Deploy Sound Lab
 on:
   push:
     branches: [main]
-    paths: ['sound/**', 'index.html', '.github/workflows/deploy-sound.yml']
+    paths: ['shared/**', 'sound/**', 'index.html', '.github/workflows/deploy-sound.yml']
   workflow_dispatch:
 
 concurrency: deploy-sound

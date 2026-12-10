@@ -112,7 +112,7 @@ FEAT=[
   ('Checking',['A Check page for conflicts, GOs without a standby, cues that are never called, and overdue tasks'])]),
  ('costume','Costume Lab','Costume design','costumelab.mchstheatre.com','From the first sketch to the last load of laundry.',[
   ('Design',['Characters and looks, each with colors, a rendering, fabric swatches and the pieces that make it up','Costume plot: which look every character wears in every scene','Color story: every character’s colors scene by scene, at a glance','Quick changes found for you, including actors who play two parts']),
-  ('Building the show',['Piece list with where each piece comes from and how close it is to ready, plus pull and shopping lists','Measurements (kept private), with blank forms to print, or a link actors fill in themselves','Fitting schedule and alterations','Quick-change plot with the dresser, where it happens and every step']),
+  ('Building the show',['Piece list with where each piece comes from and how close it is to ready, plus pull and shopping lists','Measurements (kept private), with blank forms to print, or a link actors fill in themselves','Fitting schedule and alterations','Quick-change plot with the dresser, where it happens and every step','Hanger tags for every look, with the actor, character, scenes and a checklist of pieces','A costume plot for each actor: what they wear in every scene and every change they make']),
   ('Running the show',['Wardrobe run sheet, laundry and maintenance plan, and a rack list of each actor’s costumes in order']),
   ('Budget',['Expenses with photos of receipts, and the estimated cost of what’s still needed']),
   ('Festival',['A Thespy packet: up to five renderings with title blocks, design statement, research, sketches, budget and costume plot']),
@@ -126,6 +126,7 @@ SHARED=[('Free, for anyone','Any teacher or theatre student can use the labs. Si
  ('View-only links','Share a link that lets a director or designer look without changing anything. Private details like contacts and measurements are left out.'),
  ('Print from several shows at once','On this site, choose shows from any lab and print all their paperwork in one go.'),
  ('A tutorial in every lab','Step-by-step lessons that check themselves off as you go, with a sample show to practice on.'),
+ ('Import from a spreadsheet','Bring in a CSV file or cells pasted from Google Sheets or Excel: contacts, measurements, cue sheets, props lists, scenes, rehearsal calendars, piece lists and more. The lab guesses which column is which, and you can fix it before importing.'),
  ('Phones and tablets','Every lab works on a phone, a tablet or a computer.')]
 IMPORT='<div class="callout"><b>Every cue sheet comes in with one click.</b> SM Lab imports the light cue sheet from Light Lab, the sound cue sheet from Sound Lab, props tracking from Props Lab and costume tracking from Costume Lab. No retyping: the cues are ready to place in the calling script, and the Check page tells you which ones aren’t called yet.<span class="chips">'+''.join(f'<span class="cchip l-{k}">{ico(k,16)}{n}</span>' for k,n in [('light','Light cues'),('sound','Sound cues'),('props','Props tracking'),('costume','Costume tracking')])+'</span></div>'
 LABURL=lambda k:'https://'+[f[3] for f in FEAT if f[0]==k][0]+'/'

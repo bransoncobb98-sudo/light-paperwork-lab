@@ -237,7 +237,8 @@ tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
 .tpulse{outline:3px solid var(--acc)!important;outline-offset:3px;animation:tpu .9s 4}@keyframes tpu{50%{outline-color:transparent}}
 .tutlink{all:unset;cursor:pointer;text-decoration:underline;font-weight:700;margin-left:6px}
 .foot{text-align:center;font-size:13px;color:var(--mut);padding:28px 16px 36px}.foot a{color:var(--mut);margin-left:4px}.foot a:hover{color:var(--blue)}
-.app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}.app a.sib.home{margin:0 12px 0 0;border:1px solid currentColor;border-radius:999px;padding:1px 10px;opacity:.95;text-decoration:none}
+.app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}.csvmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.csvmap label{display:grid;gap:2px;font-size:13px;margin:0}.csvmap select{min-height:36px}.csvprev{border-collapse:collapse;font-size:12px}.csvprev td,.csvprev th{border:1px solid var(--rule);padding:3px 6px;white-space:nowrap;max-width:14em;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.app a.sib.home{margin:0 12px 0 0;border:1px solid currentColor;border-radius:999px;padding:1px 10px;opacity:.95;text-decoration:none}
 
 .app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}
 .plot{position:relative;width:100%;overflow:hidden}.plot svg{display:block;width:100%;height:100%;touch-action:none;overflow:hidden}
@@ -460,7 +461,7 @@ const td=(v,c)=>`<td class="${c||''}">${esc(v)}</td>`;
 let cArm=null,ioArm=null,mArm=null,fSel=null,fLink=null,fArm=null;
 function renderCues(){const cs=cuesSorted(),F=[['n','Cue','4.5em'],['act','Act / scene','6em'],['page','Page','4em'],['call','Placement (called on)','19em'],['desc','Description','19em'],['kind','Type','8em','dl-kind'],['dur','Duration','5.5em'],['fx','Fade / effect','9em','dl-fx'],['level','Level','5em'],['spk','Speakers','9em','dl-spk'],['file','Sound file','10em'],['notes','Notes','12em']];
  view.innerHTML=H2('Cue sheet','Every sound cue in the show: when the stage manager calls it, what it is, how long it runs and how it fades. This is the cue sheet Thespian adjudicators ask for.')+
- `<div class="tool"><button class="btn pri" id="cuAdd">Add a cue</button><button class="btn" data-x="cues">Print cue sheet</button><button class="btn" data-x="cuecsv">Download as a spreadsheet</button><span class="note">${cs.length} cue${cs.length===1?'':'s'} · sorted by cue number</span></div>`+
+ `<div class="tool"><button class="btn pri" id="cuAdd">Add a cue</button>${csvBtn('cues')}<button class="btn" data-x="cues">Print cue sheet</button><button class="btn" data-x="cuecsv">Download as a spreadsheet</button><span class="note">${cs.length} cue${cs.length===1?'':'s'} · sorted by cue number</span></div>`+
  (cs.length?`<div class="sheetbox" id="sheetbox"><table class="sheet cuesheet"><thead><tr>${F.map(f=>`<th style="width:${f[2]}">${f[1]}</th>`).join('')}<th></th></tr></thead><tbody>${cs.map(c=>`<tr data-rid="${c.id}" class="${sel===c.id?'sel':''}">${F.map(f=>`<td>${f[0]==='call'||f[0]==='desc'||f[0]==='notes'?`<textarea data-ck="${f[0]}" id="ck-${c.id}-${f[0]}" rows="${Math.min(4,Math.max(1,Math.ceil(String(c[f[0]]).length/30)))}" aria-label="${f[1]}">${esc(c[f[0]])}</textarea>`:inp(`data-ck="${f[0]}"`,`ck-${c.id}-${f[0]}`,c[f[0]],{list:f[3],al:f[1]})}</td>`).join('')}<td class="rowact"><button data-cuins="${c.id}" title="Insert a cue after this one" aria-label="Insert after cue ${esc(c.n)}">+</button><button data-cudel="${c.id}" title="Delete" aria-label="Delete cue ${esc(c.n)}">${cArm===c.id?'Sure?':'×'}</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No cues yet. Add the first one, often the preshow music.</p>')+
  `<p class="note">Placement is the exact line or action the cue is called on. Type is how the cue works in the show. Fade / effect says how it comes in and goes out. Speakers says where it plays from.</p>`}
 function nextCue(after){const cs=cuesSorted();if(!after)return String(Math.max(0,...cs.map(c=>Math.floor(+c.n)||0))+1);const a=+after.n,i=cs.findIndex(c=>c.id===after.id),nx=cs[i+1]?+cs[i+1].n:null;if(isNaN(a))return String(cs.length+1);let c=Math.floor(a)+1;if(nx==null||isNaN(nx)||c<nx)return String(c);c=Math.round((a+nx)/2*100)/100;return String(c)}
@@ -561,6 +562,10 @@ document.addEventListener('pointermove',e=>{if(!fdrag&&!wire)return;const f=$('#
  const a=show.flow.blocks.find(x=>x.id===wire.a);drawFlow();f.insertAdjacentHTML('beforeend',`<line x1="${a.x+BW}" y1="${portY(a,wire.ao)}" x2="${p.x}" y2="${p.y}" stroke="var(--acc)" stroke-width="3" stroke-dasharray="6 4" pointer-events="none"/>`)});
 document.addEventListener('pointerup',e=>{if(fdrag){const d=fdrag;fdrag=null;if(!d.moved){fSel=d.b.id;fLink=null;fArm=null;renderFlow();return}const nx=d.b.x,ny=d.b.y;d.b.x=d.ox;d.b.y=d.oy;commit(()=>{d.b.x=nx;d.b.y=ny},true);drawFlow();return}
  if(wire){const w=wire;wire=null;const el=document.elementFromPoint(e.clientX,e.clientY),pi=el&&el.closest&&el.closest('[data-pi]');if(pi){const [id,n]=pi.dataset.pi.split(':');if(id===w.a){status('Connect to a different block');drawFlow();return}commit(()=>{show.flow.links=show.flow.links.filter(l=>!(l.b===id&&l.bi===+n));show.flow.links.push({id:rid(),a:w.a,ao:w.ao,b:id,bi:+n,label:''})},true);renderFlow();status('Connected')}else drawFlow()}});
+
+const CSV_CFG={cues:{label:'a sound cue sheet',hint:'One row per cue.',match:'Cues whose number is already here are updated; others are added.',need:'n',
+ fields:[['n','Cue',['cue #','cue number','number','#','sq']],['act','Act/scene',['act','scene','act scene']],['page','Page',['pg','script page']],['call','Placement',['line','cue line','go point','called on','standby line']],['desc','Description',['what','sound']],['kind','Type',['kind']],['dur','Duration',['length','time']],['fx','Fade/effect',['fade','effect','fade in','fade out']],['level','Level',['volume','db']],['spk','Speakers',['speaker','outputs','where']],['file','File',['file name','track']],['notes','Notes',[]]],
+ apply:recs=>{let a=0,u=0;recs.forEach(r=>{let c=show.rows.find(x=>String(x.n)===String(r.n));if(!c){c=blankCue({n:r.n.slice(0,80)});show.rows.push(c);a++}else u++;['act','page','call','desc','kind','dur','fx','level','spk','file','notes'].forEach(k=>{if(r[k])c[k]=r[k].slice(0,k==='call'||k==='desc'||k==='notes'?400:80)})});return `Added ${a} and updated ${u} cue${a+u===1?'':'s'}`}}};
 
 // ---------- printing ----------
 const PCSS=`body{margin:0;font:10pt/1.35 Helvetica,Arial,sans-serif;color:#111}h1{font-size:17pt;margin:0}h2{font-size:13pt;color:#2236a8;border-bottom:2px solid #2236a8;padding-bottom:3px;margin:16px 0 6px}.m{color:#4b547a;margin:2px 0 10px}table{border-collapse:collapse;width:100%;font-size:9.5pt}th{text-align:left;border-bottom:1.5px solid #2236a8;padding:3px 4px}td{border-bottom:1px solid #ccd;padding:4px;vertical-align:top}.n{text-align:right;white-space:nowrap}tr{break-inside:avoid}.pb{break-before:page}svg{display:block;width:100%;height:auto}svg text{font-family:Helvetica,Arial,sans-serif}.sl{font:700 15px Helvetica,Arial,sans-serif;fill:#111733;paint-order:stroke;stroke:#fff;stroke-width:4px}.pl2{font:600 15px Helvetica,Arial,sans-serif;fill:#4b547a}.pl3{font:700 22px Helvetica,Arial,sans-serif;fill:#9aa0b8;letter-spacing:.2em}.fbt{font:700 13px Helvetica,Arial,sans-serif;fill:#111733}.fbm{font:11px Helvetica,Arial,sans-serif;fill:#4b547a}.fbp{font:10px Helvetica,Arial,sans-serif;fill:#4b547a}.txt{white-space:pre-wrap}.mg td,.mg th{text-align:center;border:1px solid #ccd}.mg td:first-child,.mg th:first-child{text-align:left}@media screen{body{margin:20px}}`;
@@ -1057,6 +1062,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
  if(t.id==='verBtn'){openVer();return}
  if(t.id==='verBack'&&rev&&rev.subShow){show=rev.subShow;rev.subShow=null;rev.verView=null;sel=null;renderAll();status('Back to the turned-in version');return}
  if(await collabAct(t))return;
+ if(await csvAct(t))return;
  if(await clsAct(t))return;
  if(t.id==='navMode'){navSide=!navSide;try{localStorage.setItem('lpw.nav',navSide?'side':'top')}catch(x){}header();$('#tabs').scrollIntoView({block:'start'});return}
  if(t.dataset.pm){plotMode=t.dataset.pm;try{localStorage.setItem('lsw.pm',plotMode)}catch(x){}drawPlot();status(plotMode==='aim'?'Drag a speaker to point it':'Drag a speaker to move it');return}
@@ -1132,6 +1138,49 @@ document.addEventListener('keydown',e=>{const t=e.target,typing=/INPUT|SELECT|TE
  if(e.key==='Enter'&&t.id==='rvText')$('#rvAdd').click();
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&t.dataset.ck){t.style.height='auto';t.style.height=Math.min(160,t.scrollHeight)+'px'}});
+
+// ---------- import from a spreadsheet: a CSV file or cells pasted from Google Sheets or Excel ----------
+// Shared by Sound, Props, SM and Costume Lab. Each lab defines CSV_CFG: {key:{label,fields:[[key,label,[aliases]]],need:key,apply(recs)->message}}.
+let csvSt=null;
+function parseCSV(text){text=String(text||'').replace(/^﻿/,'').replace(/\r\n?/g,'\n');const first=text.split('\n')[0]||'',d=first.includes('\t')?'\t':(first.split(';').length>first.split(',').length?';':',');
+ const rows=[];let row=[],f='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c;continue}
+  if(c==='"'&&f==='')q=true;else if(c===d){row.push(f);f=''}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else f+=c}
+ if(f!==''||row.length){row.push(f);rows.push(row)}return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(Boolean)).slice(0,2000)}
+const csvNorm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9#]+/g,' ').trim();
+function csvGuess(cfg,head){const map={},used=new Set(),H=head.map(csvNorm);
+ cfg.fields.forEach(([k,l,al])=>{const names=[csvNorm(l),csvNorm(k)].concat((al||[]).map(csvNorm));let i=H.findIndex((h,j)=>!used.has(j)&&names.includes(h));if(i<0)i=H.findIndex((h,j)=>!used.has(j)&&h&&names.some(n=>n.length>2&&(h.startsWith(n)||h.includes(n))));if(i>=0){map[k]=i;used.add(i)}});return map}
+function csvDate(v){v=String(v||'').trim();if(!v)return '';if(/^\d{4}-\d\d-\d\d$/.test(v))return v;let m=v.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/);if(m){let y=m[3]?+m[3]:new Date().getFullYear();if(y<100)y+=2000;return y+'-'+String(+m[1]).padStart(2,'0')+'-'+String(+m[2]).padStart(2,'0')}
+ const t=Date.parse(v);if(!isNaN(t)){const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}return ''}
+function csvTime(v){v=String(v||'').trim().toLowerCase();if(!v)return '';const m=v.match(/^(\d{1,2})(?::(\d\d))?\s*(a|p)?\.?m?\.?$/);if(!m)return '';let h=+m[1],mi=+(m[2]||0);if(m[3]==='p'&&h<12)h+=12;if(m[3]==='a'&&h===12)h=0;if(h>23||mi>59)return '';return String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0')}
+const csvYes=v=>/^(y|yes|x|✓|true|1|done|checked)$/i.test(String(v||'').trim());
+function csvDlg(){let d=document.getElementById('csvDlg');if(!d){d=document.createElement('dialog');d.id='csvDlg';d.innerHTML='<div class="dlg" style="max-width:860px;width:calc(100vw - 32px)"><div id="csvBody"></div></div>';document.body.appendChild(d)}return d}
+function csvOpen(key){csvSt={key,rows:null,head:true,map:{},err:''};const d=csvDlg();csvPaint();try{d.showModal()}catch(e){d.setAttribute('open','')}}
+function csvPaint(){const C=CSV_CFG[csvSt.key],b=document.getElementById('csvBody'),R=csvSt.rows;
+ if(!R){b.innerHTML=`<h2>Import ${esc(C.label)}</h2><p style="margin:0 0 10px">Bring in a spreadsheet: a CSV file, or cells copied from Google Sheets or Excel. ${esc(C.hint||'')}</p>
+  <p class="tool"><label class="btn pri" style="cursor:pointer">Choose a CSV file<input type="file" id="csvFile" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden></label></p>
+  <label for="csvPaste">Or paste cells here (include the heading row)</label><textarea id="csvPaste" rows="6" style="width:100%;padding:8px;font:13px monospace" placeholder="${esc(C.fields.slice(0,4).map(f=>f[1]).join('\t'))}"></textarea>
+  <p class="err" aria-live="polite">${esc(csvSt.err)}</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="csvX">Cancel</button><button class="btn pri" id="csvUse">Use pasted cells</button></div>`;return}
+ const head=csvSt.head?R[0]:R[0].map((_,i)=>'Column '+(i+1)),body=csvSt.head?R.slice(1):R,n=body.filter(r=>csvSt.map[C.need]!=null&&r[csvSt.map[C.need]]).length,cols=head.map((h,i)=>[String(i),h||'Column '+(i+1)]);
+ b.innerHTML=`<h2>Import ${esc(C.label)}</h2><label class="ck" style="margin:0 0 8px"><input type="checkbox" id="csvHead"${csvSt.head?' checked':''}> The first row is headings</label>
+  <p class="note" style="margin:0 0 6px">Check which column goes with each field. ${esc(C.match||'')}</p>
+  <div class="csvmap">${C.fields.map(([k,l])=>`<label>${esc(l)}${k===C.need?' *':''}<select data-csvf="${k}"><option value="">(skip)</option>${cols.map(([i,h])=>`<option value="${i}"${String(csvSt.map[k])===i?' selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('')}</div>
+  <h3 style="margin:12px 0 4px">Preview <span class="note">${body.length} row${body.length===1?'':'s'}</span></h3><div class="scroll" style="max-height:220px"><table class="csvprev"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.slice(0,6).map(r=>`<tr>${head.map((_,i)=>`<td>${esc(r[i]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <p class="err" aria-live="polite">${esc(csvSt.err)}</p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="csvBack">Start over</button><button class="btn" id="csvX">Cancel</button><button class="btn pri" id="csvGo"${n?'':' disabled'}>Import ${n} row${n===1?'':'s'}</button></div>`}
+function csvLoad(text){const R=parseCSV(text);if(!R.length){csvSt.err='That didn’t have any rows in it.';csvPaint();return}csvSt.rows=R;csvSt.err='';csvSt.map=csvGuess(CSV_CFG[csvSt.key],R[0]);csvSt.head=Object.keys(csvSt.map).length>0;if(!csvSt.head)CSV_CFG[csvSt.key].fields.forEach(([k],i)=>{if(i<R[0].length)csvSt.map[k]=i});csvPaint()}
+function csvRun(){const C=CSV_CFG[csvSt.key],body=csvSt.head?csvSt.rows.slice(1):csvSt.rows,recs=body.map(r=>{const o={};C.fields.forEach(([k])=>{const i=csvSt.map[k];o[k]=i==null||i===''?'':String(r[+i]||'').trim()});return o}).filter(o=>o[C.need]);
+ let msg='';commit(()=>{msg=C.apply(recs)},true);document.getElementById('csvDlg').close();csvSt=null;renderTab();status(msg)}
+async function csvAct(t){if(t.dataset.csv){csvOpen(t.dataset.csv);return true}if(!csvSt)return false;
+ if(t.id==='csvX'){document.getElementById('csvDlg').close();csvSt=null;return true}
+ if(t.id==='csvUse'){csvLoad(document.getElementById('csvPaste').value);return true}
+ if(t.id==='csvBack'){csvSt.rows=null;csvSt.err='';csvPaint();return true}
+ if(t.id==='csvGo'){csvRun();return true}return false}
+document.addEventListener('change',e=>{const t=e.target;if(!csvSt)return;
+ if(t.id==='csvFile'&&t.files[0]){const f=t.files[0];if(f.size>2e6){csvSt.err='That file is too big. Save just the sheet you need as a CSV.';csvPaint();return}const r=new FileReader();r.onload=()=>csvLoad(String(r.result||''));r.readAsText(f)}
+ if(t.id==='csvHead'){csvSt.head=t.checked;if(t.checked)csvSt.map=csvGuess(CSV_CFG[csvSt.key],csvSt.rows[0]);csvPaint()}
+ if(t.dataset.csvf){csvSt.map[t.dataset.csvf]=t.value===''?null:t.value;csvPaint()}});
+const csvBtn=(key,label)=>`<button class="btn" data-csv="${key}">${label||'Import from a spreadsheet'}</button>`;
+// find-or-add helper: match by a name-like key, case-insensitive
+const csvMatch=(arr,key,v)=>arr.find(x=>low(x[key])===low(v));
 
 // ---------- print service for the landing page ----------
 // When the landing page (labs.mchstheatre.com) loads a lab in a hidden frame with ?printer, the lab builds

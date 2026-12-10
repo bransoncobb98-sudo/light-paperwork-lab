@@ -3,7 +3,7 @@ name: Deploy Props Lab
 on:
   push:
     branches: [main]
-    paths: ['props/**', 'index.html', '.github/workflows/deploy-props.yml']
+    paths: ['shared/**', 'props/**', 'index.html', '.github/workflows/deploy-props.yml']
   workflow_dispatch:
 
 concurrency: deploy-props
