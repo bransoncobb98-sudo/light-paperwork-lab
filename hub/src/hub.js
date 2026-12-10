@@ -1,0 +1,148 @@
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const API=(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
+const APP='hub';
+// ---------- the labs ----------
+const ICON={light:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1 2.2h5c0-.9.5-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',
+ sound:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+ props:'<path d="M5 8h11v5a5.5 5.5 0 0 1-11 0V8z"/><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16M4 21h13"/>',
+ sm:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+ costume:'<path d="M12 6a2 2 0 1 1 2 2c-1 0-2 .6-2 1.6V10L3.5 16.2c-.9.7-.4 1.8.6 1.8h15.8c1 0 1.5-1.1.6-1.8L12 10"/>'};
+const LABS=[['light','Light Lab','Lighting design','Light plots, channel hookups, cue sheets, focus charts and console export.','lightlab.mchstheatre.com',8080],
+ ['sound','Sound Lab','Sound design','Sound cue sheets, speaker plots, mic plots and signal flow.','soundlab.mchstheatre.com',8081],
+ ['props','Props Lab','Props design','Props lists, tracking, prop tables, shopping and the build log.','propslab.mchstheatre.com',8082],
+ ['sm','SM Lab','Stage management','Rehearsal calendars, daily calls, blocking and calling scripts, reports.','smlab.mchstheatre.com',8083],
+ ['costume','Costume Lab','Costume design','Looks and renderings, costume plots, measurements and quick changes.','costumelab.mchstheatre.com',8084]];
+const LAB=Object.fromEntries(LABS.map(l=>[l[0],l]));
+const local=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+const appURL=a=>{const l=LAB[a]||LAB.light;return local?`http://127.0.0.1:${l[5]}/`:`https://${l[4]}/`};
+const icon=(a,sz)=>`<svg class="ico" viewBox="0 0 24 24" width="${sz||28}" height="${sz||28}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[a]||''}</svg>`;
+const chip=a=>`<span class="labchip l-${a}">${icon(a,15)}${esc((LAB[a]||LAB.light)[1])}</span>`;
+const STARTER={light:[['Plot is complete and labeled',25],['Paperwork matches the plot',25],['No errors on the Check page',20],['The design supports the play',30]],
+ sound:[['Cue sheet is complete',30],['Speaker and mic plots make sense for the space',25],['Signal flow is complete',15],['The design supports the play',30]],
+ props:[['Props list covers the whole script',25],['Tracking and prop tables are complete',25],['Budget and sourcing are realistic',20],['Research and choices support the play',30]],
+ sm:[['Calendar, calls and sign-in are kept up',20],['Blocking and calling script are complete',30],['Reports are clear and on time',30],['Prompt book is organized',20]],
+ costume:[['Costume plot and quick changes are complete',25],['Renderings and research',30],['Piece list and budget',20],['The design supports the play',25]]};
+// ---------- state ----------
+let acct={},cfg=null,recent=null,cls=null,detail={},tCur=null,aCur=null,gOpen=null,form=null,recF='all',showAll=false,teachOpen=false;
+try{acct=JSON.parse(localStorage.getItem('lpw.acct')||'{}')||{}}catch(e){acct={}}
+const ago=t=>{if(!t)return '';const s=(Date.now()-t)/1000;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' hr ago';const d=Math.floor(s/86400);return d<7?d+' day'+(d>1?'s':'')+' ago':new Date(t).toLocaleDateString([],{month:'short',day:'numeric'})};
+const fmtDue=d=>{if(!d)return '';const x=new Date(d+'T12:00');return isNaN(x)?d:x.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})};
+const todayS=()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+function status(t){$('#status').textContent=t}
+async function api(m,p,b){const r=await fetch(API+p,{method:m,headers:Object.assign({'Content-Type':'application/json'},acct.token?{Authorization:'Bearer '+acct.token}:{}),body:b?JSON.stringify(b):undefined});let d={};try{d=await r.json()}catch(e){}
+ if(r.status===401&&acct.token&&!p.startsWith('/auth')){signedOut('Your sign-in expired. Sign in again.')}
+ if(!r.ok){const e=new Error(d.error||('Server error '+r.status));e.status=r.status;e.data=d;throw e}return d}
+function signedOut(m){acct={};try{localStorage.removeItem('lpw.acct')}catch(e){}recent=null;cls=null;detail={};tCur=aCur=gOpen=form=null;render();if(m)status(m)}
+// ---------- sign in ----------
+let gisLoaded=false;
+function openSignin(){const d=$('#signin');$('#sinErr').textContent='';$('#codeRow').hidden=true;const g=cfg&&cfg.google_client_id,e=cfg&&cfg.email;$('#gwrap').hidden=!g;$('#ewrap').hidden=!e;$('#orline').hidden=!(g&&e);
+ if(!cfg)$('#sinErr').textContent='Can’t reach the server right now. Try again in a minute.';
+ if(g&&!gisLoaded){gisLoaded=true;const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>{try{google.accounts.id.initialize({client_id:g,callback:x=>finishSignin(api('POST','/auth/google',{credential:x.credential}))});google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',width:280});$('#gnote').hidden=false}catch(err){$('#gnote').hidden=false}};s.onerror=()=>{$('#gnote').hidden=false;$('#gnote').textContent='Google sign-in didn’t load. Use an email code instead.'};document.head.appendChild(s)}
+ try{d.showModal()}catch(err){d.setAttribute('open','')}setTimeout(()=>{if(e&&!g)$('#em').focus()},50)}
+async function finishSignin(p){$('#sinErr').textContent='Signing in…';try{const d=await p;acct={token:d.token,user:d.user};try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}$('#signin').close();await loadAll()}catch(e){$('#sinErr').textContent=e.message||'Sign-in failed.'}}
+// ---------- data ----------
+async function loadAll(){render();if(!acct.user)return;status('Loading…');
+ try{const [r,c]=await Promise.all([api('GET','/recent'),api('GET','/classes')]);recent=r.shows;cls=c;
+  const ids=[...c.enrolled.filter(x=>!x.archived).map(x=>x.id),...c.teaching.filter(x=>!x.archived).map(x=>x.id)];
+  const ds=await Promise.all(ids.map(id=>api('GET','/classes/'+id).then(d=>d.class).catch(()=>null)));ds.forEach(d=>{if(d)detail[d.id]=d});
+  if(!tCur||!c.teaching.some(x=>x.id===tCur)){const t=c.teaching.find(x=>!x.archived);tCur=t?t.id:null}
+  status('')}catch(e){status(e.status===401?'':'Couldn’t load your account: '+e.message)}render()}
+async function reloadClass(id){try{detail[id]=(await api('GET','/classes/'+id)).class;const c=await api('GET','/classes');cls=c}catch(e){status(e.message)}}
+// ---------- render ----------
+function render(){acctUI();
+ $('#labs').innerHTML=LABS.map(([k,n,d,t])=>`<article class="lab l-${k}"><div class="lh">${icon(k,30)}<div><h3>${n}</h3><p class="lsub">${d}</p></div></div><p>${t}</p><p class="lact"><a class="btn pri" href="${appURL(k)}">Open ${n}</a><a class="btn" href="${appURL(k)}?new=1">New show</a></p></article>`).join('');
+ $('#main').innerHTML=acct.user?recentHTML()+studentHTML()+teacherHTML():`<section class="panel hero"><h2 class="v">Your projects and classes</h2><p>Sign in with the same account you use in the labs to see your recent projects from every lab in one place, and open any of them with one click.</p><p>Teachers can make classes and assignments for any lab and grade everything here.</p><p><button class="btn pri" id="signinBig">Sign in</button></p><p class="note">Signing in is optional. Each lab works on its own, and saves on your device until you sign in.</p></section>`}
+function acctUI(){const on=!!API;$('#signinBtn').hidden=!on||!!acct.user;$('#acctMenu').hidden=!acct.user;if(acct.user){$('#acctName').textContent=(acct.user.name||acct.user.email.split('@')[0]).split(' ')[0];$('#acctEmail').textContent='Signed in as '+acct.user.email}}
+function recentHTML(){if(!recent)return '<section><h2 class="v">Recent projects</h2><p class="note">Loading…</p></section>';
+ const apps=[...new Set(recent.map(s=>s.app))],list=recent.filter(s=>recF==='all'||s.app===recF),show=showAll?list:list.slice(0,9);
+ return `<section><div class="shead"><h2 class="v">Recent projects</h2>${apps.length>1?`<span class="filt">${[['all','All']].concat(apps.map(a=>[a,LAB[a][1]])).map(([k,l])=>`<button class="btn sm${recF===k?' pri':''}" data-rf="${k}">${l}</button>`).join('')}</span>`:''}</div>
+ ${list.length?`<div class="recs">${show.map(s=>`<a class="rec l-${s.app}" href="${appURL(s.app)}?open=${encodeURIComponent(s.id)}">${icon(s.app,22)}<span><b>${esc(s.name||'Untitled show')}</b><small>${esc(LAB[s.app][1])} · edited ${esc(ago(s.updated))}${s.shared?' · '+(s.mine?'shared':'shared with you'):''}</small></span></a>`).join('')}</div>${list.length>9?`<p><button class="btn sm" id="recMore">${showAll?'Show fewer':'Show all '+list.length}</button></p>`:''}`:'<p class="empty">No projects saved to your account yet. Open a lab above and start one.</p>'}</section>`}
+function myStatus(a,sub){if(!sub)return a.due&&a.due<todayS()?['late','Not turned in · past due']:['todo','Not turned in'];if(sub.returned)return ['done',sub.grade?'Graded: '+sub.grade:'Returned'];return ['in','Turned in '+ago(sub.submitted)+(sub.versions>1?' (version '+sub.versions+')':'')]}
+function studentHTML(){const en=(cls&&cls.enrolled||[]).filter(c=>!c.archived);if(!en.length&&cls&&cls.teaching.length)return '';
+ return `<section><div class="shead"><h2 class="v">My classes</h2><span class="joinrow"><input id="joinCode" placeholder="Class code" maxlength="8" aria-label="Class code"><button class="btn" id="joinBtn">Join a class</button></span></div>
+ ${en.length?en.map(c=>{const d=detail[c.id];if(!d)return `<div class="panel"><b>${esc(c.name)}</b> <span class="note">loading…</span></div>`;const subs=d.submissions||[],as=d.assignments||[];
+  return `<div class="panel"><p class="ctitle"><b>${esc(d.name)}</b> <span class="note">with ${esc(d.teacher)}</span></p>${as.length?`<table class="atable"><tbody>${as.map(a=>{const s=subs.find(x=>x.assignment_id===a.id),[k,l]=myStatus(a,s);return `<tr><td>${chip(a.app)}</td><td><b>${esc(a.title)}</b>${a.due?`<small>Due ${esc(fmtDue(a.due))}</small>`:''}${a.instructions?`<details><summary>Instructions</summary><div class="txt">${esc(a.instructions)}</div></details>`:''}${s&&s.returned&&s.feedback?`<details open><summary>Feedback</summary><div class="txt">${esc(s.feedback)}</div></details>`:''}</td><td><span class="st st-${k}">${esc(l)}</span></td><td class="r"><a class="btn sm${s?'':' pri'}" href="${appURL(a.app)}?tab=class">${s?'Open in ':'Work on it in '}${esc(LAB[a.app][1])}</a></td></tr>`}).join('')}</tbody></table>`:'<p class="note">No assignments yet.</p>'}</div>`}).join(''):'<p class="note">Not in any classes. If your teacher gave you a class code, type it above.</p>'}</section>`}
+function teacherHTML(){const T=(cls&&cls.teaching)||[];
+ if(!T.length&&!teachOpen)return `<p class="note" style="margin-top:26px">Teaching theatre? <button class="tutlink" id="teachOpen">Make a class</button> to give assignments in any lab and grade them here.</p>`;
+ if(!T.length)return `<section><h2 class="v">Teaching</h2><div class="panel"><p style="margin:0 0 8px">Make a class, give students its code, then make assignments in any lab and grade them here.</p><span class="joinrow"><input id="newCls" placeholder="Class name, e.g. Theatre 2, 3rd period" maxlength="100" aria-label="Class name"><button class="btn pri" id="newClsBtn">Make a class</button></span></div></section>`;
+ const open=T.filter(c=>!c.archived),c=detail[tCur];
+ return `<section id="teach"><div class="shead"><h2 class="v">Teaching</h2><span class="filt">${open.map(x=>`<button class="btn sm${x.id===tCur?' pri':''}" data-cls="${x.id}">${esc(x.name)}${x.to_review?` <span class="badge">${x.to_review}</span>`:''}</button>`).join('')}<span class="joinrow"><input id="newCls" placeholder="New class name" maxlength="100" aria-label="New class name"><button class="btn sm" id="newClsBtn">Add class</button></span></span></div>
+ ${c?classHTML(c):'<p class="note">Loading…</p>'}</section>`}
+const rubMax=r=>(r||[]).reduce((t,c)=>t+(+c.p||0),0);
+function classHTML(c){const st=c.students||[],subs=c.submissions||[],as=c.assignments||[];
+ return `<div class="panel cbar"><div><p class="ctitle"><b>${esc(c.name)}</b></p><p class="note" style="margin:0">${st.length} student${st.length===1?'':'s'} · Class code <b class="code">${esc(c.code)}</b> <button class="btn sm" data-copy="${esc(c.code)}">Copy</button></p></div><div class="tool" style="margin:0"><button class="btn sm pri" id="asgNew">New assignment</button><button class="btn sm" id="gradesCsv">Download grades (.csv)</button><a class="btn sm" href="${appURL('light')}?tab=class">Roster &amp; class settings</a></div></div>
+ ${form?formHTML(form):''}
+ ${as.length?`<table class="atable tt"><thead><tr><th>Lab</th><th>Assignment</th><th class="c">Turned in</th><th class="c">To grade</th><th class="c">Returned</th><th></th></tr></thead><tbody>${as.map(a=>{const ss=subs.filter(s=>s.assignment_id===a.id),tg=ss.filter(s=>!s.returned&&s.submitted>s.reviewed).length,rt=ss.filter(s=>s.returned).length;return `<tr class="${aCur===a.id?'sel':''}"><td>${chip(a.app)}</td><td><b>${esc(a.title)}</b>${a.due?`<small>Due ${esc(fmtDue(a.due))}</small>`:''}</td><td class="c">${ss.length} / ${st.length}</td><td class="c">${tg?`<span class="badge">${tg}</span>`:'0'}</td><td class="c">${rt}</td><td class="r"><button class="btn sm${aCur===a.id?' pri':''}" data-grade="${a.id}">Grade</button><button class="btn sm" data-aedit="${a.id}">Edit</button></td></tr>`}).join('')}${subs.some(s=>!s.assignment_id)?`<tr class="${aCur===''?'sel':''}"><td></td><td><b>Other turn-ins</b><small>Turned in without an assignment</small></td><td class="c">${subs.filter(s=>!s.assignment_id).length}</td><td class="c">${subs.filter(s=>!s.assignment_id&&!s.returned&&s.submitted>s.reviewed).length}</td><td class="c">${subs.filter(s=>!s.assignment_id&&s.returned).length}</td><td class="r"><button class="btn sm" data-grade="">Grade</button></td></tr>`:''}</tbody></table>`:'<p class="empty">No assignments yet. Make one, and students see it in the lab it’s for.</p>'}
+ ${aCur!=null?gradeHTML(c):''}`}
+function formHTML(f){return `<div class="panel aform"><h3 style="margin:0 0 8px">${f.id?'Edit assignment':'New assignment'}</h3><div class="fgrid">
+ <label>Lab<select id="afApp"${f.id?' disabled':''}>${LABS.map(l=>`<option value="${l[0]}"${f.app===l[0]?' selected':''}>${l[1]}</option>`).join('')}</select></label>
+ <label>Title<input id="afTitle" value="${esc(f.title)}" maxlength="120" placeholder="e.g. Light plot for our spring show"></label>
+ <label>Due<input id="afDue" type="date" value="${esc(f.due)}"></label></div>
+ <label style="margin-top:8px">Instructions<textarea id="afInst" rows="3" style="width:100%;padding:8px" maxlength="4000">${esc(f.instructions)}</textarea></label>
+ <h3>Rubric <span class="note">${rubMax(f.rubric)} points</span></h3>${f.rubric.length?`<table class="atable rub"><thead><tr><th>Criterion</th><th style="width:7em">Points</th><th style="width:3em"></th></tr></thead><tbody>${f.rubric.map((r,i)=>`<tr><td><input data-rt="${i}" value="${esc(r.t)}" maxlength="120" aria-label="Criterion"></td><td><input data-rp="${i}" value="${esc(r.p)}" inputmode="decimal" aria-label="Points"></td><td><button class="btn sm" data-rdel="${i}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table>`:''}
+ <p class="tool"><button class="btn sm" id="rubAdd">Add a criterion</button><button class="btn sm" id="rubStart">Use a starter rubric for ${esc(LAB[f.app][1])}</button></p>
+ <p class="tool" style="margin-bottom:0"><button class="btn pri" id="afSave">${f.id?'Save changes':'Make assignment'}</button><button class="btn" id="afCancel">Cancel</button>${f.id?`<button class="btn dng" id="afDel">${f.arm?'Click again: deletes its turn-ins too':'Delete assignment'}</button>`:''}</p></div>`}
+function subStatus(s){if(!s)return ['todo','Not turned in'];if(s.returned)return ['done','Returned'+(s.grade?' · '+s.grade:'')];if(s.submitted>s.reviewed)return ['in','To grade'];return ['done','Graded, not returned'+(s.grade?' · '+s.grade:'')]}
+function gradeHTML(c){const a=aCur?c.assignments.find(x=>x.id===aCur):null;if(aCur&&!a)return '';const subs=c.submissions.filter(s=>s.assignment_id===(aCur||'')),st=c.students||[];
+ const rows=aCur?st.map(u=>({u,s:subs.find(s=>s.user_id===u.id)})):subs.map(s=>({u:st.find(u=>u.id===s.user_id)||{name:'(left the class)',email:''},s}));
+ const tg=subs.filter(s=>!s.returned&&s.grade).length;
+ return `<div class="panel" id="gradeBox"><div class="shead" style="margin:0"><h3 style="margin:0">${a?chip(a.app)+' '+esc(a.title):'Other turn-ins'}</h3><span class="tool" style="margin:0">${tg?`<button class="btn sm pri" id="retAll">Return ${tg} graded</button>`:''}<button class="btn sm" id="gClose">Close</button></span></div>${a&&a.instructions?`<details><summary>Instructions</summary><div class="txt">${esc(a.instructions)}</div></details>`:''}
+ <table class="atable gt2"><thead><tr><th>Student</th><th>Status</th><th>Check page</th><th>Grade</th><th></th></tr></thead><tbody>${rows.map(({u,s})=>{const [k,l]=subStatus(s),m=s&&s.meta||{};return `<tr class="${s&&gOpen===s.id?'sel':''}"><td><b>${esc(u.name||u.email)}</b>${u.name?`<small>${esc(u.email)}</small>`:''}${s&&s.group&&m.group?`<small>Group: ${esc(m.group.join(', '))}</small>`:''}</td><td><span class="st st-${k}">${esc(l)}</span>${s?`<small>${esc(ago(s.submitted))}${s.versions>1?' · version '+s.versions:''}</small>`:''}</td><td>${s?`${m.errors?`<span class="err">${m.errors} error${m.errors>1?'s':''}</span>`:'0 errors'}, ${m.warnings||0} warning${m.warnings===1?'':'s'}`:''}</td><td>${s?esc(s.grade||''):''}</td><td class="r">${s?`<button class="btn sm${gOpen===s.id?' pri':''}" data-gopen="${s.id}">${gOpen===s.id?'Close':'Grade'}</button><a class="btn sm" href="${appURL(a?a.app:'light')}?review=${encodeURIComponent(s.id)}" target="_blank" rel="noopener">Open design</a>`:''}</td></tr>${s&&gOpen===s.id?`<tr class="gpanel"><td colspan="5">${gradePanel(s,a)}</td></tr>`:''}`}).join('')||'<tr><td colspan="5" class="note">No students yet. Share the class code.</td></tr>'}</tbody></table></div>`}
+function gradePanel(s,a){const R=(a&&a.rubric)||[],sc=s.scores||[];
+ return `<div class="gp">${R.length?`<table class="atable rub"><thead><tr><th>Criterion</th><th style="width:8em">Points</th><th>Comment</th></tr></thead><tbody>${R.map((c,i)=>`<tr><td><b>${esc(c.t)}</b>${c.d?`<small>${esc(c.d)}</small>`:''}</td><td><span class="pts"><input data-sc="${i}" value="${esc((sc[i]||{}).pts??'')}" inputmode="decimal" aria-label="Points for ${esc(c.t)}"> / ${c.p}</span></td><td><input data-scc="${i}" value="${esc((sc[i]||{}).comment||'')}" aria-label="Comment"></td></tr>`).join('')}</tbody></table>`:''}
+ <div class="fgrid" style="margin-top:8px"><label>Grade${R.length?' <span class="note">(fills in from the rubric)</span>':''}<input id="gGrade" value="${esc(s.grade||'')}" maxlength="40" placeholder="e.g. A-, 92/100, Complete"></label></div>
+ <label style="margin-top:8px">Feedback for the student<textarea id="gFb" rows="3" style="width:100%;padding:8px">${esc(s.feedback||'')}</textarea></label>
+ ${(s.notes||[]).length?`<p class="note">${s.notes.length} note${s.notes.length>1?'s':''} left on the design itself stay with this turn-in.</p>`:''}
+ <p class="tool" style="margin-bottom:0"><button class="btn" data-gsave="0">Save</button><button class="btn pri" data-gsave="1">${s.returned?'Save (already returned)':'Save and return to student'}</button>${s.returned?'<button class="btn" data-gsave="unret">Take back</button>':''}<button class="btn" data-gnext="1">Next student →</button></p></div>`}
+// ---------- actions ----------
+function curClass(){return detail[tCur]}
+function rubTotal(a){const R=(a&&a.rubric)||[];let any=false,t=0;R.forEach((c,i)=>{const v=$(`[data-sc="${i}"]`);if(v&&v.value.trim()!==''){any=true;t+=+v.value||0}});return any?`${Math.round(t*10)/10}/${rubMax(R)}`:null}
+async function saveGrade(s,ret){const c=curClass(),a=c.assignments.find(x=>x.id===s.assignment_id),R=(a&&a.rubric)||[];
+ const scores=R.map((x,i)=>{const v=$(`[data-sc="${i}"]`).value.trim();return {c:x.t,pts:v===''?null:+v,comment:$(`[data-scc="${i}"]`).value.trim()}});
+ const body={grade:$('#gGrade').value.trim(),feedback:$('#gFb').value,scores:R.length?scores:undefined};if(ret==='1')body.returned=1;if(ret==='unret')body.returned=0;
+ try{await api('PUT','/submissions/'+encodeURIComponent(s.id)+'/review',body);Object.assign(s,{grade:body.grade,feedback:body.feedback,reviewed:Date.now()},R.length?{scores}:{},ret==='1'?{returned:true}:ret==='unret'?{returned:false}:{});status(ret==='1'?'Returned to the student':ret==='unret'?'Taken back. The student can’t see it now.':'Saved');return true}catch(e){status(e.message);return false}}
+function gradesCSV(c){const q=v=>/[",\n]/.test(v=String(v??''))?'"'+v.replace(/"/g,'""')+'"':v,as=c.assignments;
+ const rows=[['Student','Email'].concat(as.map(a=>a.title))].concat((c.students||[]).map(u=>[u.name||'',u.email].concat(as.map(a=>{const s=c.submissions.find(x=>x.assignment_id===a.id&&x.user_id===u.id);return s?(s.grade||'turned in'):''}))));
+ const u=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download=(c.name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'class')+' grades.csv';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function readForm(){if(!form)return;const g=id=>$(id);if(!g('#afTitle'))return;form.app=g('#afApp').value;form.title=g('#afTitle').value;form.due=g('#afDue').value;form.instructions=g('#afInst').value;form.rubric=form.rubric.map((r,i)=>({t:$(`[data-rt="${i}"]`).value,p:$(`[data-rp="${i}"]`).value,d:r.d||''}))}
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id==='signinBtn'||t.id==='signinBig'){openSignin();return}
+ if(t.id==='sinClose'){$('#signin').close();return}
+ if(t.id==='emSend'){const em=$('#em').value.trim();$('#sinErr').textContent='Sending…';t.disabled=true;try{const d=await api('POST','/auth/email/start',{email:em,app:APP});$('#codeRow').hidden=false;$('#sinErr').textContent=d.dev_code?'Test mode code: '+d.dev_code:'Check your email for a 6-digit code (look in spam too).';$('#emCode').focus()}catch(err){$('#sinErr').textContent=err.message}setTimeout(()=>{t.disabled=false},2000);return}
+ if(t.id==='emVerify'){finishSignin(api('POST','/auth/email/verify',{email:$('#em').value.trim(),code:$('#emCode').value.trim()}));return}
+ if(t.id==='signoutBtn'){$('#acctMenu').open=false;try{await api('POST','/auth/logout')}catch(x){}signedOut('Signed out');return}
+ if(t.id==='teachOpen'){teachOpen=true;render();const i=$('#newCls');if(i)i.focus();return}
+ if(t.id==='recMore'){showAll=!showAll;render();return}
+ if(t.dataset.rf){recF=t.dataset.rf;render();return}
+ if(t.id==='joinBtn'){const code=$('#joinCode').value.trim();if(!code){$('#joinCode').focus();return}try{const d=await api('POST','/classes/join',{code});await loadAll();status('Joined '+d.name)}catch(err){status(err.message)}return}
+ if(t.id==='newClsBtn'){const name=$('#newCls').value.trim();if(!name){$('#newCls').focus();status('Type a name for the class');return}try{const d=await api('POST','/classes',{name});tCur=d.id;aCur=null;form=null;await loadAll();status('Class made. Its code is '+d.code)}catch(err){status(err.message)}return}
+ if(t.dataset.cls){tCur=t.dataset.cls;aCur=null;gOpen=null;form=null;render();return}
+ if(t.dataset.copy){try{await navigator.clipboard.writeText(t.dataset.copy);status('Class code copied')}catch(x){status('Class code: '+t.dataset.copy)}return}
+ if(t.id==='asgNew'){form={app:'light',title:'',due:'',instructions:'',rubric:[]};render();$('#afTitle').focus();return}
+ if(t.dataset.aedit){const a=curClass().assignments.find(x=>x.id===t.dataset.aedit);form={id:a.id,app:a.app,title:a.title,due:a.due||'',instructions:a.instructions||'',rubric:(a.rubric||[]).map(r=>({t:r.t,p:r.p,d:r.d||''}))};render();$('#afTitle').focus();return}
+ if(t.id==='afCancel'){form=null;render();return}
+ if(t.id==='rubAdd'){readForm();form.rubric.push({t:'',p:'10',d:''});render();const i=$(`[data-rt="${form.rubric.length-1}"]`);if(i)i.focus();return}
+ if(t.dataset.rdel){readForm();form.rubric.splice(+t.dataset.rdel,1);render();return}
+ if(t.id==='rubStart'){readForm();form.rubric=(STARTER[form.app]||[]).map(([x,p])=>({t:x,p:String(p),d:''}));render();return}
+ if(t.id==='afSave'){readForm();const f=form,c=curClass(),body={title:f.title.trim(),due:f.due,instructions:f.instructions,rubric:f.rubric.filter(r=>r.t.trim()).map(r=>({t:r.t.trim(),p:+r.p||0,d:r.d}))};if(!body.title){status('Give the assignment a title');$('#afTitle').focus();return}t.disabled=true;
+  try{if(f.id)await api('PUT',`/classes/${c.id}/assignments/${f.id}`,body);else await api('POST',`/classes/${c.id}/assignments`,Object.assign(body,{app:f.app}));form=null;await reloadClass(c.id);render();status(f.id?'Assignment saved':`Assignment made. Students see it in ${LAB[f.app][1]}.`)}catch(err){status(err.message);t.disabled=false}return}
+ if(t.id==='afDel'){if(!form.arm){readForm();form.arm=1;render();return}const c=curClass();try{await api('DELETE',`/classes/${c.id}/assignments/${form.id}`);if(aCur===form.id)aCur=null;form=null;await reloadClass(c.id);render();status('Assignment deleted')}catch(err){status(err.message)}return}
+ if(t.dataset.grade!==undefined){aCur=aCur===t.dataset.grade?null:t.dataset.grade;gOpen=null;render();const g=$('#gradeBox');if(g)g.scrollIntoView({block:'start',behavior:'smooth'});return}
+ if(t.id==='gClose'){aCur=null;gOpen=null;render();return}
+ if(t.dataset.gopen){gOpen=gOpen===t.dataset.gopen?null:t.dataset.gopen;render();return}
+ if(t.dataset.gsave||t.dataset.gnext){const c=curClass(),s=c.submissions.find(x=>x.id===gOpen);if(!s)return;if(t.dataset.gsave&&!(await saveGrade(s,t.dataset.gsave)))return;
+  if(t.dataset.gnext||t.dataset.gsave==='1'){const list=c.submissions.filter(x=>x.assignment_id===(aCur||'')),order=(c.students||[]).map(u=>list.find(x=>x.user_id===u.id)).filter(Boolean).concat(list.filter(x=>!(c.students||[]).some(u=>u.id===x.user_id))),i=order.findIndex(x=>x.id===s.id),nx=order.slice(i+1).find(x=>!x.returned)||order[i+1];gOpen=nx?nx.id:null}
+  render();reloadClass(c.id).then(()=>{if(!$('#gGrade')||document.activeElement===document.body)render()});return}
+ if(t.id==='retAll'){const c=curClass(),list=c.submissions.filter(x=>x.assignment_id===(aCur||'')&&!x.returned&&x.grade);t.disabled=true;let n=0;for(const s of list){try{await api('PUT','/submissions/'+encodeURIComponent(s.id)+'/review',{returned:1});s.returned=true;n++}catch(err){status(err.message)}}await reloadClass(c.id);render();status(`Returned ${n} to students`);return}
+ if(t.id==='gradesCsv'){gradesCSV(curClass());return}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.sc!==undefined){const c=curClass(),s=c&&c.submissions.find(x=>x.id===gOpen),a=s&&c.assignments.find(x=>x.id===s.assignment_id),v=rubTotal(a),g=$('#gGrade');if(v&&g&&(!g.value||/^[\d.]+\/[\d.]+$/.test(g.value)))g.value=v}
+ if(t.id==='afApp'&&form){readForm();render()}});
+document.addEventListener('change',e=>{if(e.target.id==='afApp'&&form){readForm();render()}});
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')return;if(t.id==='em')$('#emSend').click();if(t.id==='emCode')$('#emVerify').click();if(t.id==='joinCode')$('#joinBtn').click();if(t.id==='newCls')$('#newClsBtn').click()});
+// ---------- boot ----------
+render();
+(async()=>{if(!API){status('');return}const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code');if(pe||pc)history.replaceState(null,'',location.pathname);
+ try{cfg=await (await fetch(API+'/config')).json()}catch(e){cfg=null}
+ if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}await loadAll()}catch(e){if(e.status!==401)status('Couldn’t reach your account right now')}}
+ if(pe&&pc&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',{email:pe,code:pc}))}})();

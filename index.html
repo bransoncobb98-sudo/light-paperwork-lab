@@ -244,11 +244,11 @@ tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
 .tpulse{outline:3px solid var(--acc)!important;outline-offset:3px;animation:tpu .9s 4}@keyframes tpu{50%{outline-color:transparent}}
 .tutlink{all:unset;cursor:pointer;text-decoration:underline;font-weight:700;margin-left:6px}
 .foot{text-align:center;font-size:13px;color:var(--mut);padding:28px 16px 36px}.foot a{color:var(--mut);margin-left:4px}.foot a:hover{color:var(--blue)}
-.app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}
+.app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}.app a.sib.home{margin:0 12px 0 0;border:1px solid currentColor;border-radius:999px;padding:1px 10px;opacity:.95;text-decoration:none}
 </style></head><body>
 <header class="top band"><div class="wrap">
  <div class="tbar">
-  <div><p class="app">Theatre Lighting Design &amp; Paperwork Lab<a class="sib" href="https://soundlab.mchstheatre.com/">Sound Lab →</a><a class="sib" href="https://propslab.mchstheatre.com/">Props Lab →</a><a class="sib" href="https://smlab.mchstheatre.com/">SM Lab →</a><a class="sib" href="https://costumelab.mchstheatre.com/">Costume Lab →</a></p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample show with two deliberate mistakes for the Check tab. Start your own under Show &amp; types.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
+  <div><p class="app"><a class="sib home" href="https://labs.mchstheatre.com/" title="All the labs, your recent projects and classes">All labs</a>Theatre Lighting Design &amp; Paperwork Lab<a class="sib" href="https://soundlab.mchstheatre.com/">Sound Lab →</a><a class="sib" href="https://propslab.mchstheatre.com/">Props Lab →</a><a class="sib" href="https://smlab.mchstheatre.com/">SM Lab →</a><a class="sib" href="https://costumelab.mchstheatre.com/">Costume Lab →</a></p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample show with two deliberate mistakes for the Check tab. Start your own under Show &amp; types.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span><button class="hb" id="undo" disabled>Undo</button><button class="hb" id="verBtn" title="Saved versions of this show">History</button>
    <details class="menu" id="menu"><summary>Export &amp; import</summary><div class="pop">
     <small>Download</small>
@@ -2005,10 +2005,12 @@ if(API){(async()=>{
  const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code');
  if(pe||pc)history.replaceState(null,'',location.pathname+location.hash);
  const vt=sp.get('view');if(vt)openViewLink(vt);
+ const op=sp.get('open'),nw=sp.get('new'),tb=sp.get('tab');if(op||nw||tb){try{const u=new URL(location.href);['open','new','tab'].forEach(k=>u.searchParams.delete(k));history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
+ const land=()=>{if(op){if(lib[op]){if(lib[op]!==show)openShow(lib[op])}else status('That show isn’t in your account on this site')}if(nw){const s=blankShow();if(acct.user)s.owner=acct.user.id;lib[s.id]=s;openShow(s);tab='show';save();renderAll();const n=$('#s-name');if(n){n.focus();n.select()}}if(tb==='class'&&acct.user){tab='class';header();renderTab()}};
  const rvp=sp.get('review');if(rvp){try{const u=new URL(location.href);u.searchParams.delete('review');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
  try{cfg=await (await fetch(API+'/config')).json()}catch(e){cfg=null}
- if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}acctUI();await syncAll();if(rvp)openReviewParam(rvp)}catch(e){if(e.status!==401){acctUI();status('Couldn’t reach your account; working on this device')}}}
- else{acctUI();if(cfg&&(cfg.google_client_id||cfg.email))status(mine().length?'Saved on this device · sign in to save to an account':'Sign in to save shows to your account')}
+ if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}acctUI();await syncAll();if(rvp)openReviewParam(rvp);else land()}catch(e){if(e.status!==401){acctUI();status('Couldn’t reach your account; working on this device')}}}
+ else{acctUI();if(cfg&&(cfg.google_client_id||cfg.email))status(mine().length?'Saved on this device · sign in to save to an account':'Sign in to save shows to your account');land()}
  if(rvp&&!acct.user){try{sessionStorage.setItem('lpw.rv',rvp)}catch(e){}openSignin();status('Sign in to open that turn-in')}
  if(pe&&pc&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',{email:pe,code:pc}))}
 })()}

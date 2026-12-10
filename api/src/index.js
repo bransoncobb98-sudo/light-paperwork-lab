@@ -104,6 +104,14 @@ async function route(req, env) {
   }
 
   // Shows: private to each account, or shared with collaborators by code
+  if (seg[0] === 'recent' && seg.length === 1 && m === 'GET') {
+    // A light list of every project you own or share, across all the labs, for the landing page.
+    const u = await need(req, env);
+    const r = await env.DB.prepare(`SELECT s.id,s.app,s.updated,s.user_id,json_extract(s.data,'$.name') name,
+      (SELECT 1 FROM show_shares sh WHERE sh.show_id=s.id) shared FROM shows s
+      WHERE s.user_id=? OR s.id IN (SELECT show_id FROM show_members WHERE user_id=?) ORDER BY s.updated DESC LIMIT 80`).bind(u.id, u.id).all();
+    return json({ shows: r.results.map(x => ({ id: x.id, app: appOf(x.app), name: clean(x.name, 200), updated: x.updated, shared: !!x.shared, mine: x.user_id === u.id })) });
+  }
   if (seg[0] === 'shows') return showRoutes(req, env, url, seg, m);
 
   if (seg[0] === 'classes' || seg[0] === 'submissions') return classRoutes(req, env, url, seg, m);
@@ -415,10 +423,10 @@ async function classRoutes(req, env, url, seg, m) {
     if (seg.length === 3 && seg[2] === 'review' && m === 'PUT') {
       if (!teacher) bad('Only the teacher can review this.', 403);
       const b = await body(req);
-      const notes = Array.isArray(b.notes) ? b.notes.slice(0, 200).map(n => ({ row: clean(n && n.row, 40), label: clean(n && n.label, 80), text: cleanML(n && n.text, 1000) })).filter(n => n.text) : [];
+      const notes = b.notes === undefined ? parseJ(sub.notes, []) : Array.isArray(b.notes) ? b.notes.slice(0, 200).map(n => ({ row: clean(n && n.row, 40), label: clean(n && n.label, 80), text: cleanML(n && n.text, 1000) })).filter(n => n.text) : [];
       const returned = b.returned === undefined ? sub.returned : (b.returned ? 1 : 0);
-      const scores = Array.isArray(b.scores) ? b.scores.slice(0, 30).map(x => ({ c: clean(x && x.c, 120), pts: x && x.pts !== '' && x.pts != null && isFinite(+x.pts) ? Math.max(0, Math.min(1000, +x.pts)) : null, comment: cleanML(x && x.comment, 1000) })) : [];
-      const args = [clean(b.grade, 40), cleanML(b.feedback, 8000), JSON.stringify(notes), JSON.stringify(scores), returned, Date.now()];
+      const scores = b.scores === undefined ? parseJ(sub.scores, []) : Array.isArray(b.scores) ? b.scores.slice(0, 30).map(x => ({ c: clean(x && x.c, 120), pts: x && x.pts !== '' && x.pts != null && isFinite(+x.pts) ? Math.max(0, Math.min(1000, +x.pts)) : null, comment: cleanML(x && x.comment, 1000) })) : [];
+      const args = [b.grade === undefined ? (sub.grade || '') : clean(b.grade, 40), b.feedback === undefined ? (sub.feedback || '') : cleanML(b.feedback, 8000), JSON.stringify(notes), JSON.stringify(scores), returned, Date.now()];
       if (sub.group_key) { const r2 = await env.DB.prepare('UPDATE submissions SET grade=?,feedback=?,notes=?,scores=?,returned=?,reviewed=? WHERE class_id=? AND assignment_id=? AND group_key=?').bind(...args, sub.class_id, sub.assignment_id, sub.group_key).run(); return json({ ok: true, returned: !!returned, group: r2.meta.changes }); }
       await env.DB.prepare('UPDATE submissions SET grade=?,feedback=?,notes=?,scores=?,returned=?,reviewed=? WHERE id=?').bind(...args, id).run();
       return json({ ok: true, returned: !!returned });

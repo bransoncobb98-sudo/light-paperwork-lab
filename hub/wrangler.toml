@@ -1,0 +1,9 @@
+# The landing page for all the labs, served by Cloudflare at labs.mchstheatre.com.
+# Cloudflare creates the DNS record on deploy. Accounts use the same API as Light Lab.
+name = "labs-site"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [{ pattern = "labs.mchstheatre.com", custom_domain = true }]
+
+[assets]
+directory = "./public"

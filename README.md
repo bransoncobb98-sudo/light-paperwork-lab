@@ -89,3 +89,6 @@ npx wrangler dev
 ```
 
 Serve the site with `python3 -m http.server 8080`. In the browser console run `localStorage.setItem('lpw.api','http://127.0.0.1:8787')` and reload. With `DEV_SHOW_CODE=1`, sign-in codes are shown on screen instead of emailed. Never set it in production.
+
+
+**Landing page:** labs.mchstheatre.com (`hub/`) lists all five labs, a signed-in person's recent projects from every lab (`GET /recent`), their classes and assignments, and lets teachers make assignments for any lab and grade them. `hub/build.py` takes Light Lab's styles, sign-in dialog and footer. Labs accept `?open=<show id>`, `?new=1` and `?tab=class` links from it.

@@ -1,0 +1,441 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Design &amp; Paperwork Labs</title>
+<meta name="description" content="Free theatre design and paperwork tools for students and teachers: Light Lab, Sound Lab, Props Lab, SM Lab and Costume Lab, with your recent projects and classes in one place.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday classroom tool, exact like a real electrics shop
+   IDEA a hand-drafted light plot on diazo whiteprint, with its paperwork stacked behind it
+   PICTURE the live light plot: each pipe with its instruments drawn in their gel colour, channel circles above
+   COLOUR whiteprint ground, diazo blue ink and title band, gel magenta accent; dark = blueprint
+   TYPE Architects Daughter (drafting lettering) + Barlow
+   LAYOUT blue title band with key figures; plot band full width; sticky tabs; one paperwork view. Phone: same order, wide tables scroll */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1230);--paper:light-dark(#f1f3fb,#111a42);--ink:light-dark(#111733,#e8ecfb);--mut:light-dark(#4b547a,#a9b3da);--blue:light-dark(#2236a8,#93a6ff);--band:light-dark(#2236a8,#18246b);--rule:light-dark(#cfd5ec,#28336a);--grid:light-dark(#e3e7f6,#16204c);--acc:light-dark(#c8005a,#ff5c9d);--warn:light-dark(#8a5200,#ffc46b);--okc:light-dark(#1d7a46,#6fd69b);--field:light-dark(#ffffff,#0e1638)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding-inline:max(4vw,16px)}
+.wrap{max-width:1400px;margin:auto}
+header.top{background:var(--band);color:#fff;padding-block:20px 18px}
+.tbar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;justify-content:space-between}
+.app{margin:0;font-weight:600;opacity:.85;font-size:15px}
+h1{font:400 clamp(32px,4.5vw,48px)/1.05 'Architects Daughter',cursive;margin:4px 0 6px;text-wrap:balance}
+.meta{margin:0;opacity:.9}
+.samp{display:inline-block;margin-top:8px;font-size:14px;background:#ffffff24;padding:3px 10px;border-radius:12px}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hb,.menu summary{background:#ffffff1c;color:#fff;border:1px solid #ffffff59;border-radius:8px;min-height:44px;padding:0 14px;font:600 15px Barlow,sans-serif;cursor:pointer;display:flex;align-items:center}
+.hb:disabled{opacity:.45;cursor:default}
+.hb.solid{background:#fff;color:#2236a8;border-color:#fff}
+.status{font-size:14px;opacity:.9;max-width:24em}
+.menu{position:relative}.menu summary{list-style:none}.menu summary::-webkit-details-marker{display:none}
+.pop{position:absolute;right:0;top:50px;z-index:30;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:8px;width:min(310px,88vw);box-shadow:0 12px 30px #0004;display:grid;gap:2px}
+.pop button{all:unset;padding:11px 12px;border-radius:6px;cursor:pointer;font-size:15px}
+.pop button:hover,.pop button:focus-visible{background:var(--paper)}
+.pop small{color:var(--mut);padding:6px 12px 2px;font-size:13px;overflow-wrap:anywhere}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px 18px;margin-top:18px}
+.fg{border:0;border-top:1px solid #ffffff59;padding:8px 0 0;background:none;color:#fff;text-align:left;font:inherit}
+.fg b{display:block;font:600 clamp(24px,3vw,32px)/1.1 Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.fg span{font-size:14px;opacity:.88}
+button.fg{cursor:pointer}button.fg:hover b{text-decoration:underline}
+.plotband{background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;border-bottom:1px solid var(--rule);padding-block:14px 8px}
+.plothead{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline}
+.plothead h2{font:400 22px 'Architects Daughter',cursive;color:var(--blue);margin:0}
+.plothead p{margin:0;color:var(--mut);font-size:14px}
+.lmenu{position:relative}.lmenu summary{list-style:none;display:inline-flex;align-items:center}.lmenu summary::-webkit-details-marker{display:none}
+.lpop{position:absolute;right:0;top:44px;z-index:30;background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:12px;width:min(370px,90vw);box-shadow:0 12px 30px #0004}
+.lcrow{display:grid;grid-template-columns:4.5em minmax(0,1fr) 40px;gap:8px;align-items:center;margin:6px 0;font-size:14px;font-weight:600}
+.lcrow .dcs{flex-wrap:wrap}.lcrow input[type=color]{width:40px;height:32px;padding:0;border:1px solid var(--rule);border-radius:6px;min-height:0;background:none}
+.pctl{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--blue);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--bg);color:var(--blue);font:600 14px Barlow,sans-serif;min-height:36px;padding:0 14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--blue)}
+.seg button[aria-pressed=true]{background:var(--blue);color:var(--bg)}
+.plot.slide [data-id]{cursor:ew-resize}
+.pctl .ck{min-height:36px;font-size:14px;font-weight:500}
+.ptools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px}
+.ptools .ck{min-height:36px;font-size:14px}.ptools input[type=range]{min-height:0;width:120px;padding:0}
+.dtools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.dcs{display:inline-flex;gap:6px}
+.dc{width:28px;height:28px;border-radius:50%;border:2px solid #fff;outline:1px solid var(--rule);cursor:pointer;padding:0}
+.dc[aria-pressed=true]{outline:3px solid var(--acc)}
+.pscroll:has(.planmode){max-height:82vh}
+.revbar{margin-top:14px;background:#fff;color:#2236a8;border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:15px}
+.revbar b{font-weight:700}.revbar.collab{background:#ffffffee}.revbar .live{color:#1d7a46;font-weight:600}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#1d7a46;margin-right:6px}.revbar.collab .btn{margin-left:8px}.revbar .btn{margin-left:auto}
+.ccode{font:700 clamp(32px,5vw,46px)/1 Barlow,sans-serif;letter-spacing:.12em;color:var(--blue);font-variant-numeric:tabular-nums}
+.gb th,.gb td{white-space:nowrap}.gb td.c,.gb th.c{text-align:center}
+.gb .gbtn{border:1px solid var(--rule);background:var(--paper);border-radius:8px;min-height:36px;padding:2px 10px;font:600 14px Barlow,sans-serif;color:var(--ink);cursor:pointer}
+.gb .gbtn.todo{border-color:var(--acc);color:var(--acc)}.gb .gbtn.done{border-color:var(--blue);color:var(--blue)}
+.gb small{display:block;color:var(--mut);font-size:12px;font-weight:500}
+.fb{white-space:pre-wrap;background:var(--paper);border-left:4px solid var(--blue);padding:10px 12px;border-radius:6px;margin:6px 0}
+.note-i{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+.note-i b{min-width:9em}
+.rubed{flex:1 1 100%;border-top:1px solid var(--rule);margin-top:8px;padding-top:10px}
+.rrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) 5.5em 36px;gap:6px;margin-bottom:6px}
+.rrow input{min-height:40px;width:100%}
+.rrow .x{border:0;background:none;font-size:20px;color:var(--mut);cursor:pointer}.rrow .x:hover{color:var(--acc)}
+table.rub td{vertical-align:middle}table.rub small{display:block;color:var(--mut);font-size:13px;white-space:normal}
+table.rub input{min-height:38px}
+.rubq{display:inline-flex;gap:4px;margin-left:6px}.rubq button{border:1px solid var(--rule);background:var(--bg);border-radius:6px;min-height:30px;padding:0 7px;font:600 12px Barlow,sans-serif;color:var(--blue);cursor:pointer}
+@media(max-width:600px){.rrow{grid-template-columns:minmax(0,1fr) 5em 36px}.rrow .rd{grid-column:1/-1;grid-row:2}}.note-i span{flex:1 1 14em}
+.pgrid.on{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+.dndp{background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:12px;max-height:82vh;overflow-y:auto;position:sticky;top:56px}
+.dndp h3{margin:0 0 8px;font-size:16px}
+.pal{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.palit{display:flex;align-items:center;gap:6px;text-align:left;border:1px solid var(--rule);background:var(--paper);border-radius:8px;padding:6px;min-height:48px;cursor:grab;touch-action:none;font:500 13px/1.2 Barlow,sans-serif;color:var(--ink);user-select:none}
+.palit:hover{border-color:var(--blue)}.palit.armed{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--bg))}.plot.armed{cursor:copy}.palit svg{flex:none;pointer-events:none}.palit span{pointer-events:none}.palit small{display:block;color:var(--mut)}
+.palit svg{--ink:#111733;--bg:#fff}
+.ghost{position:fixed;z-index:100;pointer-events:none;transform:translate(-50%,-50%);background:#fff;border:2px solid var(--acc);border-radius:50%;width:58px;height:58px;display:grid;place-items:center;box-shadow:0 6px 18px #0004}
+.ghost svg{--ink:#111733;--bg:#fff}
+.addpipe{display:flex;gap:6px;margin:12px 0}.addpipe input{flex:1;min-width:0}
+.insp{border-top:1px solid var(--rule);padding-top:10px;margin-top:4px}
+.insp .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.insp label{font-size:13px}.insp input,.insp select{min-height:40px;width:100%;padding:0 8px}
+.insp input[type=range]{min-height:0;padding:0}
+.gels{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
+.gel{width:26px;height:26px;border-radius:50%;border:1px solid #8a8fa8;cursor:pointer;padding:0}
+.gel[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:1px}
+@media(max-width:860px){.pgrid.on{grid-template-columns:minmax(0,1fr)}.dndp{position:static;max-height:none}}
+.plot.planmode{--ink:#111733;--bg:#fff;--paper:#fff;--blue:#2236a8;--mut:#4b547a;--acc:#c8005a;outline:1px solid var(--rule)}
+.plot .shapes{pointer-events:none}
+.plot.erase .shapes .hit{pointer-events:stroke;cursor:not-allowed}
+.plot.erase .shapes text{pointer-events:all;cursor:not-allowed}
+.plot.draw{cursor:crosshair}.plot.draw [data-id]{cursor:crosshair}
+.plot .ph{fill:#fff;stroke:var(--acc);stroke-width:2.5;cursor:grab}.plot .phit{cursor:move}
+.ptext{position:absolute;z-index:5;font:16px Barlow,sans-serif;min-height:36px;width:16em;max-width:70%}
+.pscroll{max-height:460px;overflow-y:auto;margin-top:6px}
+.plot{position:relative;min-height:140px}.plot svg{position:absolute;inset:0;width:100%;height:100%}
+.plot [data-id]{cursor:grab;touch-action:none}
+.plot.aiming,.plot.aiming [data-id]{cursor:grabbing}
+.plot .beam{display:none}
+.plot g.on .beam,.plot g.drag .beam{display:inline}
+svg text{font:500 12px Barlow,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
+svg .pl{font:400 15px 'Architects Daughter',cursive;fill:var(--blue)}
+.plot.cf svg text,.plot.cf svg .pl,.msheet.cf,.msheet.cf *{font-family:var(--pf)!important}
+svg .chn{font-weight:700;font-size:11px;stroke:none}
+svg .fr{fill:var(--mut);font-size:11px}
+.tabs{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--rule);display:flex;gap:2px;overflow-x:auto}
+.tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;min-height:48px;padding:0 13px;font:600 15px Barlow,sans-serif;color:var(--mut);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--blue);border-color:var(--acc)}
+.tabs .navmode{margin-left:auto;font-weight:500;font-size:13px;color:var(--mut);white-space:nowrap}
+@media(min-width:761px){
+.shell.side{display:grid;grid-template-columns:230px minmax(0,1fr);align-items:start}
+.shell.side .tabs{flex-direction:column;gap:0;overflow-x:visible;overflow-y:auto;max-height:100vh;border-bottom:0;border-right:1px solid var(--rule);padding:10px 0;align-self:start}
+.shell.side .tabs button{text-align:left;border-bottom:0;border-left:4px solid transparent;min-height:44px;padding:0 18px;display:flex;align-items:center;justify-content:space-between}
+.shell.side .tabs button[aria-selected=true]{border-left-color:var(--acc);background:color-mix(in srgb,var(--blue) 7%,var(--bg))}
+.shell.side .tabs .navmode{margin:12px 0 0;border-top:1px solid var(--rule);padding-top:12px;justify-content:flex-start}
+.shell.side main{padding-inline:max(2.5vw,16px)}}
+@media(max-width:760px){.tabs .navmode{display:none}}
+.badge{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--acc);color:#fff;font-size:13px;line-height:22px;text-align:center}
+main{padding-block:22px 64px}
+h2.v{font:400 28px/1.1 'Architects Daughter',cursive;color:var(--blue);margin:0 0 4px}
+.lead{color:var(--mut);margin:0 0 16px;max-width:72ch}
+.tool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:6px;min-height:44px;padding:0 10px}
+input:focus,select:focus,textarea:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--blue);background:var(--bg);color:var(--blue);font:600 15px Barlow,sans-serif;cursor:pointer}
+.btn.pri{background:var(--blue);color:var(--bg)}
+.btn.dng{border-color:var(--acc);color:var(--acc)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--mut);padding:8px;border-bottom:2px solid var(--blue);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.g td{border-top:2px solid var(--rule)}
+table.sheet{min-width:1390px;table-layout:fixed}
+.sheetbox{max-height:calc(100vh - 64px);overflow:auto;border:1px solid var(--rule);border-radius:8px;overscroll-behavior:contain}
+.sheet thead th{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:0;box-shadow:inset 0 -2px 0 var(--blue)}
+.shell.side .sheetbox{max-height:calc(100vh - 24px)}
+.sheet td{padding:0;border-right:1px solid var(--rule);vertical-align:middle}
+.sheet input{width:100%;border:0;border-radius:0;background:transparent;min-height:40px;padding:0 8px}
+.sheet input:focus{background:var(--field);outline:2px solid var(--acc);outline-offset:-2px}
+.sheet tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.sheet tr.aflag td{background:color-mix(in srgb,var(--acc) 16%,transparent)}.sheet tr.aflag [data-k=addr],.sheet tr.aflag [data-k=univ]{outline:2px solid var(--acc);outline-offset:-2px;font-weight:700}
+.sheet tr.awarn td{background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.apanel{border-radius:10px;padding:12px 14px;margin-bottom:12px;border:1px solid var(--rule);background:var(--paper)}.apanel.bad{border-color:var(--acc)}.apanel.ok{border-color:var(--okc)}
+.apanel h3{margin:0 0 6px}.apanel .issues li{padding:6px 10px}
+.amap{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin:8px 0 4px;max-width:760px}
+.amap i{display:block;aspect-ratio:1;background:var(--bg)}.amap i.u{background:var(--blue)}.amap i.u2{background:color-mix(in srgb,var(--blue) 55%,var(--bg))}.amap i.x{background:var(--acc)}
+.akey{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut)}.akey i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:4px;border:1px solid var(--rule)}
+tr.gap td{color:var(--mut);font-style:italic}tr.bad td{color:var(--acc);font-weight:600}
+.cw{display:flex;align-items:center;padding-left:8px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid var(--mut);flex:none;vertical-align:-2px;margin-right:6px}
+.rowact{white-space:nowrap}.rowact button{border:0;background:none;color:var(--mut);font:500 13px Barlow,sans-serif;min-height:40px;padding:0 6px;cursor:pointer}
+.rowact button:hover{color:var(--acc)}
+h3{font:600 18px Barlow,sans-serif;margin:26px 0 4px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}h3 span{font-weight:400;color:var(--mut);font-size:14px}
+.panel{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:14px;margin-bottom:14px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr));gap:10px 14px;align-items:end}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
+label.ck{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink)}
+label.ck input{min-height:0;width:20px;height:20px}
+.issues{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.issues li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 14px;border-radius:8px;background:var(--paper);border-left:4px solid var(--warn)}
+.issues li.error{border-color:var(--acc)}
+.lvl{font-weight:700;font-size:13px;width:4.6em;color:var(--warn)}.error .lvl{color:var(--acc)}
+.issues p{margin:0;flex:1 1 20em}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.note{font-size:14px;color:var(--mut)}
+.err{color:var(--acc);font-size:14px;min-height:1.4em;margin:6px 0 0}
+.empty{padding:28px;text-align:center;color:var(--mut);border:1px dashed var(--rule);border-radius:10px}
+.list{display:grid;gap:8px}
+.item{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--paper);border:1px solid var(--rule);border-radius:10px}
+.item .t{font-weight:600}.item .s{color:var(--mut);font-size:14px}
+.item .b{display:flex;flex-wrap:wrap;gap:6px}
+.item details{flex:1 1 100%;font-size:14px}
+.cur{font-weight:600;color:var(--blue)}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:1px 9px;border-radius:11px;border:1px solid currentColor}
+.chip.pending{color:var(--warn)}.chip.approved{color:var(--okc)}.chip.rejected{color:var(--acc)}
+.pcard{border:1px solid var(--rule);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.phead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;padding:12px 14px;background:var(--paper);border-bottom:1px solid var(--rule)}
+.phead .nm{flex:1 1 14em}.phead .nm input{width:100%;font-weight:600}
+.phead .nt{flex:2 1 16em}.phead .nt input{width:100%}
+.psum{padding:8px 14px 0;color:var(--mut);font-size:14px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.6em,1fr));gap:8px;padding:10px 14px}
+.cc{border:1px solid var(--rule);border-radius:8px;padding:6px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center;background:var(--bg)}
+.cc.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 7%,var(--bg))}
+.cc input{min-height:32px;padding:0 6px;width:100%}
+.cc .ci{font-weight:600}
+.cc .dl{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mut)}
+.cc .u{grid-column:1/3;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc.on .u{color:var(--blue);font-weight:600}
+.cc .x{border:0;background:none;color:var(--mut);font-size:18px;line-height:1;cursor:pointer;width:28px;height:32px}
+.cc .x:hover{color:var(--acc)}
+.gen{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;padding:4px 14px 14px}
+.gen label{font-size:13px}.gen input{width:6.5em}
+dialog{border:0;border-radius:14px;padding:0;width:min(440px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0b1230aa}
+.dlg{padding:22px}
+.dlg h2{font:400 26px/1.1 'Architects Daughter',cursive;color:var(--blue);margin:0 0 6px}
+.dlg .or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px;margin:16px 0}
+.dlg .or::before,.dlg .or::after{content:'';flex:1;border-top:1px solid var(--rule)}
+.dlg input{width:100%}
+.dlg .row{display:flex;gap:8px;margin-top:8px}.dlg .row input{flex:1}
+#gbtn{min-height:44px;display:flex;justify-content:center}
+@media(prefers-reduced-motion:no-preference){.flash td{animation:fl 1.4s}@keyframes fl{from{background:color-mix(in srgb,var(--acc) 32%,transparent)}}}
+@media(max-width:900px){.cols2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){h1{font-size:32px}table{font-size:14px}th,td{padding:6px 5px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fed{border-left:4px solid var(--acc)}.fedh{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px}.fedh h3 span{font-weight:400;color:var(--mut);margin-left:8px;font-size:14px}.fedg{display:grid;grid-template-columns:170px 1fr;gap:16px}.fedd svg{background:var(--field);border-radius:6px}.fph{display:block;width:160px;border-radius:6px;margin:8px 0 6px}.trimin{width:6em;min-height:30px;font-size:14px;margin-left:6px}
+tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.cuewrap{display:grid;grid-template-columns:minmax(290px,380px) 1fr;gap:16px;align-items:start}.culist{position:sticky;top:8px;max-height:80vh;overflow:auto}.culist tr[data-cusel]{cursor:pointer}.culist tr[data-cusel]:hover td{background:var(--paper)}.cuf{grid-template-columns:repeat(4,minmax(0,1fr))}.cuf .s2{grid-column:span 2}.cuf .s4{grid-column:1/-1}
+.chgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}.cht{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto auto;gap:2px 6px;align-items:center;border:1.5px solid var(--rule);border-radius:8px;padding:6px;margin:0;font-weight:400;background:var(--field)}.cht .chn2{font-weight:700;font-size:16px}.cht .sw{justify-self:end}.cht small{grid-column:1/-1;color:var(--mut);font-size:11.5px;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.cht input{grid-column:1/-1;width:100%;min-height:34px;font-weight:700;text-align:center}
+.cht.up{border-color:#2236a8;box-shadow:inset 0 0 0 1px #2236a8}.cht.up input{color:#2236a8}.cht.down{border-color:#1d7a46;box-shadow:inset 0 0 0 1px #1d7a46}.cht.down input{color:#1d7a46}.cht.track{border-color:#c0007a}.cht.track input::placeholder{color:#c0007a;opacity:1;font-weight:700}.cht.same{border-color:var(--ink)}
+.cukey{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}.cukey .k{display:inline-block;width:14px;height:14px;border-radius:4px;border:2px solid;margin-right:-8px;vertical-align:-2px}.k.up{border-color:#2236a8}.k.down{border-color:#1d7a46}.k.track{border-color:#c0007a}.k.same{border-color:var(--ink)}
+.cuprev{border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:#fff}.cuprev svg{display:block;width:100%;height:auto}
+.secv svg{display:block;width:100%;height:auto;border-radius:6px}.sight{padding-left:1.2em}.sight li{margin:4px 0}.sight li.bad b{color:var(--acc)}.sight li.ok b{color:var(--okc)}
+.vlist{display:grid;gap:6px;max-height:55vh;overflow:auto}.vit{border:1px solid var(--rule);border-radius:8px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:space-between;align-items:center}.vit small{display:block;color:var(--mut)}.vdiff{flex-basis:100%;font-size:14px;background:var(--paper);border-radius:6px;padding:6px 10px}.vdiff ul{margin:4px 0 0;padding-left:1.2em}
+.verbar{background:color-mix(in srgb,var(--acc) 12%,var(--bg));border:1px solid var(--acc);border-radius:8px;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:860px){.cuewrap{grid-template-columns:1fr}.culist{position:static;max-height:40vh}.fedg{grid-template-columns:1fr}.cuf{grid-template-columns:1fr 1fr}.cuf .s2{grid-column:1/-1}}
+.tuthead .tbarw{height:12px;border-radius:6px;background:var(--rule);overflow:hidden}.tbarw i{display:block;height:100%;background:var(--okc);border-radius:6px}
+.tch{border:1px solid var(--rule);border-radius:10px;margin:8px 0;background:var(--bg)}.tch>summary{display:flex;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none}.tch>summary::-webkit-details-marker{display:none}.tch>summary small{display:block;color:var(--mut);font-size:14px}.tch>summary>span:nth-child(2){flex:1}
+.tnum{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--blue);color:var(--blue);font-weight:700;flex:none}.tnum.ok{background:var(--okc);border-color:var(--okc);color:#fff}.tct{color:var(--mut);font-size:14px;white-space:nowrap}
+.tsteps{list-style:none;margin:0;padding:0 14px 12px}.tsteps li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--rule)}.tsteps li p{margin:2px 0 0}.tsteps li.cur{background:color-mix(in srgb,var(--acc) 7%,transparent);border-radius:8px}
+.tck{width:26px;height:26px;border-radius:50%;border:2px solid var(--rule);flex:none;display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--mut)}li.done .tck,.tck.on{background:var(--okc);border-color:var(--okc);color:#fff}li.done>div>b{color:var(--okc)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 18px}.gloss dt{font-weight:700}.gloss dd{margin:0;color:var(--mut)}
+.tutpill{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:50;display:flex;gap:8px;align-items:center;background:var(--bg);color:var(--ink);border:2px solid var(--acc);border-radius:14px;padding:8px 10px;box-shadow:0 6px 24px #0004;max-width:calc(100vw - 20px)}.tutpill .tpt{display:flex;flex-direction:column;min-width:0}.tutpill .tpt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tutpill small{color:var(--mut);font-size:12px}.tutpill .x{background:none;border:0;font-size:22px;color:var(--mut);cursor:pointer;padding:0 4px}
+@media(max-width:600px){.tutpill{flex-wrap:wrap;justify-content:center}.tutpill .tpt{flex-basis:100%;text-align:center}}
+.tpulse{outline:3px solid var(--acc)!important;outline-offset:3px;animation:tpu .9s 4}@keyframes tpu{50%{outline-color:transparent}}
+.tutlink{all:unset;cursor:pointer;text-decoration:underline;font-weight:700;margin-left:6px}
+.foot{text-align:center;font-size:13px;color:var(--mut);padding:28px 16px 36px}.foot a{color:var(--mut);margin-left:4px}.foot a:hover{color:var(--blue)}
+.app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}.app a.sib.home{margin:0 12px 0 0;border:1px solid currentColor;border-radius:999px;padding:1px 10px;opacity:.95;text-decoration:none}
+
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.lead2{max-width:46em;margin:6px 0 0;opacity:.92}
+.labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:6px 0 4px}
+.lab{border:1px solid var(--rule);border-radius:14px;background:var(--bg);padding:14px 14px 10px;display:flex;flex-direction:column;border-top:5px solid var(--lc)}
+.lab p{margin:6px 0;color:var(--mut);font-size:14px;flex:1}.lab .lh{display:flex;gap:10px;align-items:center;color:var(--lc)}.lab h3{margin:0;font:400 24px/1.1 'Architects Daughter',cursive;color:var(--ink)}.lab .lsub{margin:0;font-size:12px;flex:0;text-transform:uppercase;letter-spacing:.05em}.lab .lact{display:flex;gap:6px;flex-wrap:wrap;flex:0;margin-top:8px}.lab .lact .btn{text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
+.l-light{--lc:light-dark(#a87400,#f0c040)}.l-sound{--lc:light-dark(#1f7a8c,#5fc8dc)}.l-props{--lc:light-dark(#8a4f2a,#e0a070)}.l-sm{--lc:light-dark(#2236a8,#8fa0ff)}.l-costume{--lc:light-dark(#a0306e,#f080b8)}
+.labchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--lc);color:var(--lc);border-radius:999px;padding:1px 8px 1px 6px;font-size:12px;font-weight:600;white-space:nowrap}
+.shead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:26px 0 8px}.shead h2{margin:0}.filt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}.rec{display:flex;gap:10px;align-items:center;border:1px solid var(--rule);border-left:5px solid var(--lc);border-radius:10px;padding:10px 12px;color:var(--ink);text-decoration:none;background:var(--bg)}.rec:hover{border-color:var(--lc)}.rec svg{color:var(--lc);flex:none}.rec b{display:block}.rec small{color:var(--mut)}
+.joinrow{display:inline-flex;gap:6px;align-items:center}.joinrow input{min-height:36px;width:12em}
+.ctitle{margin:0 0 6px;font-size:17px}.cbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}.code{font:700 18px Barlow,sans-serif;letter-spacing:.12em;color:var(--blue)}
+.atable{width:100%;border-collapse:collapse}.atable th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;border-bottom:1.5px solid var(--blue);padding:4px 6px}.atable td{border-bottom:1px solid var(--rule);padding:8px 6px;vertical-align:top}.atable td small{display:block;color:var(--mut);font-size:12px}.atable .c{text-align:center}.atable .r{text-align:right;white-space:nowrap}.atable .r .btn{margin-left:4px;text-decoration:none;display:inline-flex;align-items:center}.atable tr.sel>td{background:color-mix(in srgb,var(--blue) 7%,transparent)}.atable input{width:100%}.atable details{margin-top:4px;font-size:14px}.txt{white-space:pre-wrap}
+.tt{margin-top:10px}.st{display:inline-block;border-radius:999px;padding:1px 9px;font-size:13px;font-weight:600}.st-todo{background:var(--rule);color:var(--ink)}.st-late{background:#c8005a22;color:#a0004a}.st-in{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}.st-done{background:color-mix(in srgb,var(--okc) 18%,transparent);color:var(--okc)}
+.gpanel>td{background:color-mix(in srgb,var(--blue) 4%,transparent)}.gp{padding:4px 2px}.pts{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.pts input{width:4.5em}
+.hero{margin-top:20px}.hero p{max-width:46em}.badge{display:inline-block;background:var(--acc);color:#fff;border-radius:999px;font-size:11px;padding:0 6px;margin-left:2px}
+@media(max-width:640px){.atable thead{display:none}.atable tr{display:block;border-bottom:1px solid var(--rule);padding:6px 0}.atable td{display:block;border:0;padding:3px 4px}.atable .r{text-align:left;white-space:normal}.atable .c{text-align:left}.joinrow input{width:9em}}
+</style></head><body>
+<header class="top band"><div class="wrap">
+ <div class="tbar">
+  <div><p class="app">Free for any teacher or theatre student</p><h1>Theatre Design &amp; Paperwork Labs</h1><p class="lead2">Five free labs for lighting, sound, props, stage management and costumes. One account works in all of them.</p></div>
+  <div class="acts"><span class="status" id="status" aria-live="polite"></span>
+   <button class="hb solid" id="signinBtn" hidden>Sign in</button>
+   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button></div></details>
+  </div>
+ </div>
+</div></header>
+<main class="band"><div class="wrap">
+ <h2 class="v" style="margin-top:22px">Open a lab</h2>
+ <div class="labs" id="labs"></div>
+ <div id="main"></div>
+</div></main>
+<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher.</span> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
+<dialog id="signin"><div class="dlg">
+ <h2>Sign in to the theatre labs</h2>
+ <p class="note" style="margin:0 0 14px">Your shows save to your account, so they're there on any computer. It’s the same account in every lab.</p>
+ <div id="gwrap"><div id="gbtn"></div><p class="note" id="gnote" hidden style="text-align:center">If your school blocks Google sign-in, use an email code instead.</p></div>
+ <div class="or" id="orline">or get a code by email</div>
+ <div id="ewrap">
+  <label for="em">Email</label>
+  <div class="row"><input id="em" type="email" autocomplete="email" placeholder="you@example.com"><button class="btn pri" id="emSend">Email me a code</button></div>
+  <div id="codeRow" hidden><label for="emCode" style="margin-top:12px">6-digit code from the email</label>
+  <div class="row"><input id="emCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><button class="btn pri" id="emVerify">Sign in</button></div></div>
+ </div>
+ <p class="err" id="sinErr" aria-live="polite"></p>
+ <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn" id="sinClose">Not now</button></div>
+</div></dialog>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const API=(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
+const APP='hub';
+// ---------- the labs ----------
+const ICON={light:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1 2.2h5c0-.9.5-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',
+ sound:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+ props:'<path d="M5 8h11v5a5.5 5.5 0 0 1-11 0V8z"/><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16M4 21h13"/>',
+ sm:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+ costume:'<path d="M12 6a2 2 0 1 1 2 2c-1 0-2 .6-2 1.6V10L3.5 16.2c-.9.7-.4 1.8.6 1.8h15.8c1 0 1.5-1.1.6-1.8L12 10"/>'};
+const LABS=[['light','Light Lab','Lighting design','Light plots, channel hookups, cue sheets, focus charts and console export.','lightlab.mchstheatre.com',8080],
+ ['sound','Sound Lab','Sound design','Sound cue sheets, speaker plots, mic plots and signal flow.','soundlab.mchstheatre.com',8081],
+ ['props','Props Lab','Props design','Props lists, tracking, prop tables, shopping and the build log.','propslab.mchstheatre.com',8082],
+ ['sm','SM Lab','Stage management','Rehearsal calendars, daily calls, blocking and calling scripts, reports.','smlab.mchstheatre.com',8083],
+ ['costume','Costume Lab','Costume design','Looks and renderings, costume plots, measurements and quick changes.','costumelab.mchstheatre.com',8084]];
+const LAB=Object.fromEntries(LABS.map(l=>[l[0],l]));
+const local=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+const appURL=a=>{const l=LAB[a]||LAB.light;return local?`http://127.0.0.1:${l[5]}/`:`https://${l[4]}/`};
+const icon=(a,sz)=>`<svg class="ico" viewBox="0 0 24 24" width="${sz||28}" height="${sz||28}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[a]||''}</svg>`;
+const chip=a=>`<span class="labchip l-${a}">${icon(a,15)}${esc((LAB[a]||LAB.light)[1])}</span>`;
+const STARTER={light:[['Plot is complete and labeled',25],['Paperwork matches the plot',25],['No errors on the Check page',20],['The design supports the play',30]],
+ sound:[['Cue sheet is complete',30],['Speaker and mic plots make sense for the space',25],['Signal flow is complete',15],['The design supports the play',30]],
+ props:[['Props list covers the whole script',25],['Tracking and prop tables are complete',25],['Budget and sourcing are realistic',20],['Research and choices support the play',30]],
+ sm:[['Calendar, calls and sign-in are kept up',20],['Blocking and calling script are complete',30],['Reports are clear and on time',30],['Prompt book is organized',20]],
+ costume:[['Costume plot and quick changes are complete',25],['Renderings and research',30],['Piece list and budget',20],['The design supports the play',25]]};
+// ---------- state ----------
+let acct={},cfg=null,recent=null,cls=null,detail={},tCur=null,aCur=null,gOpen=null,form=null,recF='all',showAll=false,teachOpen=false;
+try{acct=JSON.parse(localStorage.getItem('lpw.acct')||'{}')||{}}catch(e){acct={}}
+const ago=t=>{if(!t)return '';const s=(Date.now()-t)/1000;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' hr ago';const d=Math.floor(s/86400);return d<7?d+' day'+(d>1?'s':'')+' ago':new Date(t).toLocaleDateString([],{month:'short',day:'numeric'})};
+const fmtDue=d=>{if(!d)return '';const x=new Date(d+'T12:00');return isNaN(x)?d:x.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})};
+const todayS=()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+function status(t){$('#status').textContent=t}
+async function api(m,p,b){const r=await fetch(API+p,{method:m,headers:Object.assign({'Content-Type':'application/json'},acct.token?{Authorization:'Bearer '+acct.token}:{}),body:b?JSON.stringify(b):undefined});let d={};try{d=await r.json()}catch(e){}
+ if(r.status===401&&acct.token&&!p.startsWith('/auth')){signedOut('Your sign-in expired. Sign in again.')}
+ if(!r.ok){const e=new Error(d.error||('Server error '+r.status));e.status=r.status;e.data=d;throw e}return d}
+function signedOut(m){acct={};try{localStorage.removeItem('lpw.acct')}catch(e){}recent=null;cls=null;detail={};tCur=aCur=gOpen=form=null;render();if(m)status(m)}
+// ---------- sign in ----------
+let gisLoaded=false;
+function openSignin(){const d=$('#signin');$('#sinErr').textContent='';$('#codeRow').hidden=true;const g=cfg&&cfg.google_client_id,e=cfg&&cfg.email;$('#gwrap').hidden=!g;$('#ewrap').hidden=!e;$('#orline').hidden=!(g&&e);
+ if(!cfg)$('#sinErr').textContent='Can’t reach the server right now. Try again in a minute.';
+ if(g&&!gisLoaded){gisLoaded=true;const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>{try{google.accounts.id.initialize({client_id:g,callback:x=>finishSignin(api('POST','/auth/google',{credential:x.credential}))});google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',width:280});$('#gnote').hidden=false}catch(err){$('#gnote').hidden=false}};s.onerror=()=>{$('#gnote').hidden=false;$('#gnote').textContent='Google sign-in didn’t load. Use an email code instead.'};document.head.appendChild(s)}
+ try{d.showModal()}catch(err){d.setAttribute('open','')}setTimeout(()=>{if(e&&!g)$('#em').focus()},50)}
+async function finishSignin(p){$('#sinErr').textContent='Signing in…';try{const d=await p;acct={token:d.token,user:d.user};try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}$('#signin').close();await loadAll()}catch(e){$('#sinErr').textContent=e.message||'Sign-in failed.'}}
+// ---------- data ----------
+async function loadAll(){render();if(!acct.user)return;status('Loading…');
+ try{const [r,c]=await Promise.all([api('GET','/recent'),api('GET','/classes')]);recent=r.shows;cls=c;
+  const ids=[...c.enrolled.filter(x=>!x.archived).map(x=>x.id),...c.teaching.filter(x=>!x.archived).map(x=>x.id)];
+  const ds=await Promise.all(ids.map(id=>api('GET','/classes/'+id).then(d=>d.class).catch(()=>null)));ds.forEach(d=>{if(d)detail[d.id]=d});
+  if(!tCur||!c.teaching.some(x=>x.id===tCur)){const t=c.teaching.find(x=>!x.archived);tCur=t?t.id:null}
+  status('')}catch(e){status(e.status===401?'':'Couldn’t load your account: '+e.message)}render()}
+async function reloadClass(id){try{detail[id]=(await api('GET','/classes/'+id)).class;const c=await api('GET','/classes');cls=c}catch(e){status(e.message)}}
+// ---------- render ----------
+function render(){acctUI();
+ $('#labs').innerHTML=LABS.map(([k,n,d,t])=>`<article class="lab l-${k}"><div class="lh">${icon(k,30)}<div><h3>${n}</h3><p class="lsub">${d}</p></div></div><p>${t}</p><p class="lact"><a class="btn pri" href="${appURL(k)}">Open ${n}</a><a class="btn" href="${appURL(k)}?new=1">New show</a></p></article>`).join('');
+ $('#main').innerHTML=acct.user?recentHTML()+studentHTML()+teacherHTML():`<section class="panel hero"><h2 class="v">Your projects and classes</h2><p>Sign in with the same account you use in the labs to see your recent projects from every lab in one place, and open any of them with one click.</p><p>Teachers can make classes and assignments for any lab and grade everything here.</p><p><button class="btn pri" id="signinBig">Sign in</button></p><p class="note">Signing in is optional. Each lab works on its own, and saves on your device until you sign in.</p></section>`}
+function acctUI(){const on=!!API;$('#signinBtn').hidden=!on||!!acct.user;$('#acctMenu').hidden=!acct.user;if(acct.user){$('#acctName').textContent=(acct.user.name||acct.user.email.split('@')[0]).split(' ')[0];$('#acctEmail').textContent='Signed in as '+acct.user.email}}
+function recentHTML(){if(!recent)return '<section><h2 class="v">Recent projects</h2><p class="note">Loading…</p></section>';
+ const apps=[...new Set(recent.map(s=>s.app))],list=recent.filter(s=>recF==='all'||s.app===recF),show=showAll?list:list.slice(0,9);
+ return `<section><div class="shead"><h2 class="v">Recent projects</h2>${apps.length>1?`<span class="filt">${[['all','All']].concat(apps.map(a=>[a,LAB[a][1]])).map(([k,l])=>`<button class="btn sm${recF===k?' pri':''}" data-rf="${k}">${l}</button>`).join('')}</span>`:''}</div>
+ ${list.length?`<div class="recs">${show.map(s=>`<a class="rec l-${s.app}" href="${appURL(s.app)}?open=${encodeURIComponent(s.id)}">${icon(s.app,22)}<span><b>${esc(s.name||'Untitled show')}</b><small>${esc(LAB[s.app][1])} · edited ${esc(ago(s.updated))}${s.shared?' · '+(s.mine?'shared':'shared with you'):''}</small></span></a>`).join('')}</div>${list.length>9?`<p><button class="btn sm" id="recMore">${showAll?'Show fewer':'Show all '+list.length}</button></p>`:''}`:'<p class="empty">No projects saved to your account yet. Open a lab above and start one.</p>'}</section>`}
+function myStatus(a,sub){if(!sub)return a.due&&a.due<todayS()?['late','Not turned in · past due']:['todo','Not turned in'];if(sub.returned)return ['done',sub.grade?'Graded: '+sub.grade:'Returned'];return ['in','Turned in '+ago(sub.submitted)+(sub.versions>1?' (version '+sub.versions+')':'')]}
+function studentHTML(){const en=(cls&&cls.enrolled||[]).filter(c=>!c.archived);if(!en.length&&cls&&cls.teaching.length)return '';
+ return `<section><div class="shead"><h2 class="v">My classes</h2><span class="joinrow"><input id="joinCode" placeholder="Class code" maxlength="8" aria-label="Class code"><button class="btn" id="joinBtn">Join a class</button></span></div>
+ ${en.length?en.map(c=>{const d=detail[c.id];if(!d)return `<div class="panel"><b>${esc(c.name)}</b> <span class="note">loading…</span></div>`;const subs=d.submissions||[],as=d.assignments||[];
+  return `<div class="panel"><p class="ctitle"><b>${esc(d.name)}</b> <span class="note">with ${esc(d.teacher)}</span></p>${as.length?`<table class="atable"><tbody>${as.map(a=>{const s=subs.find(x=>x.assignment_id===a.id),[k,l]=myStatus(a,s);return `<tr><td>${chip(a.app)}</td><td><b>${esc(a.title)}</b>${a.due?`<small>Due ${esc(fmtDue(a.due))}</small>`:''}${a.instructions?`<details><summary>Instructions</summary><div class="txt">${esc(a.instructions)}</div></details>`:''}${s&&s.returned&&s.feedback?`<details open><summary>Feedback</summary><div class="txt">${esc(s.feedback)}</div></details>`:''}</td><td><span class="st st-${k}">${esc(l)}</span></td><td class="r"><a class="btn sm${s?'':' pri'}" href="${appURL(a.app)}?tab=class">${s?'Open in ':'Work on it in '}${esc(LAB[a.app][1])}</a></td></tr>`}).join('')}</tbody></table>`:'<p class="note">No assignments yet.</p>'}</div>`}).join(''):'<p class="note">Not in any classes. If your teacher gave you a class code, type it above.</p>'}</section>`}
+function teacherHTML(){const T=(cls&&cls.teaching)||[];
+ if(!T.length&&!teachOpen)return `<p class="note" style="margin-top:26px">Teaching theatre? <button class="tutlink" id="teachOpen">Make a class</button> to give assignments in any lab and grade them here.</p>`;
+ if(!T.length)return `<section><h2 class="v">Teaching</h2><div class="panel"><p style="margin:0 0 8px">Make a class, give students its code, then make assignments in any lab and grade them here.</p><span class="joinrow"><input id="newCls" placeholder="Class name, e.g. Theatre 2, 3rd period" maxlength="100" aria-label="Class name"><button class="btn pri" id="newClsBtn">Make a class</button></span></div></section>`;
+ const open=T.filter(c=>!c.archived),c=detail[tCur];
+ return `<section id="teach"><div class="shead"><h2 class="v">Teaching</h2><span class="filt">${open.map(x=>`<button class="btn sm${x.id===tCur?' pri':''}" data-cls="${x.id}">${esc(x.name)}${x.to_review?` <span class="badge">${x.to_review}</span>`:''}</button>`).join('')}<span class="joinrow"><input id="newCls" placeholder="New class name" maxlength="100" aria-label="New class name"><button class="btn sm" id="newClsBtn">Add class</button></span></span></div>
+ ${c?classHTML(c):'<p class="note">Loading…</p>'}</section>`}
+const rubMax=r=>(r||[]).reduce((t,c)=>t+(+c.p||0),0);
+function classHTML(c){const st=c.students||[],subs=c.submissions||[],as=c.assignments||[];
+ return `<div class="panel cbar"><div><p class="ctitle"><b>${esc(c.name)}</b></p><p class="note" style="margin:0">${st.length} student${st.length===1?'':'s'} · Class code <b class="code">${esc(c.code)}</b> <button class="btn sm" data-copy="${esc(c.code)}">Copy</button></p></div><div class="tool" style="margin:0"><button class="btn sm pri" id="asgNew">New assignment</button><button class="btn sm" id="gradesCsv">Download grades (.csv)</button><a class="btn sm" href="${appURL('light')}?tab=class">Roster &amp; class settings</a></div></div>
+ ${form?formHTML(form):''}
+ ${as.length?`<table class="atable tt"><thead><tr><th>Lab</th><th>Assignment</th><th class="c">Turned in</th><th class="c">To grade</th><th class="c">Returned</th><th></th></tr></thead><tbody>${as.map(a=>{const ss=subs.filter(s=>s.assignment_id===a.id),tg=ss.filter(s=>!s.returned&&s.submitted>s.reviewed).length,rt=ss.filter(s=>s.returned).length;return `<tr class="${aCur===a.id?'sel':''}"><td>${chip(a.app)}</td><td><b>${esc(a.title)}</b>${a.due?`<small>Due ${esc(fmtDue(a.due))}</small>`:''}</td><td class="c">${ss.length} / ${st.length}</td><td class="c">${tg?`<span class="badge">${tg}</span>`:'0'}</td><td class="c">${rt}</td><td class="r"><button class="btn sm${aCur===a.id?' pri':''}" data-grade="${a.id}">Grade</button><button class="btn sm" data-aedit="${a.id}">Edit</button></td></tr>`}).join('')}${subs.some(s=>!s.assignment_id)?`<tr class="${aCur===''?'sel':''}"><td></td><td><b>Other turn-ins</b><small>Turned in without an assignment</small></td><td class="c">${subs.filter(s=>!s.assignment_id).length}</td><td class="c">${subs.filter(s=>!s.assignment_id&&!s.returned&&s.submitted>s.reviewed).length}</td><td class="c">${subs.filter(s=>!s.assignment_id&&s.returned).length}</td><td class="r"><button class="btn sm" data-grade="">Grade</button></td></tr>`:''}</tbody></table>`:'<p class="empty">No assignments yet. Make one, and students see it in the lab it’s for.</p>'}
+ ${aCur!=null?gradeHTML(c):''}`}
+function formHTML(f){return `<div class="panel aform"><h3 style="margin:0 0 8px">${f.id?'Edit assignment':'New assignment'}</h3><div class="fgrid">
+ <label>Lab<select id="afApp"${f.id?' disabled':''}>${LABS.map(l=>`<option value="${l[0]}"${f.app===l[0]?' selected':''}>${l[1]}</option>`).join('')}</select></label>
+ <label>Title<input id="afTitle" value="${esc(f.title)}" maxlength="120" placeholder="e.g. Light plot for our spring show"></label>
+ <label>Due<input id="afDue" type="date" value="${esc(f.due)}"></label></div>
+ <label style="margin-top:8px">Instructions<textarea id="afInst" rows="3" style="width:100%;padding:8px" maxlength="4000">${esc(f.instructions)}</textarea></label>
+ <h3>Rubric <span class="note">${rubMax(f.rubric)} points</span></h3>${f.rubric.length?`<table class="atable rub"><thead><tr><th>Criterion</th><th style="width:7em">Points</th><th style="width:3em"></th></tr></thead><tbody>${f.rubric.map((r,i)=>`<tr><td><input data-rt="${i}" value="${esc(r.t)}" maxlength="120" aria-label="Criterion"></td><td><input data-rp="${i}" value="${esc(r.p)}" inputmode="decimal" aria-label="Points"></td><td><button class="btn sm" data-rdel="${i}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table>`:''}
+ <p class="tool"><button class="btn sm" id="rubAdd">Add a criterion</button><button class="btn sm" id="rubStart">Use a starter rubric for ${esc(LAB[f.app][1])}</button></p>
+ <p class="tool" style="margin-bottom:0"><button class="btn pri" id="afSave">${f.id?'Save changes':'Make assignment'}</button><button class="btn" id="afCancel">Cancel</button>${f.id?`<button class="btn dng" id="afDel">${f.arm?'Click again: deletes its turn-ins too':'Delete assignment'}</button>`:''}</p></div>`}
+function subStatus(s){if(!s)return ['todo','Not turned in'];if(s.returned)return ['done','Returned'+(s.grade?' · '+s.grade:'')];if(s.submitted>s.reviewed)return ['in','To grade'];return ['done','Graded, not returned'+(s.grade?' · '+s.grade:'')]}
+function gradeHTML(c){const a=aCur?c.assignments.find(x=>x.id===aCur):null;if(aCur&&!a)return '';const subs=c.submissions.filter(s=>s.assignment_id===(aCur||'')),st=c.students||[];
+ const rows=aCur?st.map(u=>({u,s:subs.find(s=>s.user_id===u.id)})):subs.map(s=>({u:st.find(u=>u.id===s.user_id)||{name:'(left the class)',email:''},s}));
+ const tg=subs.filter(s=>!s.returned&&s.grade).length;
+ return `<div class="panel" id="gradeBox"><div class="shead" style="margin:0"><h3 style="margin:0">${a?chip(a.app)+' '+esc(a.title):'Other turn-ins'}</h3><span class="tool" style="margin:0">${tg?`<button class="btn sm pri" id="retAll">Return ${tg} graded</button>`:''}<button class="btn sm" id="gClose">Close</button></span></div>${a&&a.instructions?`<details><summary>Instructions</summary><div class="txt">${esc(a.instructions)}</div></details>`:''}
+ <table class="atable gt2"><thead><tr><th>Student</th><th>Status</th><th>Check page</th><th>Grade</th><th></th></tr></thead><tbody>${rows.map(({u,s})=>{const [k,l]=subStatus(s),m=s&&s.meta||{};return `<tr class="${s&&gOpen===s.id?'sel':''}"><td><b>${esc(u.name||u.email)}</b>${u.name?`<small>${esc(u.email)}</small>`:''}${s&&s.group&&m.group?`<small>Group: ${esc(m.group.join(', '))}</small>`:''}</td><td><span class="st st-${k}">${esc(l)}</span>${s?`<small>${esc(ago(s.submitted))}${s.versions>1?' · version '+s.versions:''}</small>`:''}</td><td>${s?`${m.errors?`<span class="err">${m.errors} error${m.errors>1?'s':''}</span>`:'0 errors'}, ${m.warnings||0} warning${m.warnings===1?'':'s'}`:''}</td><td>${s?esc(s.grade||''):''}</td><td class="r">${s?`<button class="btn sm${gOpen===s.id?' pri':''}" data-gopen="${s.id}">${gOpen===s.id?'Close':'Grade'}</button><a class="btn sm" href="${appURL(a?a.app:'light')}?review=${encodeURIComponent(s.id)}" target="_blank" rel="noopener">Open design</a>`:''}</td></tr>${s&&gOpen===s.id?`<tr class="gpanel"><td colspan="5">${gradePanel(s,a)}</td></tr>`:''}`}).join('')||'<tr><td colspan="5" class="note">No students yet. Share the class code.</td></tr>'}</tbody></table></div>`}
+function gradePanel(s,a){const R=(a&&a.rubric)||[],sc=s.scores||[];
+ return `<div class="gp">${R.length?`<table class="atable rub"><thead><tr><th>Criterion</th><th style="width:8em">Points</th><th>Comment</th></tr></thead><tbody>${R.map((c,i)=>`<tr><td><b>${esc(c.t)}</b>${c.d?`<small>${esc(c.d)}</small>`:''}</td><td><span class="pts"><input data-sc="${i}" value="${esc((sc[i]||{}).pts??'')}" inputmode="decimal" aria-label="Points for ${esc(c.t)}"> / ${c.p}</span></td><td><input data-scc="${i}" value="${esc((sc[i]||{}).comment||'')}" aria-label="Comment"></td></tr>`).join('')}</tbody></table>`:''}
+ <div class="fgrid" style="margin-top:8px"><label>Grade${R.length?' <span class="note">(fills in from the rubric)</span>':''}<input id="gGrade" value="${esc(s.grade||'')}" maxlength="40" placeholder="e.g. A-, 92/100, Complete"></label></div>
+ <label style="margin-top:8px">Feedback for the student<textarea id="gFb" rows="3" style="width:100%;padding:8px">${esc(s.feedback||'')}</textarea></label>
+ ${(s.notes||[]).length?`<p class="note">${s.notes.length} note${s.notes.length>1?'s':''} left on the design itself stay with this turn-in.</p>`:''}
+ <p class="tool" style="margin-bottom:0"><button class="btn" data-gsave="0">Save</button><button class="btn pri" data-gsave="1">${s.returned?'Save (already returned)':'Save and return to student'}</button>${s.returned?'<button class="btn" data-gsave="unret">Take back</button>':''}<button class="btn" data-gnext="1">Next student →</button></p></div>`}
+// ---------- actions ----------
+function curClass(){return detail[tCur]}
+function rubTotal(a){const R=(a&&a.rubric)||[];let any=false,t=0;R.forEach((c,i)=>{const v=$(`[data-sc="${i}"]`);if(v&&v.value.trim()!==''){any=true;t+=+v.value||0}});return any?`${Math.round(t*10)/10}/${rubMax(R)}`:null}
+async function saveGrade(s,ret){const c=curClass(),a=c.assignments.find(x=>x.id===s.assignment_id),R=(a&&a.rubric)||[];
+ const scores=R.map((x,i)=>{const v=$(`[data-sc="${i}"]`).value.trim();return {c:x.t,pts:v===''?null:+v,comment:$(`[data-scc="${i}"]`).value.trim()}});
+ const body={grade:$('#gGrade').value.trim(),feedback:$('#gFb').value,scores:R.length?scores:undefined};if(ret==='1')body.returned=1;if(ret==='unret')body.returned=0;
+ try{await api('PUT','/submissions/'+encodeURIComponent(s.id)+'/review',body);Object.assign(s,{grade:body.grade,feedback:body.feedback,reviewed:Date.now()},R.length?{scores}:{},ret==='1'?{returned:true}:ret==='unret'?{returned:false}:{});status(ret==='1'?'Returned to the student':ret==='unret'?'Taken back. The student can’t see it now.':'Saved');return true}catch(e){status(e.message);return false}}
+function gradesCSV(c){const q=v=>/[",\n]/.test(v=String(v??''))?'"'+v.replace(/"/g,'""')+'"':v,as=c.assignments;
+ const rows=[['Student','Email'].concat(as.map(a=>a.title))].concat((c.students||[]).map(u=>[u.name||'',u.email].concat(as.map(a=>{const s=c.submissions.find(x=>x.assignment_id===a.id&&x.user_id===u.id);return s?(s.grade||'turned in'):''}))));
+ const u=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download=(c.name.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'class')+' grades.csv';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function readForm(){if(!form)return;const g=id=>$(id);if(!g('#afTitle'))return;form.app=g('#afApp').value;form.title=g('#afTitle').value;form.due=g('#afDue').value;form.instructions=g('#afInst').value;form.rubric=form.rubric.map((r,i)=>({t:$(`[data-rt="${i}"]`).value,p:$(`[data-rp="${i}"]`).value,d:r.d||''}))}
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id==='signinBtn'||t.id==='signinBig'){openSignin();return}
+ if(t.id==='sinClose'){$('#signin').close();return}
+ if(t.id==='emSend'){const em=$('#em').value.trim();$('#sinErr').textContent='Sending…';t.disabled=true;try{const d=await api('POST','/auth/email/start',{email:em,app:APP});$('#codeRow').hidden=false;$('#sinErr').textContent=d.dev_code?'Test mode code: '+d.dev_code:'Check your email for a 6-digit code (look in spam too).';$('#emCode').focus()}catch(err){$('#sinErr').textContent=err.message}setTimeout(()=>{t.disabled=false},2000);return}
+ if(t.id==='emVerify'){finishSignin(api('POST','/auth/email/verify',{email:$('#em').value.trim(),code:$('#emCode').value.trim()}));return}
+ if(t.id==='signoutBtn'){$('#acctMenu').open=false;try{await api('POST','/auth/logout')}catch(x){}signedOut('Signed out');return}
+ if(t.id==='teachOpen'){teachOpen=true;render();const i=$('#newCls');if(i)i.focus();return}
+ if(t.id==='recMore'){showAll=!showAll;render();return}
+ if(t.dataset.rf){recF=t.dataset.rf;render();return}
+ if(t.id==='joinBtn'){const code=$('#joinCode').value.trim();if(!code){$('#joinCode').focus();return}try{const d=await api('POST','/classes/join',{code});await loadAll();status('Joined '+d.name)}catch(err){status(err.message)}return}
+ if(t.id==='newClsBtn'){const name=$('#newCls').value.trim();if(!name){$('#newCls').focus();status('Type a name for the class');return}try{const d=await api('POST','/classes',{name});tCur=d.id;aCur=null;form=null;await loadAll();status('Class made. Its code is '+d.code)}catch(err){status(err.message)}return}
+ if(t.dataset.cls){tCur=t.dataset.cls;aCur=null;gOpen=null;form=null;render();return}
+ if(t.dataset.copy){try{await navigator.clipboard.writeText(t.dataset.copy);status('Class code copied')}catch(x){status('Class code: '+t.dataset.copy)}return}
+ if(t.id==='asgNew'){form={app:'light',title:'',due:'',instructions:'',rubric:[]};render();$('#afTitle').focus();return}
+ if(t.dataset.aedit){const a=curClass().assignments.find(x=>x.id===t.dataset.aedit);form={id:a.id,app:a.app,title:a.title,due:a.due||'',instructions:a.instructions||'',rubric:(a.rubric||[]).map(r=>({t:r.t,p:r.p,d:r.d||''}))};render();$('#afTitle').focus();return}
+ if(t.id==='afCancel'){form=null;render();return}
+ if(t.id==='rubAdd'){readForm();form.rubric.push({t:'',p:'10',d:''});render();const i=$(`[data-rt="${form.rubric.length-1}"]`);if(i)i.focus();return}
+ if(t.dataset.rdel){readForm();form.rubric.splice(+t.dataset.rdel,1);render();return}
+ if(t.id==='rubStart'){readForm();form.rubric=(STARTER[form.app]||[]).map(([x,p])=>({t:x,p:String(p),d:''}));render();return}
+ if(t.id==='afSave'){readForm();const f=form,c=curClass(),body={title:f.title.trim(),due:f.due,instructions:f.instructions,rubric:f.rubric.filter(r=>r.t.trim()).map(r=>({t:r.t.trim(),p:+r.p||0,d:r.d}))};if(!body.title){status('Give the assignment a title');$('#afTitle').focus();return}t.disabled=true;
+  try{if(f.id)await api('PUT',`/classes/${c.id}/assignments/${f.id}`,body);else await api('POST',`/classes/${c.id}/assignments`,Object.assign(body,{app:f.app}));form=null;await reloadClass(c.id);render();status(f.id?'Assignment saved':`Assignment made. Students see it in ${LAB[f.app][1]}.`)}catch(err){status(err.message);t.disabled=false}return}
+ if(t.id==='afDel'){if(!form.arm){readForm();form.arm=1;render();return}const c=curClass();try{await api('DELETE',`/classes/${c.id}/assignments/${form.id}`);if(aCur===form.id)aCur=null;form=null;await reloadClass(c.id);render();status('Assignment deleted')}catch(err){status(err.message)}return}
+ if(t.dataset.grade!==undefined){aCur=aCur===t.dataset.grade?null:t.dataset.grade;gOpen=null;render();const g=$('#gradeBox');if(g)g.scrollIntoView({block:'start',behavior:'smooth'});return}
+ if(t.id==='gClose'){aCur=null;gOpen=null;render();return}
+ if(t.dataset.gopen){gOpen=gOpen===t.dataset.gopen?null:t.dataset.gopen;render();return}
+ if(t.dataset.gsave||t.dataset.gnext){const c=curClass(),s=c.submissions.find(x=>x.id===gOpen);if(!s)return;if(t.dataset.gsave&&!(await saveGrade(s,t.dataset.gsave)))return;
+  if(t.dataset.gnext||t.dataset.gsave==='1'){const list=c.submissions.filter(x=>x.assignment_id===(aCur||'')),order=(c.students||[]).map(u=>list.find(x=>x.user_id===u.id)).filter(Boolean).concat(list.filter(x=>!(c.students||[]).some(u=>u.id===x.user_id))),i=order.findIndex(x=>x.id===s.id),nx=order.slice(i+1).find(x=>!x.returned)||order[i+1];gOpen=nx?nx.id:null}
+  render();reloadClass(c.id).then(()=>{if(!$('#gGrade')||document.activeElement===document.body)render()});return}
+ if(t.id==='retAll'){const c=curClass(),list=c.submissions.filter(x=>x.assignment_id===(aCur||'')&&!x.returned&&x.grade);t.disabled=true;let n=0;for(const s of list){try{await api('PUT','/submissions/'+encodeURIComponent(s.id)+'/review',{returned:1});s.returned=true;n++}catch(err){status(err.message)}}await reloadClass(c.id);render();status(`Returned ${n} to students`);return}
+ if(t.id==='gradesCsv'){gradesCSV(curClass());return}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.sc!==undefined){const c=curClass(),s=c&&c.submissions.find(x=>x.id===gOpen),a=s&&c.assignments.find(x=>x.id===s.assignment_id),v=rubTotal(a),g=$('#gGrade');if(v&&g&&(!g.value||/^[\d.]+\/[\d.]+$/.test(g.value)))g.value=v}
+ if(t.id==='afApp'&&form){readForm();render()}});
+document.addEventListener('change',e=>{if(e.target.id==='afApp'&&form){readForm();render()}});
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')return;if(t.id==='em')$('#emSend').click();if(t.id==='emCode')$('#emVerify').click();if(t.id==='joinCode')$('#joinBtn').click();if(t.id==='newCls')$('#newClsBtn').click()});
+// ---------- boot ----------
+render();
+(async()=>{if(!API){status('');return}const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code');if(pe||pc)history.replaceState(null,'',location.pathname);
+ try{cfg=await (await fetch(API+'/config')).json()}catch(e){cfg=null}
+ if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}await loadAll()}catch(e){if(e.status!==401)status('Couldn’t reach your account right now')}}
+ if(pe&&pc&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',{email:pe,code:pc}))}})();
+
+}
+</script>
+</body></html>
