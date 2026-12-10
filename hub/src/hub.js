@@ -311,7 +311,14 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='gcCours
 // A launch from the LMS lands here with ?sso=CODE. The code signs the person in and says where to go:
 // open (a student goes straight to the lab), pick (a teacher chooses which lab assignment an LMS link opens),
 // or dl (deep linking: a teacher picks lab assignments to add to the LMS course).
-const LMS_PRESETS={schoology:{name:'Schoology',iss:'https://schoology.schoology.com',auth_url:'https://lti-service.svc.schoology.com/lti-service/authorize-redirect',token_url:'https://lti-service.svc.schoology.com/lti-service/access-token',jwks_url:'https://lti-service.svc.schoology.com/lti-service/.well-known/jwks'}};
+// Each LMS's addresses. Moodle and Brightspace live on the school's own site, so they need its web address;
+// Blackboard's key address uses the application ID, which is the client ID.
+const LMS_PRESETS={
+ schoology:{name:'Schoology',f:()=>({iss:'https://schoology.schoology.com',auth_url:'https://lti-service.svc.schoology.com/lti-service/authorize-redirect',token_url:'https://lti-service.svc.schoology.com/lti-service/access-token',jwks_url:'https://lti-service.svc.schoology.com/lti-service/.well-known/jwks'})},
+ canvas:{name:'Canvas',f:()=>({iss:'https://canvas.instructure.com',auth_url:'https://sso.canvaslms.com/api/lti/authorize_redirect',token_url:'https://sso.canvaslms.com/login/oauth2/token',jwks_url:'https://sso.canvaslms.com/api/lti/security/jwks'})},
+ moodle:{name:'Moodle',site:1,f:w=>({iss:w,auth_url:w+'/mod/lti/auth.php',token_url:w+'/mod/lti/token.php',jwks_url:w+'/mod/lti/certs.php'})},
+ brightspace:{name:'Brightspace',site:1,f:w=>({iss:w,auth_url:w+'/d2l/lti/authenticate',token_url:'https://auth.brightspace.com/core/connect/token',jwks_url:w+'/d2l/.well-known/jwks',token_aud:'https://api.brightspace.com/auth/token'})},
+ blackboard:{name:'Blackboard',client:1,f:(w,c)=>({iss:'https://blackboard.com',auth_url:'https://developer.blackboard.com/api/v1/gateway/oidcauth',token_url:'https://developer.blackboard.com/api/v1/gateway/oauth2/jwttoken',jwks_url:'https://developer.blackboard.com/api/v1/management/applications/'+encodeURIComponent(c||'APPLICATION_ID')+'/jwks.json'})}};
 function lmsOnly(){return !!(acct.user&&/@lms\.invalid$/.test(acct.user.email||''))}
 async function ltiSso(code){try{const d=await api('POST','/lti/sso',{code});acct={token:d.token,user:d.user};try{if($('#signin').open)$('#signin').close()}catch(x){}try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}lti.dest=d.dest||{};return true}catch(e){status(e.message);return false}}
 async function ltiGo(){const d=lti.dest;if(!d)return;
@@ -334,13 +341,22 @@ function ltiBtns(c,a){const L=lti.cls[c.id];if(!L)return '';const k=(L.links||[]
 function adminHTML(){if(!acct.user||!acct.user.admin)return '';const A=lti.admin;
  return `<details class="panel ltiadm" id="ltiAdm"${lti.admOpen?' open':''}><summary><b>Site admin: connect an LMS (LTI 1.3)</b></summary>${!A?'<p class="note">Loading…</p>':`
  ${A.tool.key_ready?'':'<p class="err">The server has no LTI signing key yet, so launches won’t work until it’s deployed with one.</p>'}
- <p class="note">Paste these into the LMS when you make the app (in Schoology: App Center → Developer Apps → LTI 1.3).</p>
+ <h3 style="margin-top:6px">One-link setup (Moodle, Canvas, Brightspace)</h3>
+ <p class="note">Make a setup link and send it to the school’s LMS admin. They paste it into their LMS, and the connection sets itself up. Each link works once and lasts 14 days. In Moodle it goes in <b>Manage tools → Tool URL → Add LTI Advantage</b>; in Canvas, <b>Developer Keys → + LTI Registration</b>.</p>
+ <div class="tool"><label style="margin:0;flex:1;min-width:220px">School or district (optional)<input id="regNote" maxlength="80" placeholder="Example: Katy ISD Moodle"></label><button class="btn pri" id="regMake">Make a setup link</button></div>
+ ${lti.newReg?`<div class="panel" style="margin:8px 0"><p style="margin:0 0 6px"><b>New setup link</b>. Copy it now: for safety it isn’t shown again.</p><p style="margin:0;word-break:break-all"><code>${esc(lti.newReg)}</code></p><p style="margin:8px 0 0"><button class="btn sm pri" data-copy="${esc(lti.newReg)}">Copy link</button></p></div>`:''}
+ ${A.regs&&A.regs.length?`<table class="atable"><tbody>${A.regs.map(r=>{const st=r.used?`Used ${new Date(r.used).toLocaleDateString()}${r.platform?' · connected '+esc(r.platform):''}`:r.expires<Date.now()?'Expired':'Waiting · until '+new Date(r.expires).toLocaleDateString();return `<tr><td><b>${esc(r.note||'Setup link')}</b><small>Made ${new Date(r.created).toLocaleDateString()} · ${st}</small></td><td class="r">${r.used?'':`<button class="btn sm" data-regdel="${r.id}">${lti.arm==='r'+r.id?'Click again to cancel it':'Cancel link'}</button>`}</td></tr>`}).join('')}</tbody></table>`:''}
+ <h3>Or connect by hand</h3>
+ <p class="note">Paste these into the LMS when you make the app (in Schoology: App Center → Developer Apps → LTI 1.3; in Moodle: Manage tools → configure a tool manually, LTI 1.3, public key type “Keyset URL”).</p>
  <table class="atable"><tbody>${[['OIDC login (initiation) URL',A.tool.login_url],['Redirect URL (launch / target link)',A.tool.redirect_url],['Public keys (JWKS) URL',A.tool.jwks_url],['Domain',A.tool.domain]].map(([k,v])=>`<tr><td>${k}</td><td><code>${esc(v)}</code></td><td class="r"><button class="btn sm" data-copy="${esc(v)}">Copy</button></td></tr>`).join('')}</tbody></table>
  <h3>Connected</h3>${A.platforms.length?`<table class="atable"><tbody>${A.platforms.map(p=>`<tr><td><b>${esc(p.name)}</b><small>${esc(p.iss)} · client ID ${esc(p.client_id)}</small></td><td class="r"><button class="btn sm" data-ltidel="${p.id}">${lti.arm===p.id?'Click again to remove':'Remove'}</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">No LMS connected yet.</p>'}
- <h3>Add an LMS</h3><p><button class="btn sm" data-ltipre="schoology">Fill in Schoology’s addresses</button></p>
- <div class="fgrid ltiform">${[['lpName','Name','Schoology'],['lpIss','Issuer','https://schoology.schoology.com'],['lpClient','Client ID','from the app’s API info'],['lpAuth','Authorization URL',''],['lpToken','Access token URL',''],['lpJwks','Platform keys (JWKS) URL','']].map(([id,l,ph])=>`<label>${l}<input id="${id}" placeholder="${esc(ph)}"></label>`).join('')}</div>
+ <h3>Add an LMS by hand</h3>
+ <p class="note" style="margin-bottom:4px">For Moodle and Brightspace, type the school’s LMS web address first. For Blackboard, type the application ID as the client ID first.</p>
+ <div class="fgrid ltiform"><label>LMS web address<input id="lpSite" placeholder="https://moodle.yourschool.org"></label></div>
+ <p class="tool">${Object.entries(LMS_PRESETS).map(([k,v])=>`<button class="btn sm" data-ltipre="${k}">Fill in ${v.name}</button>`).join('')}</p>
+ <div class="fgrid ltiform">${[['lpName','Name','Schoology'],['lpIss','Issuer','https://schoology.schoology.com'],['lpClient','Client ID','from the LMS'],['lpAuth','Authorization URL',''],['lpToken','Access token URL',''],['lpJwks','Platform keys (JWKS) URL',''],['lpAud','Token audience (only if the LMS names one)','']].map(([id,l,ph])=>`<label>${l}<input id="${id}" placeholder="${esc(ph)}"></label>`).join('')}</div>
  <p><button class="btn pri" id="ltiAdd">Connect</button></p>`}</details>`}
-async function ltiAdmin(){try{lti.admin=await api('GET','/lti/platforms')}catch(e){status(e.message)}render()}
+async function ltiAdmin(){try{const [a,r]=await Promise.all([api('GET','/lti/platforms'),api('GET','/lti/regs').catch(()=>({regs:[]}))]);a.regs=r.regs;lti.admin=a}catch(e){status(e.message)}render()}
 async function ltiAct(t){const d=t.dataset;
  if(t.id==='ltiCancel'){lti.dest=null;render();return true}
  if(t.id==='asgNewLti'){form={app:'light',title:'',due:'',instructions:'',rubric:[]};render();const f=$('#afTitle');if(f){f.scrollIntoView({block:'center'});f.focus()}return true}
@@ -350,8 +366,13 @@ async function ltiAct(t){const d=t.dataset;
    else{const r=await api('POST','/lti/dl/'+encodeURIComponent(lti.dest.dl),{assignment_ids:ids});lti.busy='Sending back to your LMS…';render();const f=document.createElement('form');f.method='POST';f.action=r.return_url;const i=document.createElement('input');i.type='hidden';i.name='JWT';i.value=r.jwt;f.appendChild(i);document.body.appendChild(f);f.submit();return true}}
   catch(e){lti.busy='';status(e.message)}render();return true}
  if(d.ltisend){t.disabled=true;status('Sending grades…');try{const r=await api('POST','/lti/grades',{assignment_id:d.ltisend});status(`Sent ${r.sent} grade${r.sent===1?'':'s'}${r.skipped.length?'. Not sent: '+r.skipped.join('; '):''}`)}catch(e){status(e.message)}t.disabled=false;return true}
- if(d.ltipre){const p=LMS_PRESETS[d.ltipre];[['lpName','name'],['lpIss','iss'],['lpAuth','auth_url'],['lpToken','token_url'],['lpJwks','jwks_url']].forEach(([id,k])=>{$('#'+id).value=p[k]});$('#lpClient').focus();return true}
- if(t.id==='ltiAdd'){const v=id=>$('#'+id).value.trim();try{await api('POST','/lti/platforms',{name:v('lpName'),iss:v('lpIss'),client_id:v('lpClient'),auth_url:v('lpAuth'),token_url:v('lpToken'),jwks_url:v('lpJwks')});status('Connected. Teachers can now add the labs from the LMS.');await ltiAdmin()}catch(e){status(e.message)}return true}
+ if(d.ltipre){const P=LMS_PRESETS[d.ltipre];let w=$('#lpSite').value.trim().replace(/\/+$/,'');if(w&&!/^https?:\/\//.test(w))w='https://'+w;
+  if(P.site&&!/^https?:\/\/[^/]+\.[^/]+/.test(w)){status('Type the school’s '+P.name+' web address first, like https://moodle.yourschool.org');$('#lpSite').focus();return true}
+  const c=$('#lpClient').value.trim();if(P.client&&!c){status('Type the Blackboard application ID in Client ID first');$('#lpClient').focus();return true}
+  const v=Object.assign({name:P.name,token_aud:''},P.f(w,c));if(P.site)$('#lpSite').value=w;[['lpName','name'],['lpIss','iss'],['lpAuth','auth_url'],['lpToken','token_url'],['lpJwks','jwks_url'],['lpAud','token_aud']].forEach(([id,k])=>{$('#'+id).value=v[k]});if(!c)$('#lpClient').focus();status('Filled in '+P.name+'’s addresses. Add the client ID from the LMS, then Connect.');return true}
+ if(t.id==='regMake'){t.disabled=true;try{const r=await api('POST','/lti/regs',{note:$('#regNote').value.trim()});lti.newReg=r.url;await ltiAdmin();status('Setup link made. Copy it and send it to the school’s LMS admin.')}catch(e){status(e.message)}t.disabled=false;return true}
+ if(d.regdel){if(lti.arm!=='r'+d.regdel){lti.arm='r'+d.regdel;render();return true}lti.arm=null;try{await api('DELETE','/lti/regs/'+d.regdel);await ltiAdmin()}catch(e){status(e.message)}return true}
+ if(t.id==='ltiAdd'){const v=id=>$('#'+id).value.trim();try{await api('POST','/lti/platforms',{name:v('lpName'),iss:v('lpIss').replace(/\/+$/,''),client_id:v('lpClient'),auth_url:v('lpAuth'),token_url:v('lpToken'),jwks_url:v('lpJwks'),token_aud:v('lpAud')});status('Connected. Teachers can now add the labs from the LMS.');await ltiAdmin()}catch(e){status(e.message)}return true}
  if(d.ltidel){if(lti.arm!==d.ltidel){lti.arm=d.ltidel;render();return true}lti.arm=null;try{await api('DELETE','/lti/platforms/'+d.ltidel);await ltiAdmin()}catch(e){status(e.message)}return true}
  return false}
 document.addEventListener('toggle',e=>{if(e.target.id==='ltiAdm'){lti.admOpen=e.target.open;if(e.target.open&&!lti.admin)ltiAdmin()}},true);

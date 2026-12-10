@@ -165,7 +165,7 @@ export function makeLti(H) {
   }
   async function agsToken(env, p) {
     const now = Math.floor(Date.now() / 1000);
-    const assertion = await signJwt(env, { iss: p.client_id, sub: p.client_id, aud: p.token_url, iat: now, exp: now + 300, jti: rid(24) });
+    const assertion = await signJwt(env, { iss: p.client_id, sub: p.client_id, aud: p.token_aud || p.token_url, iat: now, exp: now + 300, jti: rid(24) });
     const r = await fetch(p.token_url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'client_credentials', client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer', client_assertion: assertion, scope: SCORE_SCOPE }) });
     const d = await r.json().catch(() => ({})); if (!r.ok || !d.access_token) { console.error('ags token', r.status, JSON.stringify(d)); bad('The LMS didn’t let us send grades (' + (d.error || r.status) + ').', 502); }
     return d.access_token;
@@ -203,13 +203,91 @@ export function makeLti(H) {
     const tool = { login_url: base(env, url) + '/lti/login', redirect_url: base(env, url) + '/lti/launch', jwks_url: base(env, url) + '/lti/jwks', domain: new URL(base(env, url)).host, key_ready: !!env.LTI_PRIVATE_JWK };
     if (m === 'GET') return json({ tool, platforms: (await env.DB.prepare('SELECT * FROM lti_platforms ORDER BY created').all()).results });
     if (m === 'POST') {
-      const b = await H.body(req), row = { id: rid(12), name: clean(b.name, 80) || 'LMS', iss: clean(b.iss, 255), client_id: clean(b.client_id, 255), auth_url: clean(b.auth_url, 500), token_url: clean(b.token_url, 500), jwks_url: clean(b.jwks_url, 500) };
+      const b = await H.body(req), row = { id: rid(12), name: clean(b.name, 80) || 'LMS', iss: clean(b.iss, 255), client_id: clean(b.client_id, 255), auth_url: clean(b.auth_url, 500), token_url: clean(b.token_url, 500), jwks_url: clean(b.jwks_url, 500), token_aud: clean(b.token_aud, 500) };
+      if (row.token_aud && !/^https?:\/\//.test(row.token_aud)) bad('The token audience should be a web address, or left blank.');
       if (!row.iss || !row.client_id || !/^https?:\/\//.test(row.auth_url) || !/^https?:\/\//.test(row.token_url) || !/^https?:\/\//.test(row.jwks_url)) bad('Fill in the issuer, client ID and the three LMS addresses.');
-      await env.DB.prepare('INSERT INTO lti_platforms (id,name,iss,client_id,auth_url,token_url,jwks_url,created) VALUES (?,?,?,?,?,?,?,?)').bind(row.id, row.name, row.iss, row.client_id, row.auth_url, row.token_url, row.jwks_url, Date.now()).run();
+      if (await env.DB.prepare('SELECT 1 FROM lti_platforms WHERE iss=? AND client_id=?').bind(row.iss, row.client_id).first()) bad('That LMS and client ID are already connected.');
+      await env.DB.prepare('INSERT INTO lti_platforms (id,name,iss,client_id,auth_url,token_url,jwks_url,token_aud,created) VALUES (?,?,?,?,?,?,?,?,?)').bind(row.id, row.name, row.iss, row.client_id, row.auth_url, row.token_url, row.jwks_url, row.token_aud, Date.now()).run();
       return json({ ok: true, id: row.id });
     }
     if (m === 'DELETE' && id) { await env.DB.prepare('DELETE FROM lti_platforms WHERE id=?').bind(clean(id, 40)).run(); return json({ ok: true }); }
     bad('Not found.', 404);
+  }
+
+  // ---- one-link setup: LTI Dynamic Registration ----
+  // The admin makes a one-time link: <api>/lti/register/<secret>. A school's LMS admin pastes it into the LMS, which
+  // opens it with ?openid_configuration=…&registration_token=…. We read the LMS's settings, register the labs with it,
+  // and save the connection. The secret is single-use and expires, so only schools the admin approves can connect.
+  const REG_DAYS = 14;
+  const LMS_NAMES = { moodle: 'Moodle', canvas: 'Canvas', desire2learn: 'Brightspace', d2l: 'Brightspace', brightspace: 'Brightspace', blackboard: 'Blackboard', schoology: 'Schoology', sakai: 'Sakai' };
+  async function regs(req, env, url, m, id) {
+    const u = await admin(req, env);
+    if (m === 'GET') {
+      const rows = (await env.DB.prepare('SELECT r.id,r.note,r.created,r.expires,r.used,p.name AS platform FROM lti_regs r LEFT JOIN lti_platforms p ON p.id=r.platform_id ORDER BY r.created DESC LIMIT 50').all()).results;
+      return json({ regs: rows });
+    }
+    if (m === 'POST') {
+      const b = await H.body(req), secret = rid(32), row = { id: rid(12), note: clean(b.note, 80), created: Date.now() };
+      await env.DB.prepare('INSERT INTO lti_regs (id,token_hash,note,created_by,created,expires) VALUES (?,?,?,?,?,?)').bind(row.id, await sha(secret), row.note, u.id, row.created, row.created + REG_DAYS * 864e5).run();
+      return json({ ok: true, id: row.id, url: base(env, url) + '/lti/register/' + secret, days: REG_DAYS });
+    }
+    if (m === 'DELETE' && id) { await env.DB.prepare('DELETE FROM lti_regs WHERE id=?').bind(clean(id, 40)).run(); return json({ ok: true }); }
+    bad('Not found.', 404);
+  }
+  const httpsOk = (env, v) => { try { const x = new URL(v); return x.protocol === 'https:' || (!!env.DEV_SHOW_CODE && x.protocol === 'http:'); } catch (e) { return false; } };
+  const regPage = (title, msg, ok) => new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font:17px/1.5 Arial,sans-serif;color:#111733;max-width:620px;margin:40px auto;padding:0 20px"><h1 style="font-size:24px;color:${ok ? '#1a7a3a' : '#2236a8'}">${title}</h1><p>${msg}</p>${ok ? '<p><button id="close" style="font:inherit;padding:8px 16px;border-radius:8px;border:1px solid #2236a8;background:#2236a8;color:#fff;cursor:pointer">Close</button></p>' : ''}<script>function done(){(window.opener||window.parent).postMessage({subject:'org.imsglobal.lti.close'},'*')}${ok ? "document.getElementById('close').onclick=done;" : ''}</script></body></html>`, { status: ok ? 200 : 400, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+  async function register(req, env, url, secret) {
+    const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const r = secret ? await env.DB.prepare('SELECT * FROM lti_regs WHERE token_hash=?').bind(await sha(clean(secret, 80))).first() : null;
+    if (!r) return regPage('This setup link doesn’t work', 'Check that the whole link was pasted. If it still doesn’t work, ask the person who runs the Theatre Labs for a new one.');
+    if (r.used) return regPage('This setup link was already used', 'Each setup link connects one LMS, once. If you need to connect again, ask the person who runs the Theatre Labs for a new link.');
+    if (r.expires < Date.now()) return regPage('This setup link has expired', `Setup links last ${REG_DAYS} days. Ask the person who runs the Theatre Labs for a new one.`);
+    const cfgUrl = url.searchParams.get('openid_configuration') || '', regTok = url.searchParams.get('registration_token') || '';
+    if (!cfgUrl) return regPage('Paste this link into your LMS', 'This is a one-link setup for the Theatre Labs. Don’t open it in a browser: paste it into your LMS where it asks for a tool or registration URL. In Moodle, that’s <b>Site administration → Plugins → Activity modules → External tool → Manage tools</b>, in the <b>Tool URL</b> box, then <b>Add LTI Advantage</b>. In Canvas, it’s <b>Developer Keys → + Developer Key → + LTI Registration</b>.');
+    if (!httpsOk(env, cfgUrl)) return regPage('The LMS sent an address we can’t use', 'The LMS’s settings address must start with https://.');
+    let cfg;
+    try { const x = await fetch(cfgUrl, { headers: { Accept: 'application/json', ...(regTok ? { Authorization: 'Bearer ' + regTok } : {}) } }); if (!x.ok) throw new Error('status ' + x.status); cfg = await x.json(); }
+    catch (e) { console.error('lti reg config', String(e)); return regPage('Couldn’t read the LMS’s settings', 'The labs couldn’t reach your LMS to read its settings. Try again in a minute, or connect it by hand with the addresses on the labs’ help page.'); }
+    const iss = clean(cfg.issuer, 255).replace(/\/+$/, '');
+    const fields = ['authorization_endpoint', 'token_endpoint', 'jwks_uri', 'registration_endpoint'];
+    if (!iss || !fields.every(k => httpsOk(env, cfg[k]))) return regPage('The LMS’s settings are incomplete', 'Your LMS didn’t send everything LTI 1.3 setup needs (issuer, sign-in, token, keys and registration addresses).');
+    // the settings must come from the LMS they describe
+    if (!(cfgUrl === iss || cfgUrl.startsWith(iss + '/'))) return regPage('The LMS’s settings don’t match', 'The settings address and the LMS it describes are different sites, so the labs didn’t connect.');
+    const pc = cfg['https://purl.imsglobal.org/spec/lti-platform-configuration'] || {};
+    const family = String(pc.product_family_code || '').toLowerCase(), product = LMS_NAMES[family] || clean(pc.product_family_code, 40) || 'LMS';
+    const B = base(env, url), host = new URL(B).host;
+    const body = {
+      application_type: 'web', response_types: ['id_token'], grant_types: ['implicit', 'client_credentials'],
+      initiate_login_uri: B + '/lti/login', redirect_uris: [B + '/lti/launch'], client_name: 'Theatre Design Labs', jwks_uri: B + '/lti/jwks',
+      client_uri: hub(env), policy_uri: 'https://lightlab.mchstheatre.com/about.html', tos_uri: 'https://lightlab.mchstheatre.com/about.html',
+      token_endpoint_auth_method: 'private_key_jwt',
+      scope: ['https://purl.imsglobal.org/spec/lti-ags/scope/score', 'https://purl.imsglobal.org/spec/lti-ags/scope/lineitem'].filter(x => !Array.isArray(cfg.scopes_supported) || cfg.scopes_supported.includes(x)).join(' '),
+      'https://purl.imsglobal.org/spec/lti-tool-configuration': {
+        domain: host, target_link_uri: B + '/lti/launch', description: 'Free lighting, sound, props, scenic, costume and stage management design labs for theatre classes.',
+        claims: ['iss', 'sub', 'name', 'given_name', 'family_name', 'email'],
+        messages: [
+          { type: 'LtiDeepLinkingRequest', target_link_uri: B + '/lti/launch', label: 'Theatre Labs', placements: ['ContentArea', 'link_selection', 'assignment_selection'], supported_types: ['ltiResourceLink'] },
+          { type: 'LtiResourceLinkRequest', target_link_uri: B + '/lti/launch', label: 'Theatre Labs' }],
+      },
+    };
+    let out;
+    try {
+      const x = await fetch(cfg.registration_endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(regTok ? { Authorization: 'Bearer ' + regTok } : {}) }, body: JSON.stringify(body) });
+      out = await x.json().catch(() => ({}));
+      if (!x.ok) throw new Error('status ' + x.status + ' ' + JSON.stringify(out).slice(0, 300));
+    } catch (e) { console.error('lti reg post', String(e)); return regPage('Your LMS didn’t accept the setup', 'The labs asked your LMS to register them, and it said no. Check that you’re signed in as an LMS admin, then try the link again.'); }
+    const clientId = clean(out.client_id, 255);
+    if (!clientId) return regPage('Your LMS didn’t finish the setup', 'Your LMS didn’t send back a client ID, so the labs couldn’t save the connection.');
+    // Brightspace and others name a separate audience for grade tokens
+    const aud = httpsOk(env, cfg.authorization_server) ? clean(cfg.authorization_server, 500) : '';
+    const name = clean([r.note, product].filter(Boolean).join(' · '), 80);
+    const prev = await env.DB.prepare('SELECT id FROM lti_platforms WHERE iss=? AND client_id=?').bind(iss, clientId).first();
+    const pid = prev ? prev.id : rid(12);
+    if (prev) await env.DB.prepare('UPDATE lti_platforms SET name=?,auth_url=?,token_url=?,jwks_url=?,token_aud=? WHERE id=?').bind(name, clean(cfg.authorization_endpoint, 500), clean(cfg.token_endpoint, 500), clean(cfg.jwks_uri, 500), aud, pid).run();
+    else await env.DB.prepare('INSERT INTO lti_platforms (id,name,iss,client_id,auth_url,token_url,jwks_url,token_aud,created) VALUES (?,?,?,?,?,?,?,?,?)').bind(pid, name, iss, clientId, clean(cfg.authorization_endpoint, 500), clean(cfg.token_endpoint, 500), clean(cfg.jwks_uri, 500), aud, Date.now()).run();
+    await env.DB.prepare('UPDATE lti_regs SET used=?,platform_id=? WHERE id=?').bind(Date.now(), pid, r.id).run();
+    const after = family === 'moodle' ? ' In Moodle, find <b>Theatre Design Labs</b> under Manage tools and click <b>Activate</b>. Then, in a course, add an <b>External tool</b> activity and choose it.' : family === 'canvas' ? ' In Canvas, turn the new developer key <b>On</b>, copy its Client ID, and add the app to your account or course with <b>Settings → Apps → + App → By Client ID</b>.' : ' Your LMS may ask you to review and turn on the new tool before teachers can use it.';
+    return regPage('The Theatre Labs are connected', `${esc(product)} at ${esc(iss)} is now connected.${after}`, true);
   }
   return async function ltiRoute(req, env, url, seg, m) {
     const p = seg[1];
@@ -229,6 +307,8 @@ export function makeLti(H) {
       return json({ links, contexts: ctx });
     }
     if (p === 'platforms') return platforms(req, env, url, m, seg[2]);
+    if (p === 'regs') return regs(req, env, url, m, seg[2]);
+    if (p === 'register' && m === 'GET') return register(req, env, url, seg[2]);
     bad('Not found.', 404);
   };
 }
