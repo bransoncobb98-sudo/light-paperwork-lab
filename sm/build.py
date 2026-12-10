@@ -1,0 +1,135 @@
+# Builds Stage Management Lab (sm/public/index.html) from Light Lab's index.html (accounts, saving,
+# sharing, history, classes, tutorial engine) plus the stage management pages in sm/src/.
+# Run: python3 sm/build.py
+import re,os
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+D=os.path.join(ROOT,'sm','src')+'/'
+L0=open(os.path.join(ROOT,'index.html')).read()
+lines=L0.split('\n')
+def sec(a):
+    i=next(k for k,l in enumerate(lines) if l.startswith(a));j=next((k for k,l in enumerate(lines) if k>i and l.startswith('// ----------')),len(lines))
+    return '\n'.join(lines[i:j])
+def must(s,a,b,cnt=1):
+    assert s.count(a)==cnt,(a[:80],s.count(a));return s.replace(a,b)
+css=L0[L0.index('<style>')+7:L0.index('</style>')]
+css+='''
+.app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}
+.callcard{border:2px solid var(--blue);border-radius:12px;padding:12px 16px;background:var(--bg)}.callcard.empty{border-style:dashed;color:var(--mut)}.cch{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:17px;font-weight:600}.ccd{font:700 22px Barlow,sans-serif;color:var(--blue)}.ccw{margin:6px 0 0}
+.pill{display:inline-block;border:1px solid var(--rule);border-radius:999px;padding:1px 9px;margin:2px 0;font-size:13px;background:color-mix(in srgb,var(--blue) 8%,var(--bg))}.pill.bad{border-color:#c8005a;background:#c8005a22;color:#a0004a;font-weight:600}
+.addwho{display:inline-flex;gap:6px;align-items:center;font-size:13px;margin-left:6px}.addwho select{min-height:30px;width:auto}
+label.ck.chipck{display:inline-flex;min-height:34px;width:auto;color:var(--ink);align-items:center;gap:4px;border:1px solid var(--rule);border-radius:999px;padding:2px 10px;margin:2px;font-size:13px;cursor:pointer}label.ck.chipck input{margin:0;width:auto;min-height:0}.rhs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:6px 10px}
+.agrid td,.agrid th{text-align:center;padding:3px}.agrid td:first-child,.agrid th:first-child{text-align:left;white-space:nowrap}.agrid th small{display:block;color:var(--mut);font-weight:400}.agrid button.ck{min-width:40px;min-height:34px;border:1.5px dashed var(--rule);border-radius:8px;background:transparent;color:var(--ink);font-weight:700;cursor:pointer}.agrid button.ck.on{border:2px solid var(--blue);background:color-mix(in srgb,var(--blue) 16%,var(--bg))}
+.lg{display:inline-flex;gap:4px;margin:3px 8px 3px 0}.lg input{width:5em}.lg input+input{width:9em}
+.pgtabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pgtabs button[aria-pressed=true]{background:var(--blue);color:var(--bg)}
+table.pb td{vertical-align:top}.pb td.sl{white-space:pre-wrap;font-family:"Courier New",monospace;font-size:14px;max-width:34em}.pb tr.sel td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.cues{display:flex;flex-wrap:wrap;gap:3px;align-items:center}.cue{border:1.5px solid var(--dc);color:var(--dc);background:var(--bg);border-radius:6px;padding:1px 6px;font:600 12px Barlow,sans-serif;cursor:pointer;min-height:26px}.cue.k-go{background:var(--dc);color:#fff}.cue.k-warn{border-style:dashed}.addcue{border:1px dashed var(--rule);background:transparent;color:var(--blue);border-radius:6px;font-size:12px;cursor:pointer;min-height:26px;padding:0 6px}
+.cform{display:flex;flex-wrap:wrap;gap:8px;align-items:end;border:2px solid var(--blue);border-radius:10px;padding:10px;margin:6px 0}.cform label{display:grid;gap:2px;font-size:12px}.cform input,.cform select{min-height:36px}
+.gt input,.gt select{width:100%;min-width:0}.gt td{vertical-align:top}
+tr.flash td{animation:fl 1.6s}@keyframes fl{0%{background:color-mix(in srgb,var(--acc) 30%,transparent)}}
+'''
+dlg=re.search(r'<dialog id="delDlg">.*?</dialog>',L0,re.S).group(0)+'\n'+re.search(r'<dialog id="verDlg">.*?</dialog>',L0,re.S).group(0)+'\n'+re.search(r'<dialog id="signin">.*?</dialog>',L0,re.S).group(0)
+dlg=dlg.replace('Sign in to Theatre Lighting Design &amp; Paperwork Lab','Sign in to SM Lab').replace("Your shows save to your account, so they're there on any computer.","Your shows save to your account, so they're there on any computer. It’s the same account as Light Lab, Sound Lab and Props Lab.")
+foot=re.search(r'<footer class="foot">.*?</footer>',L0).group(0)
+body='''<header class="top band"><div class="wrap">
+ <div class="tbar">
+  <div><p class="app">Theatre Stage Management &amp; Paperwork Lab<a class="sib" href="https://lightlab.mchstheatre.com/">Light Lab →</a><a class="sib" href="https://soundlab.mchstheatre.com/">Sound Lab →</a><a class="sib" href="https://propslab.mchstheatre.com/">Props Lab →</a></p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample prompt book with a couple of deliberate mistakes for the Check page. Start your own under Show &amp; settings.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
+  <div class="acts"><span class="status" id="status" aria-live="polite"></span><button class="hb" id="undo" disabled>Undo</button><button class="hb" id="verBtn" title="Saved versions of this show">History</button>
+   <details class="menu" id="menu"><summary>Export &amp; import</summary><div class="pop">
+    <small>Print</small>
+    <button data-x="binder"><b>Whole prompt book</b></button><button data-x="calendar">Rehearsal calendar</button><button data-x="castlist">Cast list</button><button data-x="contacts">Contact sheet</button><button data-x="signin">Sign-in sheet</button><button data-x="location">Scenic/location breakdown</button><button data-x="actorscene">Actor scene breakdown</button><button data-x="blocking">Blocking script</button><button data-x="calling">Calling script</button><button data-x="reports">All reports</button><button data-x="g:propt">Prop tracking</button><button data-x="g:cost">Costume tracking</button><button data-x="g:lx">Light cue sheet</button><button data-x="g:sq">Sound cue sheet</button>
+    <small>Share</small><button id="shareLinkMenu">Share a view-only link…</button>
+    <small>Download</small><button data-x="json">Show file backup (.json)</button>
+    <small>Bring in</small><button data-x="open">Open a show file…</button>
+   </div></details>
+   <button class="hb solid" id="signinBtn" hidden>Sign in</button>
+   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="acctClasses"><b>My classes &amp; grading</b></button><button id="acctExport">Download my data</button><button id="acctDel">Delete my account…</button><label style="padding:4px 12px;font-size:13px">Your name (teachers see this)<span style="display:flex;gap:6px;margin-top:4px"><input id="myName" maxlength="80" autocomplete="name" style="flex:1;min-height:38px"><button class="btn sm" id="myNameSave" style="all:revert;min-height:38px;padding:0 10px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--bg);font:600 14px Barlow,sans-serif;cursor:pointer">Save</button></span></label><button id="signoutBtn">Sign out</button></div></details>
+  </div>
+ </div>
+ <div class="revbar" id="revBar" hidden></div>
+ <div class="revbar collab" id="collabBar" hidden></div>
+ <div class="revbar" id="viewBar" hidden></div>
+ <div class="figs" id="figs"></div>
+</div></header>
+<section class="plotband band"><div class="wrap">
+ <div class="plothead"><h2>Next daily call</h2><p>The next rehearsal on the calendar. Print it for the callboard or copy it for a group text.</p>
+ <div class="pctl"><button class="btn sm" data-t="cal">Calendar</button><button class="btn sm" data-t="reports">Reports</button><button class="btn sm" data-t="book">Prompt book</button></div></div>
+ <div id="callBoard"></div>
+</div></section>
+<div class="shell" id="shell"><nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
+<main class="band"><div class="wrap" id="view"></div></main></div>
+FOOT
+<div id="lists" hidden></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+DIALOGS'''
+body=body.replace('FOOT',foot).replace('DIALOGS',dlg)
+# script parts
+pro='''const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
+const clone=o=>JSON.parse(JSON.stringify(o));
+'''
+state='''// ---------- state ----------
+let show,lib={},hist=[],tab='cal',sel=null,dirty=false,db=null,uid=null,dl=null,saveT=null,busy=false,again=false,delArm=null,retryT=null;
+const pend=new Set();
+const inClaude=!!(window.claude&&window.claude.use);
+const API=inClaude?'':(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\\.)mchstheatre\\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
+let acct={token:'',user:null},cfg=null;
+try{const a=JSON.parse(localStorage.getItem('lpw.acct')||'null');if(a&&a.token&&API)acct=a}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('lpw.lib')||'{}');if(v&&typeof v==='object')for(const k in v){if(v[k]&&Array.isArray(v[k].rows)&&v[k].app==='sm')lib[k]=normalize(v[k])}}catch(e){}
+const mine=()=>Object.values(lib).filter(x=>!x.owner||(acct.user&&x.owner===acct.user.id));
+const newest=()=>mine().sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
+'''
+saving=sec('// ---------- saving')
+saving=must(saving,"let printSet=true;try{printSet=localStorage.getItem('lpw.noset')!=='1'}catch(e){}\n","")
+saving=must(saving,"let navSide=false;try{navSide=localStorage.getItem('lpw.nav')==='side'}catch(e){}\n","")
+account=sec('// ---------- account')
+account=must(account,"api('GET','/shows')","api('GET','/shows?app=sm')")
+collab=sec('// ---------- working together')
+collab=must(collab,"aimDrag||pdrag||ddraw||pal||mDrag||","")
+collab=must(collab,"skip=new Set(['rows','updated','owner','_rev','_share','sample','id','cues','focus']);","skip=new Set(['rows','updated','owner','_rev','_share','sample','id','scenes','reh','pages','reports','ins','att','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties']);")
+i=collab.index(" {const bC=new Map((b.cues||[])");j=collab.index(" out.updated=Date.now();return out}")
+collab=collab[:i]+''' const mergeArr=(B,M,Tt)=>{B=B||[];M=M||[];Tt=Tt||[];const bm=new Map(B.map(x=>[x.id,x])),mm=new Map(M.map(x=>[x.id,x])),tm=new Map(Tt.map(x=>[x.id,x])),o=[];
+  Tt.forEach(tx=>{const bx=bm.get(tx.id),mx=mm.get(tx.id);if(!mx){if(bx&&S(bx)===S(tx))return;o.push(tx);return}if(!bx){o.push(mx);return}const r=Object.assign({},tx);for(const f in mx)if(S(mx[f])!==S(bx[f]))r[f]=mx[f];o.push(r)});
+  M.forEach(mx=>{if(tm.has(mx.id))return;const bx=bm.get(mx.id);if(!bx||S(bx)!==S(mx))o.push(mx)});return o};
+ ['scenes','reh','pages','reports','tasks','conf','lx','sq','propt','cost','run','fly','fight','duties'].forEach(k=>{out[k]=mergeArr(b[k],m[k],t[k])});
+ ['ins','att'].forEach(key=>{const bF=b[key]||{},mF=m[key]||{},f=Object.assign({},t[key]||{});new Set([...Object.keys(bF),...Object.keys(mF)]).forEach(k=>{if(S(mF[k])!==S(bF[k])){if(mF[k]==null)delete f[k];else f[k]=mF[k]}});out[key]=f});
+'''+collab[j:]
+hist_=sec('// ---------- revision history')
+a=hist_.index('const canon=');b=hist_.index('const verWhen=')
+hist_=hist_[:a]+hist_[b:]
+tutsec=sec('// ---------- tutorial')
+tutsec=tutsec[tutsec.index('let tutCur=null'):]
+tutsec=must(tutsec,"Work through a whole lighting design, one step at a time.","Work through a whole prompt book, one step at a time.")
+view_=sec('// ---------- view-only links')
+cross=sec('// ---------- Light Lab and Sound Lab')
+cross=must(cross,"const APP='light',","const APP='sm',")
+cls=sec('// ---------- class: turn-in and teacher review')
+cls=cls.replace('Clicking an instrument on the plot picks it for a note. ','').replace('Notes on instruments','Notes on people').replace('${show.rows.length} instruments','${show.rows.length} people').replace('look through every tab (plot, paperwork, magic sheet, Check)','look through every page (calendar, prompt book, reports, Check)')
+cls=cls.replace('Look through every tab (plot, paperwork, magic sheet, Check), then grade here.','Look through every page (calendar, prompt book, reports, tracking, Check), then grade here.')
+cls=cls.replace("placeholder=\"Note, e.g. This should be R33, not R02\"","placeholder=\"Note, e.g. Add a standby before LX 12\"").replace('<option value="">General note</option>','<option value="">General note</option>')
+boot=sec('// ---------- boot')
+boot=boot[:boot.rindex('\n}\n</script>')]
+boot=must(boot,"renderAll();\n","show=newest()||sample();if(!newest()){try{if(!localStorage.getItem('lpw.tut'))tab='learn'}catch(e){}}\nrenderAll();\n")
+boot=boot.replace("status(mine().length?'Opened your last show':'Sample show loaded');","status(mine().length?'Opened your last show':'Sample show loaded');")
+# infra events lines
+ev=sec('// ---------- events')
+evl=ev.split('\n')
+def grab(start,stop):
+    i=next(k for k,l in enumerate(evl) if l.startswith(start));j=next(k for k,l in enumerate(evl) if k>i and l.startswith(stop));return '\n'.join(evl[i:j])
+click=grab(" if(t.dataset.signin"," if(t.id==='undo')")
+shw='\n'.join(l for l in evl if l.startswith((" if(t.dataset.open)"," if(t.id==='newShow')"," if(t.id==='dupShow')"," if(t.id==='sampShow')"," if(t.id==='delShow')")))
+shw=shw.replace("tab='show';save();renderAll();$('#s-name').focus();$('#s-name').select();","tab='show';save();renderAll();$('#s-name').focus();$('#s-name').select();")
+acc='\n'.join(l for l in evl if l.startswith((" if(t.id==='acctClasses')"," if(t.id==='myNameSave')")))
+cm='\n'.join(l for l in evl if l.startswith(" if(t.name==='cmode'"))
+inp=ev[ev.index("document.addEventListener('input',e=>{"):ev.index("document.addEventListener('keydown',e=>{")]
+inp=inp.replace(" if(e.target.id==='q'){q=e.target.value;fillBody()}\n","").replace(" if(e.target.id==='vq'){vq=e.target.value;clearTimeout(vSearchT);vSearchT=setTimeout(loadVenues,300)}});","});")
+assert inp.strip().endswith('});'),inp[-200:]
+evs=open(D+'s3.js').read().replace('@@INFRA_CLICK@@',click).replace('@@INFRA_SHOW@@',shw).replace('@@INFRA_ACCT@@',acc).replace('@@CMODE@@',cm).replace('@@INPUT@@',inp)
+js=pro+open(D+'s1.js').read()+'\n'+state+open(D+'s2.js').read()+'\n'+evs+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+boot
+html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Stage Management &amp; Paperwork Lab</title>
+<meta property="og:type" content="website"><meta name="description" content="SM Lab: rehearsal calendars, daily calls, sign-in sheets, blocking and calling scripts, rehearsal and performance reports, and a Thespy-ready prompt book for student stage managers.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>'''+css+'</style></head><body>\n'+body+'\n<script>\n{\n'+js+'\n}\n</script>\n</body></html>\n'
+os.makedirs(os.path.join(ROOT,'sm','public'),exist_ok=True)
+open(os.path.join(ROOT,'sm','public','index.html'),'w').write(html)
+print('built',len(html))

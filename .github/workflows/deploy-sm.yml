@@ -1,0 +1,26 @@
+name: Deploy SM Lab
+
+on:
+  push:
+    branches: [main]
+    paths: ['sm/**', 'index.html', '.github/workflows/deploy-sm.yml']
+  workflow_dispatch:
+
+concurrency: deploy-sm
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rebuild SM Lab from Light Lab's shared code
+        run: python3 sm/build.py
+      - name: Deploy to smlab.mchstheatre.com
+        working-directory: sm
+        run: npx --yes wrangler@4.168.0 deploy
