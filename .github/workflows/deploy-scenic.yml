@@ -1,0 +1,26 @@
+name: Deploy Scenic Lab
+
+on:
+  push:
+    branches: [main]
+    paths: ['shared/**', 'scenic/**', 'index.html', '.github/workflows/deploy-scenic.yml']
+  workflow_dispatch:
+
+concurrency: deploy-scenic
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rebuild Scenic Lab from Light Lab's shared code
+        run: python3 scenic/build.py
+      - name: Deploy to sceniclab.mchstheatre.com
+        working-directory: scenic
+        run: npx --yes wrangler@4.168.0 deploy

@@ -21,10 +21,10 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .featlink{font:600 15px Barlow,sans-serif;margin-left:10px;color:var(--blue);vertical-align:middle}
 .gcbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px}.gch{display:inline-flex;gap:6px;align-items:center}.gcpick{display:inline-flex!important;gap:8px;align-items:center;margin:0}.gcpick select{min-height:36px}.pill{display:inline-block;border:1px solid var(--rule);border-radius:999px;padding:1px 9px;font-size:13px}.lti{border-left:5px solid var(--acc)}.ltilist{display:grid;gap:6px;margin:10px 0}.ltiopt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;cursor:pointer}.ltiopt:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}.ltiopt small{color:var(--mut)}.ltiadm{margin-top:26px}.ltiadm summary{cursor:pointer;min-height:32px}.ltiadm code{word-break:break-all;font-size:13px}.ltiadm td small{display:block;color:var(--mut)}.ltiadm h3{margin:16px 0 6px}tr.flash td{animation:fl 1.8s}@keyframes fl{0%{background:color-mix(in srgb,var(--acc) 25%,transparent)}}
 .lead2{max-width:46em;margin:6px 0 0;opacity:.92}
-.labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:6px 0 4px}
+.labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:6px 0 4px}
 .lab{border:1px solid var(--rule);border-radius:14px;background:var(--bg);padding:14px 14px 10px;display:flex;flex-direction:column;border-top:5px solid var(--lc)}
 .lab p{margin:6px 0;color:var(--mut);font-size:14px;flex:1}.lab .lh{display:flex;gap:10px;align-items:center;color:var(--lc)}.lab h3{margin:0;font:400 24px/1.1 'Architects Daughter',cursive;color:var(--ink)}.lab .lsub{margin:0;font-size:12px;flex:0;text-transform:uppercase;letter-spacing:.05em}.lab .lact{display:flex;gap:6px;flex-wrap:wrap;flex:0;margin-top:8px}.lab .lact .btn{text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
-.l-light{--lc:light-dark(#a87400,#f0c040)}.l-sound{--lc:light-dark(#1f7a8c,#5fc8dc)}.l-props{--lc:light-dark(#8a4f2a,#e0a070)}.l-sm{--lc:light-dark(#2236a8,#8fa0ff)}.l-costume{--lc:light-dark(#a0306e,#f080b8)}
+.l-light{--lc:light-dark(#a87400,#f0c040)}.l-sound{--lc:light-dark(#1f7a8c,#5fc8dc)}.l-props{--lc:light-dark(#8a4f2a,#e0a070)}.l-sm{--lc:light-dark(#2236a8,#8fa0ff)}.l-scenic{--lc:light-dark(#4f6b2a,#a8d070)}.l-costume{--lc:light-dark(#a0306e,#f080b8)}
 .labchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--lc);color:var(--lc);border-radius:999px;padding:1px 8px 1px 6px;font-size:12px;font-weight:600;white-space:nowrap}
 .shead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:26px 0 8px}.shead h2{margin:0}.filt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}.rec{display:flex;gap:10px;align-items:center;border:1px solid var(--rule);border-left:5px solid var(--lc);border-radius:10px;padding:10px 12px;color:var(--ink);text-decoration:none;background:var(--bg)}.rec:hover{border-color:var(--lc)}.rec svg{color:var(--lc);flex:none}.rec b{display:block}.rec small{color:var(--mut)}
@@ -49,7 +49,7 @@ html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 <style>{css}</style></head><body>
 <header class="top band"><div class="wrap">
  <div class="tbar">
-  <div><p class="app">Free for any teacher or theatre student</p><h1>Theatre Design &amp; Paperwork Labs</h1><p class="lead2">Five free labs for lighting, sound, props, stage management and costumes. One account works in all of them.</p></div>
+  <div><p class="app">Free for any teacher or theatre student</p><h1>Theatre Design &amp; Paperwork Labs</h1><p class="lead2">Six free labs for lighting, sound, props, stage management, costumes and scenic construction. One account works in all of them.</p></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
    <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button></div></details>
@@ -80,7 +80,8 @@ ICON={'light':'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1
  'sound':'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
  'props':'<path d="M5 8h11v5a5.5 5.5 0 0 1-11 0V8z"/><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16M4 21h13"/>',
  'sm':'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>',
- 'costume':'<path d="M12 6a2 2 0 1 1 2 2c-1 0-2 .6-2 1.6V10L3.5 16.2c-.9.7-.4 1.8.6 1.8h15.8c1 0 1.5-1.1.6-1.8L12 10"/>'}
+ 'costume':'<path d="M12 6a2 2 0 1 1 2 2c-1 0-2 .6-2 1.6V10L3.5 16.2c-.9.7-.4 1.8.6 1.8h15.8c1 0 1.5-1.1.6-1.8L12 10"/>',
+ 'scenic':'<path d="M3 9h18M5 9l-2 11M19 9l2 11M9 9l-1.5 11M15 9l1.5 11M6.5 15h11"/>'}
 ico=lambda k,n=34:f'<svg class="ico" viewBox="0 0 24 24" width="{n}" height="{n}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{ICON[k]}</svg>'
 FEAT=[
  ('light','Light Lab','Lighting design','lightlab.mchstheatre.com','Draw a light plot, and every piece of lighting paperwork fills in from it.',[
@@ -117,7 +118,13 @@ FEAT=[
   ('Running the show',['Wardrobe run sheet, laundry and maintenance plan, and a rack list of each actor’s costumes in order']),
   ('Budget',['Expenses with photos of receipts, and the estimated cost of what’s still needed']),
   ('Festival',['A Thespy packet: up to five renderings with title blocks, design statement, research, sketches, budget and costume plot']),
-  ('Checking',['A Check page for actors in two places at once, quick changes with no dresser, and the budget'])])]
+  ('Checking',['A Check page for actors in two places at once, quick changes with no dresser, and the budget'])]),
+ ('scenic','Scenic Lab','Scenic construction','sceniclab.mchstheatre.com','Build it in 3D first, then hand the shop exactly what to cut and buy.',[
+  ('Build in 3D',['Place 2×4, 2×6, 4×4, plywood, lauan and Masonite pieces in 3D; they snap against the boards they touch','Miter and bevel end cuts, notches and cutouts drawn right on the board','Measure the gap between any two faces','Select, move, duplicate and link pieces into assemblies']),
+  ('Shop paperwork',['Cut list grouped by stock, size and cuts','Purchase list that packs every cut onto 8, 10, 12 or 16 ft boards and 4 × 8 sheets','Build drawings: an overview plus front, top and side views, printed with the cut list']),
+  ('Reuse',['Save standard parts, like a 4 × 8 platform or a flat frame, and insert them into any build']),
+  ('Checking',['A Check page for pieces that touch nothing and would fall, boards longer than 16 ft, and panels bigger than a sheet']),
+  ('Credit',['The 3D build bench is based on the Lumber Drafting Bench by Kasey Willeby, used with permission'])])]
 SHARED=[('Free, for anyone','Any teacher or theatre student can use the labs. Signing in is optional: without an account, work saves on your device.'),
  ('One account everywhere','Sign in with Google or an emailed code, and your shows are saved to your account and open on any computer.'),
  ('Classes and grading','Teachers make a class and give students its code. Make assignments for any lab, with rubrics, and grade them on this site or inside the lab, with notes right on the student’s design.'),
@@ -145,7 +152,7 @@ feat=f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 .shared{{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}}.shared div{{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:var(--bg)}}.shared b{{display:block;margin-bottom:2px}}
 .app a{{color:inherit}}
 </style></head><body>
-<header class="top band"><div class="wrap"><div class="tbar"><div><p class="app"><a href="./">← All labs</a></p><h1>What the labs can do</h1><p class="lead2">Five free labs for theatre students and teachers. Here’s everything in each one.</p></div></div></div></header>
+<header class="top band"><div class="wrap"><div class="tbar"><div><p class="app"><a href="./">← All labs</a></p><h1>What the labs can do</h1><p class="lead2">Six free labs for theatre students and teachers. Here’s everything in each one.</p></div></div></div></header>
 <main class="band"><div class="wrap">
 <nav class="fnav" aria-label="Labs">{''.join(f'<a class="l-{k}" href="#{k}">{ico(k,18)}{n}</a>' for k,n,*_ in FEAT)}<a class="l-sm" href="#all">In every lab</a></nav>
 {''.join(f"""<section class="flab l-{k}" id="{k}"><div class="flh"><div>{ico(k)}<h2>{n}<small>{sub}</small></h2></div><span class="tool" style="margin:0"><a class="btn pri" href="https://{host}/">Open {n}</a><a class="btn" href="https://{host}/?new=1">New show</a></span></div><p>{tag}</p>{IMPORT if k=='sm' else ''}<div class="fgroups">{''.join(f'<div><h3>{g}</h3><ul>{"".join(f"<li>{x}</li>" for x in items)}</ul></div>' for g,items in groups)}</div></section>""" for k,n,sub,host,tag,groups in FEAT)}

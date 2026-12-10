@@ -6,12 +6,14 @@ const ICON={light:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3
  sound:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
  props:'<path d="M5 8h11v5a5.5 5.5 0 0 1-11 0V8z"/><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16M4 21h13"/>',
  sm:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>',
- costume:'<path d="M12 6a2 2 0 1 1 2 2c-1 0-2 .6-2 1.6V10L3.5 16.2c-.9.7-.4 1.8.6 1.8h15.8c1 0 1.5-1.1.6-1.8L12 10"/>'};
+ costume:'<path d="M12 6a2 2 0 1 1 2 2c-1 0-2 .6-2 1.6V10L3.5 16.2c-.9.7-.4 1.8.6 1.8h15.8c1 0 1.5-1.1.6-1.8L12 10"/>',
+ scenic:'<path d="M3 9h18M5 9l-2 11M19 9l2 11M9 9l-1.5 11M15 9l1.5 11M6.5 15h11"/>'};
 const LABS=[['light','Light Lab','Lighting design','Light plots, channel hookups, cue sheets, focus charts and console export.','lightlab.mchstheatre.com',8080],
  ['sound','Sound Lab','Sound design','Sound cue sheets, speaker plots, mic plots and signal flow.','soundlab.mchstheatre.com',8081],
  ['props','Props Lab','Props design','Props lists, tracking, prop tables, shopping and the build log.','propslab.mchstheatre.com',8082],
  ['sm','SM Lab','Stage management','Rehearsal calendars, daily calls, blocking and calling scripts, reports.','smlab.mchstheatre.com',8083],
- ['costume','Costume Lab','Costume design','Looks and renderings, costume plots, measurements and quick changes.','costumelab.mchstheatre.com',8084]];
+ ['costume','Costume Lab','Costume design','Looks and renderings, costume plots, measurements and quick changes.','costumelab.mchstheatre.com',8084],
+ ['scenic','Scenic Lab','Scenic construction','Build platforms, flats and set pieces in 3D, then print cut lists, purchase lists and build drawings.','sceniclab.mchstheatre.com',8086]];
 const LAB=Object.fromEntries(LABS.map(l=>[l[0],l]));
 const local=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
 const appURL=a=>{const l=LAB[a]||LAB.light;return local?`http://127.0.0.1:${l[5]}/`:`https://${l[4]}/`};
@@ -21,13 +23,15 @@ const STARTER={light:[['Plot is complete and labeled',25],['Paperwork matches th
  sound:[['Cue sheet is complete',30],['Speaker and mic plots make sense for the space',25],['Signal flow is complete',15],['The design supports the play',30]],
  props:[['Props list covers the whole script',25],['Tracking and prop tables are complete',25],['Budget and sourcing are realistic',20],['Research and choices support the play',30]],
  sm:[['Calendar, calls and sign-in are kept up',20],['Blocking and calling script are complete',30],['Reports are clear and on time',30],['Prompt book is organized',20]],
- costume:[['Costume plot and quick changes are complete',25],['Renderings and research',30],['Piece list and budget',20],['The design supports the play',25]]};
+ costume:[['Costume plot and quick changes are complete',25],['Renderings and research',30],['Piece list and budget',20],['The design supports the play',25]],
+ scenic:[['The build is complete and stands up (no errors on Check)',30],['Framing is sound: toggles, legs and bracing',25],['Cut list and purchase list are accurate',25],['Build drawings are clear for the shop',20]]};
 // paperwork each lab can print (the same keys as PRINT_DOCS in each lab); 1 = ticked to start
 const DOCS={light:[['report','Plot, magic sheet and paperwork',1],['cuesheet','Cue sheet',1],['tracksheet','Tracking sheet',0],['focus','Focus charts',1],['section','Section',0],['gel','Gel cut list and templates',0]],
  sound:[['cues','Cue sheet',1],['plot','Speaker plot',1],['mics','Mic plot',1],['io','Input and output list',1],['equip','Equipment list',1],['flow','Signal flow',1],['packet','Design packet',0]],
  props:[['list','Props list',1],['preset','Preset sheet',1],['running','Running sheet',1],['tracking','Tracking grid',1],['tablemap','Prop table maps',1],['shopping','Shopping list',1],['expenses','Expense sheet',1],['binder','Festival binder',0]],
  sm:[['binder','Whole prompt book',1],['calendar','Rehearsal calendar',0],['castlist','Cast list',0],['contacts','Contact sheet',0],['signin','Sign-in sheet',0],['location','Scenic/location breakdown',0],['actorscene','Actor scene breakdown',0],['blocking','Blocking script',0],['calling','Calling script',0],['reports','All reports',0],['g:propt','Prop tracking',0],['g:cost','Costume tracking',0],['g:lx','Light cue sheet',0],['g:sq','Sound cue sheet',0],['g:run','Run sheet',0]],
- costume:[['plot','Costume plot',1],['actorplot','Costume plot by actor',1],['tags','Hanger tags',0],['story','Color story',1],['pieces','Piece list',1],['pull','Pull list',0],['shopping','Shopping list',1],['meas','Measurements (private)',0],['g:fit','Fitting schedule',1],['g:alt','Alterations',0],['qc','Quick-change plot',1],['rack','Rack list',1],['g:run','Wardrobe run sheet',1],['expenses','Expense sheet',1],['renderings','Renderings',1],['packet','Thespy packet',0]]};
+ costume:[['plot','Costume plot',1],['actorplot','Costume plot by actor',1],['tags','Hanger tags',0],['story','Color story',1],['pieces','Piece list',1],['pull','Pull list',0],['shopping','Shopping list',1],['meas','Measurements (private)',0],['g:fit','Fitting schedule',1],['g:alt','Alterations',0],['qc','Quick-change plot',1],['rack','Rack list',1],['g:run','Wardrobe run sheet',1],['expenses','Expense sheet',1],['renderings','Renderings',1],['packet','Thespy packet',0]],
+ scenic:[['cut','Cut list',1],['buy','Purchase list',1],['drawings','Build drawings',0]]};
 let fm=null,pOpen=false,pBusy='',pSel=new Set(),pDocs=Object.fromEntries(Object.entries(DOCS).map(([k,v])=>[k,new Set(v.filter(d=>d[2]).map(d=>d[0]))]));
 // ---------- state ----------
 let lti={dest:null,cls:{},admin:null,busy:'',admOpen:false,arm:null},acct={},cfg=null,recent=null,cls=null,detail={},tCur=null,aCur=null,gOpen=null,form=null,recF='all',showAll=false,teachOpen=false;
