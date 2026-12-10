@@ -370,7 +370,8 @@ function sample(){const s=blankShow('Our Town');Object.assign(s,{sample:true,des
 let show,lib={},hist=[],tab='cues',sel=null,dirty=false,db=null,uid=null,dl=null,saveT=null,busy=false,again=false,delArm=null,retryT=null;
 const pend=new Set();
 const inClaude=!!(window.claude&&window.claude.use);
-const API=inClaude?'':(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
+const PRINTER=(()=>{try{return new URLSearchParams(location.search).has('printer')&&window.parent!==window}catch(e){return false}})();
+const API=inClaude||PRINTER?'':(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
 let acct={token:'',user:null},cfg=null;
 try{const a=JSON.parse(localStorage.getItem('lpw.acct')||'null');if(a&&a.token&&API)acct=a}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('lpw.lib')||'{}');if(v&&typeof v==='object')for(const k in v){if(v[k]&&Array.isArray(v[k].rows)&&v[k].app==='sound')lib[k]=normalize(v[k])}}catch(e){}
@@ -617,6 +618,8 @@ function diffShows(a,b){b=normalize(clone(b));const out=[],S=o=>JSON.stringify(o
  cmp('cue',a.rows,b.rows,c=>c.n||'?');cmp('speaker',a.speakers,b.speakers,spkName);cmp('actor',a.cast,b.cast,c=>c.actor||c.char||'');cmp('scene',a.scenes,b.scenes,c=>c.name);cmp('input',a.inputs,b.inputs,x=>x.ch+' '+x.name);cmp('output',a.outputs,b.outputs,x=>x.out+' '+x.name);
  if(S(a.mp)!==S(b.mp))out.push('Mic plot assignments changed');if(S(a.flow)!==S(b.flow))out.push('Signal flow changed');if(S(a.packet)!==S(b.packet))out.push('Design packet text changed');if(S(a.room)!==S(b.room))out.push('Theatre size changed');
  ['name','designer','venue','dates'].forEach(k=>{if((a[k]||'')!==(b[k]||''))out.push(`${k==='name'?'Title':k[0].toUpperCase()+k.slice(1)}: ${a[k]||'blank'} → ${b[k]||'blank'}`)});return out}
+
+const PRINT_DOCS=[['cues','Cue sheet',1],['plot','Speaker plot',1],['mics','Mic plot',1],['io','Input and output list',1],['equip','Equipment list',1],['flow','Signal flow',1],['packet','Design packet',0]].map(([k,l,d])=>[k,l,()=>k==='flow'&&!show.flow.blocks.length?'':printHTML(k),d]);
 
 // ---------- saving ----------
 const mode=()=>inClaude&&db?'claude':acct.user?'account':'local';
@@ -1130,6 +1133,15 @@ document.addEventListener('keydown',e=>{const t=e.target,typing=/INPUT|SELECT|TE
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&t.dataset.ck){t.style.height='auto';t.style.height=Math.min(160,t.scrollHeight)+'px'}});
 
+// ---------- print service for the landing page ----------
+// When the landing page (labs.mchstheatre.com) loads a lab in a hidden frame with ?printer, the lab builds
+// printable paperwork for shows the landing page sends it, and sends the pages back. Nothing is saved.
+const HUB_ORIGINS=['https://labs.mchstheatre.com','http://127.0.0.1:8085','http://localhost:8085'];
+if(PRINTER){addEventListener('message',e=>{if(!HUB_ORIGINS.includes(e.origin))return;const m=e.data||{};
+ if(m.type!=='lpw-print')return;const keep=show,out=[];let err='';
+ try{show=normalize(clone(m.show));PRINT_DOCS.filter(d=>!Array.isArray(m.docs)||m.docs.includes(d[0])).forEach(d=>{try{const h=d[2]();if(h)out.push({key:d[0],label:d[1],html:h})}catch(x){err=d[1]+': '+(x&&x.message||x)}})}catch(x){err=String(x&&x.message||x)}
+ show=keep;e.source.postMessage({type:'lpw-printed',id:m.id,app:APP,docs:out,err},e.origin)});
+ try{parent.postMessage({type:'lpw-ready',app:APP},'*')}catch(e){}}
 // ---------- boot ----------
 show=newest()||sample();if(!newest()){try{if(!localStorage.getItem('lpw.tut'))tab='learn'}catch(e){}}
 renderAll();

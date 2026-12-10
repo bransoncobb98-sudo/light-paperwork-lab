@@ -92,3 +92,5 @@ Serve the site with `python3 -m http.server 8080`. In the browser console run `l
 
 
 **Landing page:** labs.mchstheatre.com (`hub/`) lists all five labs, a signed-in person's recent projects from every lab (`GET /recent`), their classes and assignments, and lets teachers make assignments for any lab and grade them. `hub/build.py` takes Light Lab's styles, sign-in dialog and footer. Labs accept `?open=<show id>`, `?new=1` and `?tab=class` links from it.
+
+**Printing from the landing page:** the landing page loads each lab in a hidden frame with `?printer`. The lab's print service (the `print service` section, copied into every lab by its build) takes a show posted from labs.mchstheatre.com, builds the paperwork listed in that lab's `PRINT_DOCS` without saving anything, and posts the pages back. The landing page puts each document in its own shadow root with its own named `@page`, so one printout keeps each document's page direction.

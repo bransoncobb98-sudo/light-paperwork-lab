@@ -27,6 +27,13 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .tt{margin-top:10px}.st{display:inline-block;border-radius:999px;padding:1px 9px;font-size:13px;font-weight:600}.st-todo{background:var(--rule);color:var(--ink)}.st-late{background:#c8005a22;color:#a0004a}.st-in{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}.st-done{background:color-mix(in srgb,var(--okc) 18%,transparent);color:var(--okc)}
 .gpanel>td{background:color-mix(in srgb,var(--blue) 4%,transparent)}.gp{padding:4px 2px}.pts{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.pts input{width:4.5em}
 .hero{margin-top:20px}.hero p{max-width:46em}.badge{display:inline-block;background:var(--acc);color:#fff;border-radius:999px;font-size:11px;padding:0 6px;margin-left:2px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.pcol{border:1px solid var(--rule);border-top:4px solid var(--lc);border-radius:10px;padding:8px 10px;background:var(--bg)}.pch{display:flex;justify-content:space-between;align-items:center;margin:0 0 4px}
+label.pck2{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:14px;cursor:pointer}label.pck2 input{margin-top:3px;width:auto;min-height:0}label.pck2 small{display:block;color:var(--mut);font-size:12px}.pdocs{margin-top:6px;border-top:1px solid var(--rule);padding-top:4px}.pdocs summary{cursor:pointer;font-size:13px;color:var(--blue);font-weight:600}
+.pframe{position:fixed;left:-12000px;top:0;width:1200px;height:900px;border:0;opacity:0;pointer-events:none}
+#printArea{position:fixed;inset:0;z-index:60;overflow:auto;background:#d9dce8;padding:0 0 40px;color:#111}body.pv{overflow:hidden}
+.ptool{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;background:var(--bg);color:var(--ink);padding:10px 20px;border-bottom:1px solid var(--rule)}
+.pdoc{display:block;background:#fff;width:8.5in;max-width:calc(100% - 24px);margin:16px auto 0;padding:.4in;box-shadow:0 2px 10px #0003;box-sizing:border-box;color:#111;color-scheme:light}.pdoc.land{width:11in}.pdoc.toc{font:12pt/1.5 Helvetica,Arial,sans-serif}.pdoc.toc h1{font:400 30pt 'Architects Daughter',cursive;color:#2236a8;margin:0}.pdoc.toc small{color:#4b547a}
+@media print{body.pv>*:not(#printArea){display:none!important}body.pv{overflow:visible;background:#fff}#printArea{position:static;overflow:visible;background:#fff;padding:0}.ptool{display:none}.pdoc,.pdoc.land{width:auto;max-width:none;margin:0;padding:0;box-shadow:none}.pdoc+.pdoc{break-before:page}}
 @media(max-width:640px){.atable thead{display:none}.atable tr{display:block;border-bottom:1px solid var(--rule);padding:6px 0}.atable td{display:block;border:0;padding:3px 4px}.atable .r{text-align:left;white-space:normal}.atable .c{text-align:left}.joinrow input{width:9em}}
 '''
 html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Design &amp; Paperwork Labs</title>
@@ -49,6 +56,7 @@ html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 </div></main>
 {foot}
 {signin}
+<div id="printArea" hidden></div><style id="pvPages"></style>
 <script>
 {{
 {open(os.path.join(ROOT,'hub','src','hub.js')).read()}

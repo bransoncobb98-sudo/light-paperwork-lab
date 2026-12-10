@@ -72,7 +72,8 @@ state='''// ---------- state ----------
 let show,lib={},hist=[],tab='list',sel=null,dirty=false,db=null,uid=null,dl=null,saveT=null,busy=false,again=false,delArm=null,retryT=null;
 const pend=new Set();
 const inClaude=!!(window.claude&&window.claude.use);
-const API=inClaude?'':(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\\.)mchstheatre\\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
+const PRINTER=(()=>{try{return new URLSearchParams(location.search).has('printer')&&window.parent!==window}catch(e){return false}})();
+const API=inClaude||PRINTER?'':(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\\.)mchstheatre\\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
 let acct={token:'',user:null},cfg=null;
 try{const a=JSON.parse(localStorage.getItem('lpw.acct')||'null');if(a&&a.token&&API)acct=a}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('lpw.lib')||'{}');if(v&&typeof v==='object')for(const k in v){if(v[k]&&Array.isArray(v[k].rows)&&v[k].app==='props')lib[k]=normalize(v[k])}}catch(e){}
@@ -107,6 +108,7 @@ cls=sec('// ---------- class: turn-in and teacher review')
 cls=cls.replace('Clicking an instrument on the plot picks it for a note. ','').replace('Notes on instruments','Notes on props').replace('${show.rows.length} instruments','${show.rows.length} props').replace('look through every tab (plot, paperwork, magic sheet, Check)','look through every tab (props list, tracking, prop tables, budget, Check)')
 cls=cls.replace('Look through every tab (plot, paperwork, magic sheet, Check), then grade here.','Look through every page (props list, tracking, prop tables, budget, Check), then grade here.')
 cls=cls.replace("placeholder=\"Note, e.g. This should be R33, not R02\"","placeholder=\"Note, e.g. This prop needs a safety plan\"").replace('<option value="">General note</option>','<option value="">General note</option>')
+psvc=sec('// ---------- print service')
 boot=sec('// ---------- boot')
 boot=boot[:boot.rindex('\n}\n</script>')]
 boot=must(boot,"renderAll();\n","show=newest()||sample();if(!newest()){try{if(!localStorage.getItem('lpw.tut'))tab='learn'}catch(e){}}\nrenderAll();\n")
@@ -125,7 +127,7 @@ inp=ev[ev.index("document.addEventListener('input',e=>{"):ev.index("document.add
 inp=inp.replace(" if(e.target.id==='q'){q=e.target.value;fillBody()}\n","").replace(" if(e.target.id==='vq'){vq=e.target.value;clearTimeout(vSearchT);vSearchT=setTimeout(loadVenues,300)}});","});")
 assert inp.strip().endswith('});'),inp[-200:]
 evs=open(D+'p3.js').read().replace('@@INFRA_CLICK@@',click).replace('@@INFRA_SHOW@@',shw).replace('@@INFRA_ACCT@@',acc).replace('@@CMODE@@',cm).replace('@@INPUT@@',inp)
-js=pro+open(D+'p1.js').read()+'\n'+state+open(D+'p2.js').read()+'\n'+evs+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+boot
+js=pro+open(D+'p1.js').read()+'\n'+state+open(D+'p2.js').read()+'\n'+evs+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+psvc+'\n'+boot
 html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Props Design &amp; Paperwork Lab</title>
 <meta property="og:type" content="website"><meta name="description" content="Props Lab: props lists, scene-by-scene tracking, prop table layouts and labels, budgets with receipts, build logs and festival binders for theatre students.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">

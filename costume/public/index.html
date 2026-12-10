@@ -442,7 +442,8 @@ function drawPlot(){const b=$('#story');if(!b)return;const sc=show.scenes,cs=sho
 let show,lib={},hist=[],tab='chars',sel=null,dirty=false,db=null,uid=null,dl=null,saveT=null,busy=false,again=false,delArm=null,retryT=null;
 const pend=new Set();
 const inClaude=!!(window.claude&&window.claude.use);
-const API=inClaude?'':(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
+const PRINTER=(()=>{try{return new URLSearchParams(location.search).has('printer')&&window.parent!==window}catch(e){return false}})();
+const API=inClaude||PRINTER?'':(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
 let acct={token:'',user:null},cfg=null;
 try{const a=JSON.parse(localStorage.getItem('lpw.acct')||'null');if(a&&a.token&&API)acct=a}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('lpw.lib')||'{}');if(v&&typeof v==='object')for(const k in v){if(v[k]&&Array.isArray(v[k].rows)&&v[k].app==='costume')lib[k]=normalize(v[k])}}catch(e){}
@@ -743,6 +744,8 @@ const TUT=[
   {id:'vlink',t:'Share a view-only link',d:'Under Show &amp; settings, a view-only link lets your director and stage manager see the designs. Measurements are left out.',go:['show','#linkBox'],done:()=>!!linkInfo[show.id]},
   {id:'turnin',t:'Join your class and turn it in',d:'Open the menu under your name and choose <b>My classes &amp; grading</b>.',go:['acct','#acctName']}]}];
 const GLOSS=[['Look','One complete costume, top to toe. A character may have several.'],['Costume plot','A chart of which look each character wears in every scene.'],['Rendering','A full-color drawing of a costume on the character.'],['Swatch','A small sample of the actual fabric, attached to the rendering.'],['Color story','How the colors of the costumes move through the play, scene by scene.'],['Quick change','A costume change with very little time, usually just offstage, often with a dresser helping.'],['Dresser','A crew member who helps actors change during the show.'],['Pull','Take a costume from the theatre’s stock instead of buying or building it.'],['Fitting','A session where the actor tries on the costume so it can be altered to fit.'],['Croquis','A template figure that designers draw costumes over.'],['Period','The time in history the play is set in, and the clothes that go with it.'],['Rigging','Changing how a costume fastens (magnets, hook and loop, zippers) to make a quick change faster.'],['Rack list','Each actor’s costumes in the order they wear them, hung on the rack that way.'],['Doubling','One actor playing more than one character.']];
+
+const PRINT_DOCS=[['plot','Costume plot',1],['story','Color story',1],['pieces','Piece list',1],['pull','Pull list',0],['shopping','Shopping list',1],['meas','Measurements (private)',0],['g:fit','Fitting schedule',1],['g:alt','Alterations',0],['qc','Quick-change plot',1],['rack','Rack list',1],['g:run','Wardrobe run sheet',1],['expenses','Expense sheet',1],['renderings','Renderings',1],['packet','Thespy packet',0]].map(([k,l,d])=>[k,l,()=>k==='renderings'&&!rendLooks().length?'':printHTML(k),d]);
 
 // ---------- saving ----------
 const mode=()=>inClaude&&db?'claude':acct.user?'account':'local';
@@ -1111,6 +1114,15 @@ async function clsAct(t){
  if(id==='rvDraft'){saveRev(!rev.sub.returned?false:false);return true}
  return false}
 
+// ---------- print service for the landing page ----------
+// When the landing page (labs.mchstheatre.com) loads a lab in a hidden frame with ?printer, the lab builds
+// printable paperwork for shows the landing page sends it, and sends the pages back. Nothing is saved.
+const HUB_ORIGINS=['https://labs.mchstheatre.com','http://127.0.0.1:8085','http://localhost:8085'];
+if(PRINTER){addEventListener('message',e=>{if(!HUB_ORIGINS.includes(e.origin))return;const m=e.data||{};
+ if(m.type!=='lpw-print')return;const keep=show,out=[];let err='';
+ try{show=normalize(clone(m.show));PRINT_DOCS.filter(d=>!Array.isArray(m.docs)||m.docs.includes(d[0])).forEach(d=>{try{const h=d[2]();if(h)out.push({key:d[0],label:d[1],html:h})}catch(x){err=d[1]+': '+(x&&x.message||x)}})}catch(x){err=String(x&&x.message||x)}
+ show=keep;e.source.postMessage({type:'lpw-printed',id:m.id,app:APP,docs:out,err},e.origin)});
+ try{parent.postMessage({type:'lpw-ready',app:APP},'*')}catch(e){}}
 // ---------- boot ----------
 show=newest()||sample();if(!newest()){try{if(!localStorage.getItem('lpw.tut'))tab='learn'}catch(e){}}
 renderAll();

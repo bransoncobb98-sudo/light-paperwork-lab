@@ -22,6 +22,13 @@ const STARTER={light:[['Plot is complete and labeled',25],['Paperwork matches th
  props:[['Props list covers the whole script',25],['Tracking and prop tables are complete',25],['Budget and sourcing are realistic',20],['Research and choices support the play',30]],
  sm:[['Calendar, calls and sign-in are kept up',20],['Blocking and calling script are complete',30],['Reports are clear and on time',30],['Prompt book is organized',20]],
  costume:[['Costume plot and quick changes are complete',25],['Renderings and research',30],['Piece list and budget',20],['The design supports the play',25]]};
+// paperwork each lab can print (the same keys as PRINT_DOCS in each lab); 1 = ticked to start
+const DOCS={light:[['report','Plot, magic sheet and paperwork',1],['cuesheet','Cue sheet',1],['tracksheet','Tracking sheet',0],['focus','Focus charts',1],['section','Section',0],['gel','Gel cut list and templates',0]],
+ sound:[['cues','Cue sheet',1],['plot','Speaker plot',1],['mics','Mic plot',1],['io','Input and output list',1],['equip','Equipment list',1],['flow','Signal flow',1],['packet','Design packet',0]],
+ props:[['list','Props list',1],['preset','Preset sheet',1],['running','Running sheet',1],['tracking','Tracking grid',1],['tablemap','Prop table maps',1],['shopping','Shopping list',1],['expenses','Expense sheet',1],['binder','Festival binder',0]],
+ sm:[['binder','Whole prompt book',1],['calendar','Rehearsal calendar',0],['castlist','Cast list',0],['contacts','Contact sheet',0],['signin','Sign-in sheet',0],['location','Scenic/location breakdown',0],['actorscene','Actor scene breakdown',0],['blocking','Blocking script',0],['calling','Calling script',0],['reports','All reports',0],['g:propt','Prop tracking',0],['g:cost','Costume tracking',0],['g:lx','Light cue sheet',0],['g:sq','Sound cue sheet',0],['g:run','Run sheet',0]],
+ costume:[['plot','Costume plot',1],['story','Color story',1],['pieces','Piece list',1],['pull','Pull list',0],['shopping','Shopping list',1],['meas','Measurements (private)',0],['g:fit','Fitting schedule',1],['g:alt','Alterations',0],['qc','Quick-change plot',1],['rack','Rack list',1],['g:run','Wardrobe run sheet',1],['expenses','Expense sheet',1],['renderings','Renderings',1],['packet','Thespy packet',0]]};
+let pOpen=false,pBusy='',pSel=new Set(),pDocs=Object.fromEntries(Object.entries(DOCS).map(([k,v])=>[k,new Set(v.filter(d=>d[2]).map(d=>d[0]))]));
 // ---------- state ----------
 let acct={},cfg=null,recent=null,cls=null,detail={},tCur=null,aCur=null,gOpen=null,form=null,recF='all',showAll=false,teachOpen=false;
 try{acct=JSON.parse(localStorage.getItem('lpw.acct')||'{}')||{}}catch(e){acct={}}
@@ -51,7 +58,7 @@ async function reloadClass(id){try{detail[id]=(await api('GET','/classes/'+id)).
 // ---------- render ----------
 function render(){acctUI();
  $('#labs').innerHTML=LABS.map(([k,n,d,t])=>`<article class="lab l-${k}"><div class="lh">${icon(k,30)}<div><h3>${n}</h3><p class="lsub">${d}</p></div></div><p>${t}</p><p class="lact"><a class="btn pri" href="${appURL(k)}">Open ${n}</a><a class="btn" href="${appURL(k)}?new=1">New show</a></p></article>`).join('');
- $('#main').innerHTML=acct.user?recentHTML()+studentHTML()+teacherHTML():`<section class="panel hero"><h2 class="v">Your projects and classes</h2><p>Sign in with the same account you use in the labs to see your recent projects from every lab in one place, and open any of them with one click.</p><p>Teachers can make classes and assignments for any lab and grade everything here.</p><p><button class="btn pri" id="signinBig">Sign in</button></p><p class="note">Signing in is optional. Each lab works on its own, and saves on your device until you sign in.</p></section>`}
+ $('#main').innerHTML=acct.user?recentHTML()+printPanelHTML()+studentHTML()+teacherHTML():`<section class="panel hero"><h2 class="v">Your projects and classes</h2><p>Sign in with the same account you use in the labs to see your recent projects from every lab in one place, and open any of them with one click.</p><p>Teachers can make classes and assignments for any lab and grade everything here.</p><p><button class="btn pri" id="signinBig">Sign in</button></p><p class="note">Signing in is optional. Each lab works on its own, and saves on your device until you sign in.</p></section>`}
 function acctUI(){const on=!!API;$('#signinBtn').hidden=!on||!!acct.user;$('#acctMenu').hidden=!acct.user;if(acct.user){$('#acctName').textContent=(acct.user.name||acct.user.email.split('@')[0]).split(' ')[0];$('#acctEmail').textContent='Signed in as '+acct.user.email}}
 function recentHTML(){if(!recent)return '<section><h2 class="v">Recent projects</h2><p class="note">Loading…</p></section>';
  const apps=[...new Set(recent.map(s=>s.app))],list=recent.filter(s=>recF==='all'||s.app===recF),show=showAll?list:list.slice(0,9);
@@ -112,6 +119,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(t.id==='emVerify'){finishSignin(api('POST','/auth/email/verify',{email:$('#em').value.trim(),code:$('#emCode').value.trim()}));return}
  if(t.id==='signoutBtn'){$('#acctMenu').open=false;try{await api('POST','/auth/logout')}catch(x){}signedOut('Signed out');return}
  if(t.id==='teachOpen'){teachOpen=true;render();const i=$('#newCls');if(i)i.focus();return}
+ if(t.id==='pOpen'){pOpen=true;render();$('#pPanel').scrollIntoView({block:'start',behavior:'smooth'});return}
+ if(t.id==='pClose'){pOpen=false;render();return}
+ if(t.dataset.pall){const a=t.dataset.pall,ids=recent.filter(s=>s.app===a).map(s=>s.id),all=ids.every(i=>pSel.has(i));ids.forEach(i=>all?pSel.delete(i):pSel.add(i));render();return}
+ if(t.id==='pGo'){pBusy='Starting…';render();buildPrintout();return}
+ if(t.id==='pvPrint'){window.print();return}
+ if(t.id==='pvClose'){$('#printArea').hidden=true;$('#printArea').innerHTML='';document.body.classList.remove('pv');return}
  if(t.id==='recMore'){showAll=!showAll;render();return}
  if(t.dataset.rf){recF=t.dataset.rf;render();return}
  if(t.id==='joinBtn'){const code=$('#joinCode').value.trim();if(!code){$('#joinCode').focus();return}try{const d=await api('POST','/classes/join',{code});await loadAll();status('Joined '+d.name)}catch(err){status(err.message)}return}
@@ -138,7 +151,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.sc!==undefined){const c=curClass(),s=c&&c.submissions.find(x=>x.id===gOpen),a=s&&c.assignments.find(x=>x.id===s.assignment_id),v=rubTotal(a),g=$('#gGrade');if(v&&g&&(!g.value||/^[\d.]+\/[\d.]+$/.test(g.value)))g.value=v}
  if(t.id==='afApp'&&form){readForm();render()}});
-document.addEventListener('change',e=>{if(e.target.id==='afApp'&&form){readForm();render()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.psel){t.checked?pSel.add(t.dataset.psel):pSel.delete(t.dataset.psel);render();return}if(t.dataset.pdoc){const [a,k]=t.dataset.pdoc.split('|');t.checked?pDocs[a].add(k):pDocs[a].delete(k);const o=t.closest('details');render();const d=document.querySelector(`[data-pdoc="${a}|${k}"]`);if(d){d.closest('details').open=true;d.focus()}return}if(e.target.id==='afApp'&&form){readForm();render()}});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')return;if(t.id==='em')$('#emSend').click();if(t.id==='emCode')$('#emVerify').click();if(t.id==='joinCode')$('#joinBtn').click();if(t.id==='newCls')$('#newClsBtn').click()});
 // ---------- boot ----------
 render();
@@ -146,3 +159,32 @@ render();
  try{cfg=await (await fetch(API+'/config')).json()}catch(e){cfg=null}
  if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}await loadAll()}catch(e){if(e.status!==401)status('Couldn’t reach your account right now')}}
  if(pe&&pc&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',{email:pe,code:pc}))}})();
+
+// ---------- print paperwork from many shows at once ----------
+function printPanelHTML(){if(!recent||!recent.length)return '';
+ if(!pOpen)return `<p class="tool" style="margin-top:10px"><button class="btn" id="pOpen">Print paperwork from several shows…</button></p>`;
+ const by={};recent.forEach(s=>{(by[s.app]=by[s.app]||[]).push(s)});const apps=LABS.map(l=>l[0]).filter(a=>by[a]),n=pSel.size;
+ return `<section class="panel" id="pPanel"><div class="shead" style="margin:0 0 6px"><h3 style="margin:0">Print paperwork</h3><button class="btn sm" id="pClose">Close</button></div><p class="note" style="margin:0 0 10px">Tick the shows to print, and choose the paperwork for each lab. Everything goes into one printout, and each page keeps its own size and direction.</p>
+ <div class="pgrid">${apps.map(a=>{const all=by[a].every(s=>pSel.has(s.id));return `<div class="pcol l-${a}"><p class="pch">${chip(a)}<button class="tutlink" data-pall="${a}">${all?'Clear':'Select all'}</button></p>${by[a].map(s=>`<label class="pck2"><input type="checkbox" data-psel="${esc(s.id)}"${pSel.has(s.id)?' checked':''}> <span>${esc(s.name||'Untitled show')}<small>${esc(ago(s.updated))}</small></span></label>`).join('')}
+  ${by[a].some(s=>pSel.has(s.id))?`<details class="pdocs"><summary>Paperwork: ${pDocs[a].size} of ${DOCS[a].length}</summary>${DOCS[a].map(([k,l])=>`<label class="pck2"><input type="checkbox" data-pdoc="${a}|${k}"${pDocs[a].has(k)?' checked':''}> <span>${esc(l)}</span></label>`).join('')}</details>`:''}</div>`}).join('')}</div>
+ <p class="tool" style="margin:10px 0 0;align-items:center"><button class="btn pri" id="pGo"${n&&!pBusy?'':' disabled'}>${pBusy?'Building…':`Build the printout (${n} show${n===1?'':'s'})`}</button><span class="note" id="pMsg">${esc(pBusy)}</span></p></section>`}
+const frames={};
+function labFrame(app){if(frames[app])return frames[app];const origin=new URL(appURL(app)).origin,f=document.createElement('iframe');f.className='pframe';f.title='';f.setAttribute('aria-hidden','true');f.tabIndex=-1;
+ frames[app]=new Promise((ok,no)=>{const to=setTimeout(()=>{removeEventListener('message',h);delete frames[app];no(new Error(LAB[app][1]+' didn’t load. Check your connection and try again.'))},30000);function h(e){if(e.origin===origin&&e.data&&e.data.type==='lpw-ready'){clearTimeout(to);removeEventListener('message',h);ok({f,origin})}}addEventListener('message',h)});
+ f.src=appURL(app)+'?printer=1';document.body.appendChild(f);return frames[app]}
+async function renderIn(app,show,docs){const {f,origin}=await labFrame(app);return new Promise((ok,no)=>{const id=Math.random().toString(36).slice(2),to=setTimeout(()=>{removeEventListener('message',h);no(new Error(LAB[app][1]+' took too long'))},60000);function h(e){if(e.origin===origin&&e.data&&e.data.type==='lpw-printed'&&e.data.id===id){clearTimeout(to);removeEventListener('message',h);ok(e.data)}}addEventListener('message',h);f.contentWindow.postMessage({type:'lpw-print',id,show,docs},origin)})}
+function pMsg(t){pBusy=t;const m=$('#pMsg');if(m)m.textContent=t}
+async function buildPrintout(){const list=recent.filter(s=>pSel.has(s.id)),got=[],fails=[];let i=0;
+ for(const s of list){i++;pMsg(`Getting ${s.name||'a show'} (${i} of ${list.length})…`);
+  try{const d=await api('GET','/shows/'+encodeURIComponent(s.id)),r=await renderIn(s.app,d.show,[...pDocs[s.app]]);if(r.err)fails.push(`${s.name}: ${r.err}`);if(r.docs.length)got.push({s,docs:r.docs});else if(!r.err)fails.push(`${s.name}: nothing to print yet`)}catch(e){fails.push(`${s.name||'A show'}: ${e.message}`)}}
+ pBusy='';render();if(!got.length){status(fails[0]||'Nothing to print');return}showPrintout(got,fails)}
+function scopeCSS(css){return css.replace(/(^|[{},;\s>])html(?=[\s,{.:\[#>]|$)/g,'$1.dochtml').replace(/(^|[{},;\s>])body(?=[\s,{.:\[#>]|$)/g,'$1.docbody')}
+function showPrintout(got,fails){const area=$('#printArea'),pages=['@page{margin:.4in}'],named=new Set();let n=0;
+ area.innerHTML=`<div class="ptool"><b>${got.reduce((t,g)=>t+g.docs.length,0)} documents from ${got.length} show${got.length===1?'':'s'}</b><span class="note">Each document starts on a new page and keeps its own page direction.${fails.length?' Left out: '+esc(fails.join('; ')):''}</span><span class="tool" style="margin:0"><button class="btn pri" id="pvPrint">Print</button><button class="btn" id="pvClose">Close</button></span></div><div class="pdoc toc"><h1>Paperwork</h1><p>Printed ${esc(new Date().toLocaleDateString())}</p><ol>${got.map(g=>`<li><b>${esc(g.s.name||'Untitled show')}</b> · ${esc(LAB[g.s.app][1])}<br><small>${g.docs.map(d=>esc(d.label)).join(' · ')}</small></li>`).join('')}</ol></div>`;
+ got.forEach(g=>g.docs.forEach(doc=>{const d=new DOMParser().parseFromString(doc.html,'text/html');
+  d.querySelectorAll('link[rel=stylesheet]').forEach(l=>{const href=l.getAttribute('href');if(href&&!document.head.querySelector(`link[data-pv="${CSS.escape(href)}"]`)){const x=document.createElement('link');x.rel='stylesheet';x.href=href;x.dataset.pv=href;document.head.appendChild(x)}});
+  let size='';const css=[...d.querySelectorAll('style')].map(x=>x.textContent).join('\n').replace(/@page\s*([A-Za-z][\w-]*)?\s*\{([^}]*)\}/g,(m,name,body)=>{if(name)named.add(`@page ${name}{${body}}`);else size=body;return ''});
+  const pn='pv'+(n++);pages.push(`@page ${pn}{${size||'size:letter;margin:.4in'}}`);
+  const host=document.createElement('div');host.className='pdoc';host.style.page=pn;if(/landscape/.test(size))host.classList.add('land');
+  const root=host.attachShadow({mode:'open'});root.innerHTML=`<style>${scopeCSS(css)}</style><div class="dochtml"><div class="docbody">${d.body.innerHTML}</div></div>`;area.appendChild(host)}));
+ $('#pvPages').textContent=pages.concat([...named]).join('\n');area.hidden=false;document.body.classList.add('pv');area.scrollTop=0;$('#pvPrint').focus()}

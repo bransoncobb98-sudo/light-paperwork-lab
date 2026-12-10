@@ -54,3 +54,5 @@ function diffShows(a,b){b=normalize(clone(b));const out=[],S=o=>JSON.stringify(o
  cmp('cue',a.rows,b.rows,c=>c.n||'?');cmp('speaker',a.speakers,b.speakers,spkName);cmp('actor',a.cast,b.cast,c=>c.actor||c.char||'');cmp('scene',a.scenes,b.scenes,c=>c.name);cmp('input',a.inputs,b.inputs,x=>x.ch+' '+x.name);cmp('output',a.outputs,b.outputs,x=>x.out+' '+x.name);
  if(S(a.mp)!==S(b.mp))out.push('Mic plot assignments changed');if(S(a.flow)!==S(b.flow))out.push('Signal flow changed');if(S(a.packet)!==S(b.packet))out.push('Design packet text changed');if(S(a.room)!==S(b.room))out.push('Theatre size changed');
  ['name','designer','venue','dates'].forEach(k=>{if((a[k]||'')!==(b[k]||''))out.push(`${k==='name'?'Title':k[0].toUpperCase()+k.slice(1)}: ${a[k]||'blank'} → ${b[k]||'blank'}`)});return out}
+
+const PRINT_DOCS=[['cues','Cue sheet',1],['plot','Speaker plot',1],['mics','Mic plot',1],['io','Input and output list',1],['equip','Equipment list',1],['flow','Signal flow',1],['packet','Design packet',0]].map(([k,l,d])=>[k,l,()=>k==='flow'&&!show.flow.blocks.length?'':printHTML(k),d]);

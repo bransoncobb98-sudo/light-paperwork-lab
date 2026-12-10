@@ -426,7 +426,8 @@ svg.addEventListener('pointerup',pEnd);svg.addEventListener('pointercancel',pEnd
 let show,lib={},hist=[],tab='list',sel=null,dirty=false,db=null,uid=null,dl=null,saveT=null,busy=false,again=false,delArm=null,retryT=null;
 const pend=new Set();
 const inClaude=!!(window.claude&&window.claude.use);
-const API=inClaude?'':(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
+const PRINTER=(()=>{try{return new URLSearchParams(location.search).has('printer')&&window.parent!==window}catch(e){return false}})();
+const API=inClaude||PRINTER?'':(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
 let acct={token:'',user:null},cfg=null;
 try{const a=JSON.parse(localStorage.getItem('lpw.acct')||'null');if(a&&a.token&&API)acct=a}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('lpw.lib')||'{}');if(v&&typeof v==='object')for(const k in v){if(v[k]&&Array.isArray(v[k].rows)&&v[k].app==='props')lib[k]=normalize(v[k])}}catch(e){}
@@ -691,6 +692,8 @@ const TUT=[
   {id:'vlink',t:'Share a view-only link',d:'Under Show &amp; settings, a view-only link lets your director or crew look without changing anything.',go:['show','#linkBox'],done:()=>!!linkInfo[show.id]},
   {id:'turnin',t:'Join your class and turn it in',d:'Open the menu under your name and choose <b>My classes &amp; grading</b>. Join with your teacher’s class code, then turn in your show.',go:['acct','#acctName']}]}];
 const GLOSS=[['Prop','Short for property: any object an actor handles onstage.'],['Hand prop','A prop an actor carries, like a letter or a cup.'],['Set dressing','Objects that decorate the set but aren’t handled, like pictures on a wall.'],['Consumable','A prop used up each performance, like food or a torn letter.'],['Rehearsal sub','A stand-in prop used in rehearsal until the real one is ready.'],['Preset','Where a prop is placed before the show starts.'],['Prop table','A table backstage where props wait between uses, each in a taped outline.'],['Running sheet','The crew’s list of what moves where in each scene.'],['Preset sheet','The checklist of where everything starts, checked before every performance.'],['Strike','To remove something from the stage.'],['Shift','A scene change, when the crew moves scenery and props.'],['Stage left / right','Directions from the actor’s point of view, facing the audience.'],['Props master','The person in charge of finding, building and running the props.'],['Distressing','Making a new prop look old and used.'],['Breakaway','A prop built to break safely onstage, like a sugar-glass bottle.']];
+
+const PRINT_DOCS=[['list','Props list',1],['preset','Preset sheet',1],['running','Running sheet',1],['tracking','Tracking grid',1],['tablemap','Prop table maps',1],['shopping','Shopping list',1],['expenses','Expense sheet',1],['binder','Festival binder',0]].map(([k,l,d])=>[k,l,()=>printHTML(k),d]);
 
 // ---------- saving ----------
 const mode=()=>inClaude&&db?'claude':acct.user?'account':'local';
@@ -1059,6 +1062,15 @@ async function clsAct(t){
  if(id==='rvDraft'){saveRev(!rev.sub.returned?false:false);return true}
  return false}
 
+// ---------- print service for the landing page ----------
+// When the landing page (labs.mchstheatre.com) loads a lab in a hidden frame with ?printer, the lab builds
+// printable paperwork for shows the landing page sends it, and sends the pages back. Nothing is saved.
+const HUB_ORIGINS=['https://labs.mchstheatre.com','http://127.0.0.1:8085','http://localhost:8085'];
+if(PRINTER){addEventListener('message',e=>{if(!HUB_ORIGINS.includes(e.origin))return;const m=e.data||{};
+ if(m.type!=='lpw-print')return;const keep=show,out=[];let err='';
+ try{show=normalize(clone(m.show));PRINT_DOCS.filter(d=>!Array.isArray(m.docs)||m.docs.includes(d[0])).forEach(d=>{try{const h=d[2]();if(h)out.push({key:d[0],label:d[1],html:h})}catch(x){err=d[1]+': '+(x&&x.message||x)}})}catch(x){err=String(x&&x.message||x)}
+ show=keep;e.source.postMessage({type:'lpw-printed',id:m.id,app:APP,docs:out,err},e.origin)});
+ try{parent.postMessage({type:'lpw-ready',app:APP},'*')}catch(e){}}
 // ---------- boot ----------
 show=newest()||sample();if(!newest()){try{if(!localStorage.getItem('lpw.tut'))tab='learn'}catch(e){}}
 renderAll();
