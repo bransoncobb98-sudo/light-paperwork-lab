@@ -4,7 +4,7 @@ function benchCan(){if(viewLink){status('This is a view-only link, so changes ca
  if(rev){status('This is a turned-in copy, so it can’t be changed. Use Back to return to your own work.');return false}return true}
 function benchBefore(){hist.push(JSON.stringify(show));if(hist.length>80)hist.shift()}
 let benchT=null;
-function benchAfter(){dirty=true;if(show.sample)show.sample=false;save();header();clearTimeout(benchT);benchT=setTimeout(()=>{if(['cut','buy','check'].includes(tab))keepFocus(renderTab)},120)}
+function benchAfter(){dirty=true;if(show.sample)show.sample=false;save();header();clearTimeout(benchT);benchT=setTimeout(()=>{if(['cut','buy','check','opt'].includes(tab))keepFocus(renderTab)},120)}
 function benchSelected(id){sel=id;if(rev&&id){rev.noteRow=id;if(tab==='class')renderTab()}}
 // ---------- cut list and purchase list ----------
 function cutRows(){const map=new Map();
@@ -96,7 +96,7 @@ function renderShow(){const F=(k,l)=>`<label>${l}<input id="s-${k}" data-s="${k}
  <p class="tool" style="margin-top:12px"><button class="btn pri" id="newShow">New blank build</button><button class="btn" id="dupShow">Duplicate this build</button><button class="btn" id="sampShow">Load the sample build</button><button class="btn dng" id="delShow">${show._share&&show._share.role==='editor'?'Leave this shared build':delArm===show.id?'Click again to delete':'Delete this build'}</button></p>
  <p class="note">The 3D build bench is based on the <b>Lumber Drafting Bench</b> by Kasey Willeby, used with permission.</p>`}
 function renderTab(){if(tab==='class')return renderClass();if(tab==='learn')return renderTut();
- const m={cut:renderCut,buy:renderBuy,draw:renderDraw,parts:renderParts,check:renderCheck,show:renderShow};(m[tab]||renderCut)()}
+ const m={cut:renderCut,buy:renderBuy,opt:renderOpt,draw:renderDraw,parts:renderParts,check:renderCheck,show:renderShow};(m[tab]||renderCut)()}
 function renderAll(){acctUI();header();drawPlot();renderTab()}
 function refresh(keep){header();drawPlot();if(!keep)renderTab()}
 function keepFocus(fn){const a=document.activeElement,id=a&&a.id,ss=a&&a.selectionStart;fn();if(id){const e=document.getElementById(id);if(e){e.focus();try{if(ss!=null)e.setSelectionRange(ss,ss)}catch(x){}}}}
@@ -115,15 +115,16 @@ function printHTML(x){
  if(x==='drawings'){const im=v=>BENCH.ok?BENCH.snapshot(v,1200,800):'';
   return page('build drawings','landscape',headP('Build drawings')+`<p><b>Overall:</b> ${esc(overallText())} (width × depth × height) · ${show.rows.length} pieces</p><div class="views">${[['iso','Overview'],['front','Front'],['top','Top'],['side','Side']].map(([v,l])=>`<figure><img src="${im(v)}" alt=""><figcaption>${l}</figcaption></figure>`).join('')}</div>`+
    `<div class="pb">${headP('Cut list')}${cutTable()}${show.notes?`<h2>Build notes</h2><div class="box">${esc(show.notes).replace(/\n/g,'<br>')}</div>`:''}</div>`)}
+ if(x==='cutsheets')return page('cut sheets','portrait',coPrint());
  return ''}
-const PN={cut:'Cut list',buy:'Purchase list',drawings:'Build drawings'};
+const PN={cut:'Cut list',buy:'Purchase list',drawings:'Build drawings',cutsheets:'Cut sheets'};
 const fname=ext=>(String(show.name||'build').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'build')+' scenic'+ext;
 function blobOf(filename,data){return new Blob([data],{type:/\.html$/.test(filename)?'text/html':/\.json$/.test(filename)?'application/json':'text/csv'})}
 async function dlSave(filename,data){if(dl){try{await dl.save({filename,data});status('Downloaded '+filename)}catch(e){status('Download cancelled')}return}const u=URL.createObjectURL(blobOf(filename,data)),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);status('Downloaded '+filename)}
 function openPrint(html,label,file){if(!inClaude){const w=window.open(URL.createObjectURL(blobOf('p.html',html.replace('</body>','<script>addEventListener("load",()=>setTimeout(()=>print(),500))<\/script></body>'))),'_blank');if(w){status(label+' opened in a new tab to print');return}}return dlSave(fname(' '+file+'.html'),html)}
 const csvQ=v=>/[",\n]/.test(String(v??''))?'"'+String(v).replace(/"/g,'""')+'"':String(v??'');
 function doX(x){
- if(PN[x]){if(!show.rows.length){status('Build something first');return}return openPrint(printHTML(x),PN[x],PN[x].toLowerCase())}
+ if(PN[x]){if(!show.rows.length&&!(x==='cutsheets'&&show.co.parts.length)){status('Build something first');return}return openPrint(printHTML(x),PN[x],PN[x].toLowerCase())}
  if(x==='cutcsv')return dlSave(fname(' cut list.csv'),[['Qty','Stock','Size','Cuts'].join(',')].concat(cutRows().map(r=>[r.n,STOCK[r.k].name,sizeText(r),r.cuts].map(csvQ).join(','))).join('\r\n'));
  if(x==='json'){const s=clone(show);delete s.owner;delete s._rev;delete s._share;return dlSave(fname('.json'),JSON.stringify(Object.assign(s,{format:'scenic-lab'}),null,1))}
  if(x==='open'){$('#fileIn').value='';$('#fileIn').click()}}
@@ -198,6 +199,7 @@ const TUT=[
  {id:'shop',t:'Get ready for the shop',i:'Everything the builders and the lumber yard need.',s:[
   {id:'cut',t:'Read the cut list',d:'Pieces of the same stock, length and cuts are grouped, so the shop cuts them all at once.',go:['cut'],done:()=>tab==='cut'&&show.rows.length>0},
   {id:'buy',t:'Make a purchase list',d:'Choose the board length you buy, and the list packs every cut onto boards and sheets.',go:['buy','#buyLen']},
+  {id:'opt',t:'Plan the cuts',d:'The Cut optimizer lays every cut on boards and sheets with the fewest wasted inches, and shows the order to cut them. Add your own offcuts as stock so they get used first.',go:['opt','#coKerf'],done:()=>tab==='opt'&&show.rows.length>0},
   {id:'draw',t:'Print the build drawings',d:'Four views and the cut list on one printout for the shop.',go:['draw','[data-x=drawings]']},
   {id:'part',t:'Save a part to reuse',d:'Save a standard piece, like a platform or a flat frame, and insert it into any build.',go:['parts','#partName'],done:()=>parts.length>0}]},
  {id:'finish',t:'Check and turn in',i:'Get it ready for your teacher or technical director.',s:[
@@ -205,4 +207,4 @@ const TUT=[
   {id:'vlink',t:'Share a view-only link',d:'Under Show &amp; settings, a view-only link lets your TD or crew look without changing anything.',go:['show','#linkBox'],done:()=>!!linkInfo[show.id]},
   {id:'turnin',t:'Join your class and turn it in',d:'Open the menu under your name and choose <b>My classes &amp; grading</b>. Join with your teacher’s class code, then turn in your build.',go:['acct','#acctName']}]}];
 const GLOSS=[['Stock','The lumber or sheet goods a piece is cut from, like a 2×4 or 3/4″ plywood.'],['Nominal size','A 2×4 is called that, but it really measures 1 1/2″ × 3 1/2″.'],['Lin ft','Linear feet: the total length of a stock, added up.'],['Kerf','The width of wood the saw blade turns to dust, about 1/8″.'],['Miter','An angled cut across the wide face of a board.'],['Bevel','An angled cut through the thickness of a board.'],['Long point','The longer edge of a board with an angled end. Lengths in the cut list are long-point lengths.'],['Toggle','A crosspiece inside a frame, like the inside rails of a platform or flat.'],['Platform','A raised floor, usually a 4′ × 8′ frame with a plywood lid on legs.'],['Flat','A frame covered with lauan or muslin that makes a wall.'],['Lauan','Thin plywood (1/4″) used to skin flats.'],['Masonite','Hardboard (1/8″ or 1/4″), often used as a smooth top layer on a platform.'],['On center','How far apart framing members are, measured center to center, like 16″ OC.'],['TD','Technical director: the person in charge of building and installing the scenery.']];
-const PRINT_DOCS=[['cut','Cut list',1],['buy','Purchase list',1],['drawings','Build drawings',0]].map(([k,l,d])=>[k,l,()=>printHTML(k),d]);
+const PRINT_DOCS=[['cut','Cut list',1],['buy','Purchase list',1],['cutsheets','Cut sheets (optimized)',0],['drawings','Build drawings',0]].map(([k,l,d])=>[k,l,()=>printHTML(k),d]);

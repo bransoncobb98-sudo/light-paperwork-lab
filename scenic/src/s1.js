@@ -89,12 +89,12 @@ function cleanPiece(p){
  return q}
 const cleanPieces=a=>(Array.isArray(a)?a:[]).slice(0,1500).map(cleanPiece).filter(Boolean);
 // ---------- show data ----------
-const TABS=[['cut','Cut list'],['buy','Purchase list'],['draw','Build drawings'],['parts','Saved parts'],['check','Check'],['show','Show & settings'],['learn','Tutorial']];
+const TABS=[['cut','Cut list'],['buy','Purchase list'],['opt','Cut optimizer'],['draw','Build drawings'],['parts','Saved parts'],['check','Check'],['show','Show & settings'],['learn','Tutorial']];
 const BUYLENS=[96,120,144,192];
 function normalize(s){
  s.app='scenic';const ids=new Set();s.rows=cleanPieces(s.rows).filter(p=>{if(ids.has(p.id))p.id=rid();ids.add(p.id);return true});
  s.buyLen=BUYLENS.includes(+s.buyLen)?+s.buyLen:96;s.grid=[0.25,0.5,1,1.5,3.5,12,16].includes(+s.grid)?+s.grid:0.5;
- s.notes=S1(s.notes,4000);['name','designer','builder','td','director','venue','dates','org','rev','item'].forEach(k=>s[k]=S1(s[k],200));
+ s.co=coNorm(s.co);s.notes=S1(s.notes,4000);['name','designer','builder','td','director','venue','dates','org','rev','item'].forEach(k=>s[k]=S1(s[k],200));
  s.updated=+s.updated||Date.now();if(!s.id)s.id=rid();return s}
 function blankShow(name){return normalize({id:rid(),name:name||'Untitled build',updated:Date.now()})}
 function sample(){const s=blankShow('Sample Show: Our Town');Object.assign(s,{sample:true,item:'4′ × 8′ platform, 24″ high',designer:'Sample scenic designer',td:'Sample technical director',venue:'School auditorium (sample)',dates:'Spring production'});

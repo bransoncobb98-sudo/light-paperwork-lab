@@ -14,6 +14,16 @@ def must(s,a,b,cnt=1):
     assert s.count(a)==cnt,(a[:80],s.count(a));return s.replace(a,b)
 css=L0[L0.index('<style>')+7:L0.index('</style>')]
 css+='''
+/* cut optimizer */
+.codiag{width:100%;max-width:820px;max-height:460px;height:auto;display:block;font:12px Barlow,sans-serif;margin:6px 0}.codiag text{fill:#2a2118;pointer-events:none}
+.copart{cursor:pointer}.copart:hover rect,.copart:focus rect{stroke:var(--blue);stroke-width:2.5}.copart:focus{outline:none}
+.cores{border:1px solid var(--rule);border-radius:10px;padding:12px 14px;margin:14px 0}.corh{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
+.costats{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.costats div{border:1px solid var(--rule);border-radius:8px;padding:6px 10px;min-width:92px}.costats b{display:block;font-size:15px}.costats span{font-size:12px;color:var(--mut)}
+.coboard{border-top:1px dashed var(--rule);padding-top:8px;margin-top:8px}.cobh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.cobh .btn{margin-left:auto}
+.cochk{display:inline-flex!important;gap:6px;align-items:center;margin:0!important;font-weight:400}.cochk input{width:auto;min-height:0}
+.costock input,.coparts input,.costock select,.coparts select{width:100%;min-width:64px}.costock td.dol{white-space:nowrap}.costock td.dol input{width:72px;min-width:0}
+.costeps summary{cursor:pointer;color:var(--blue)}.costeps ol{margin:6px 0 0;padding-left:22px}.panel>summary{cursor:pointer}
+
 .app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}
 .fg.wide b{font-size:clamp(18px,2.2vw,24px)}.fg b.err{color:#ffd0e2}
 /* the 3D bench */
@@ -172,7 +182,7 @@ inp=ev[ev.index("document.addEventListener('input',e=>{"):ev.index("document.add
 inp=inp.replace(" if(e.target.id==='q'){q=e.target.value;fillBody()}\n","").replace(" if(e.target.id==='vq'){vq=e.target.value;clearTimeout(vSearchT);vSearchT=setTimeout(loadVenues,300)}});","});")
 assert inp.strip().endswith('});'),inp[-200:]
 evs=open(D+'s2.js').read().replace('@@INFRA_CLICK@@',click).replace('@@INFRA_SHOW@@',shw).replace('@@INFRA_ACCT@@',acc).replace('@@CMODE@@',cm).replace('@@INPUT@@',inp)
-js=pro+open(D+'s1.js').read()+'\n'+state+open(D+'bench.js').read()+'\n'+evs+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+psvc+'\n'+boot
+js=pro+open(D+'s1.js').read()+'\n'+state+open(D+'bench.js').read()+'\n'+evs+'\n'+open(D+'s3.js').read()+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+psvc+'\n'+boot
 html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Scenic Construction Lab</title>
 <meta property="og:type" content="website"><meta name="description" content="Scenic Lab: build platforms, flats and set pieces in 3D, then print cut lists, purchase lists and build drawings for the scene shop.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">

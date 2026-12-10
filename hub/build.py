@@ -123,6 +123,7 @@ FEAT=[
  ('scenic','Scenic Lab','Scenic construction','sceniclab.mchstheatre.com','Build it in 3D first, then hand the shop exactly what to cut and buy.',[
   ('Build in 3D',['Place 2×4, 2×6, 4×4, plywood, lauan and Masonite pieces in 3D; they snap against the boards they touch','Miter and bevel end cuts, notches and cutouts drawn right on the board','Measure the gap between any two faces','Select, move, duplicate and link pieces into assemblies']),
   ('Shop paperwork',['Cut list grouped by stock, size and cuts','Purchase list that packs every cut onto 8, 10, 12 or 16 ft boards and 4 × 8 sheets','Build drawings: an overview plus front, top and side views, printed with the cut list']),
+  ('Cut optimizer',['Plans every cut on the fewest boards, sheets and fabric off the roll, with saw kerf, grain direction and the cutting order','Uses your own stock sizes, prices and offcuts, plus extra parts you type or paste from a spreadsheet','Tap parts as they’re cut; finished boards put their usable offcuts back into stock','Prints cut sheets and downloads the plan as a spreadsheet']),
   ('Reuse',['Save standard parts, like a 4 × 8 platform or a flat frame, and insert them into any build']),
   ('Checking',['A Check page for pieces that touch nothing and would fall, boards longer than 16 ft, and panels bigger than a sheet']),
   ('Credit',['The 3D build bench is based on the Lumber Drafting Bench by Kasey Willeby, used with permission'])])]
