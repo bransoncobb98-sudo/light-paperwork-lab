@@ -58,7 +58,7 @@ html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 </div></header>
 <main class="band"><div class="wrap">
  <div class="panel codebox" id="codeBox"><label for="fcode"><b>Got a code</b> from your stage manager or costume designer?</label><span class="joinrow"><input id="fcode" maxlength="8" placeholder="Code" autocomplete="off" autocapitalize="characters"><button class="btn pri" id="fcodeGo">Open the form</button></span></div>
- <h2 class="v" style="margin-top:22px" id="labsH">Open a lab <a class="featlink" href="features.html">See everything each lab does →</a></h2>
+ <h2 class="v" style="margin-top:22px" id="labsH">Open a lab <a class="featlink" href="features.html">See everything each lab does →</a> <a class="featlink" href="faq.html">Questions &amp; answers →</a></h2>
  <div class="labs" id="labs"></div>
  <div id="main"></div>
 </div></main>
@@ -168,9 +168,85 @@ feat=f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 <nav class="fnav" aria-label="Labs">{''.join(f'<a class="l-{k}" href="#{k}">{ico(k,18)}{n}</a>' for k,n,*_ in FEAT)}<a class="l-sm" href="#all">In every lab</a></nav>
 {''.join(f"""<section class="flab l-{k}" id="{k}"><div class="flh"><div>{ico(k)}<h2>{n}<small>{sub}</small></h2></div><span class="tool" style="margin:0"><a class="btn pri" href="https://{host}/">Open {n}</a><a class="btn" href="https://{host}/?new=1">New show</a></span></div><p>{tag}</p>{IMPORT if k=='sm' else ''}<div class="fgroups">{''.join(f'<div><h3>{g}</h3><ul>{"".join(f"<li>{x}</li>" for x in items)}</ul></div>' for g,items in groups)}</div></section>""" for k,n,sub,host,tag,groups in FEAT)}
 <section id="all" style="scroll-margin-top:12px"><h2 class="v" style="margin-top:28px">In every lab</h2><div class="shared">{''.join(f'<div><b>{t}</b>{d}</div>' for t,d in SHARED)}</div></section>
-<p style="margin:26px 0"><a class="btn pri" href="./">Go to the labs</a> <a class="btn" href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a></p>
+<p style="margin:26px 0"><a class="btn pri" href="./">Go to the labs</a> <a class="btn" href="faq.html">Questions &amp; answers</a> <a class="btn" href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a></p>
 </div></main>
 {foot}
 </body></html>"""
 open(os.path.join(ROOT,'hub','public','features.html'),'w').write(feat.replace('’','’'))
 print('built features',len(feat))
+
+# ---------- FAQ page ----------
+HELP='https://lightlab.mchstheatre.com/about.html'
+FAQ=[('start','Getting started',[
+ ('What are the labs?','Seven free websites for theatre classes: <a href="https://lightlab.mchstheatre.com/">Light Lab</a> (lighting plots and paperwork), <a href="https://soundlab.mchstheatre.com/">Sound Lab</a>, <a href="https://propslab.mchstheatre.com/">Props Lab</a>, <a href="https://smlab.mchstheatre.com/">SM Lab</a> (stage management), <a href="https://costumelab.mchstheatre.com/">Costume Lab</a>, <a href="https://sceniclab.mchstheatre.com/">Scenic Lab</a> (3D scenic construction) and <a href="https://oaplab.mchstheatre.com/">OAP Lab</a> (UIL One-Act Play). This landing page ties them together with classes, grading, productions and printing. <a href="features.html">See everything each lab does</a>.'),
+ ('Do they cost anything?','No. The labs are free for any teacher or theatre student, with no ads and no paid tier. They’re made and run by a theatre teacher. If they help your program, you can <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">buy the maker a coffee</a>, but it’s never required.'),
+ ('Do I need an account?','No. Open any lab and start working; your work saves in that browser on that computer. Sign in when you want your work on any computer, to join a class, or to work with others.'),
+ ('How do I sign in?','Choose <b>Sign in</b> and use Google, or type any email address and enter the 6-digit code it sends. One account works in every lab and on this page.'),
+ ('Where do I start?','Open the lab for the job you’re doing and go to its <b>Tutorial</b> page. Each tutorial walks through a whole project step by step, checks steps off as you do them, and comes with a sample show to practice on.'),
+ ('Does it work on phones, tablets and Chromebooks?','Yes. Every lab works in a current browser on a phone, tablet, Chromebook or computer. The 3D stages in Scenic Lab and OAP Lab need a browser with 3D graphics (WebGL) turned on; if it’s off, every other page still works.')]),
+('work','Saving and sharing your work',[
+ ('Where is my work saved?','Signed in, your shows are saved to your account and open on any computer where you sign in. Not signed in, they’re saved only in that browser, so clearing the browser’s data or switching computers loses them.'),
+ ('Can I go back to an earlier version?','Yes. <b>History</b> keeps saved versions of every show. Name a version before big changes, compare versions, and go back to any of them.'),
+ ('How do I keep a backup?','Use <b>Export &amp; import</b> in any lab to download a show file (.json). You can open it again later in the same lab, on any computer.'),
+ ('Can classmates work on the same show?','Yes. Share a show by code from its Show page. Everyone sees changes as they happen and takes turns editing. When one person turns it in, it’s turned in for the whole group.'),
+ ('How do I show my work to someone without an account?','Make a view-only link. Anyone with the link can look but not change anything. Private details are left out: SM Lab leaves out the cast’s contact information, and Costume Lab leaves out measurements. Turn the link off any time.'),
+ ('Can different departments share information?','Yes. SM Lab imports the light, sound, props and costume cue sheets from the other labs, and Costume Lab and OAP Lab bring in the cast from SM Lab. For a whole production team, use <b>Productions</b> (below) so everyone keeps their own account.'),
+ ('Is there a size limit?','A single show can hold about 1.8 MB. That’s plenty for paperwork, but it limits how many photos, uploaded pictures and large ground plan images one show can hold.')]),
+('teach','Teachers, classes and grading',[
+ ('How do I set up a class?','Sign in on this page, create a class, and give students its 6-character code. They sign in and join. Then make assignments for any lab with a due date, instructions and, if you like, a rubric.'),
+ ('How do I grade?','Your gradebook on this page shows every student and assignment. Open a turn-in to see a read-only copy of the student’s work in its lab, leave notes on specific items, score the rubric and return it. Work history shows how the project developed before it was turned in.'),
+ ('Are there ready-made rubrics?','Yes. Each lab has a starter rubric, and design labs offer <b>Use the Thespy® criteria</b>: the five criteria and 4-point scale EdTA’s Thespy adjudicators use for Lighting, Sound, Scenic and Costume Design, Props Construction and Stage Management. The labs show the overall rating as you score. The labs aren’t affiliated with EdTA.'),
+ ('Can I print paperwork from many students at once?','Yes. On this page, choose shows from any lab and print all their paperwork in one go.'),
+ ('Does it work with Google Classroom?','Yes. Share a class or assignment to Google Classroom with one click, or connect Google Classroom to post lab assignments there and send grades to the Classroom gradebook.'),
+ ('Does it work with Schoology, Canvas, Moodle or Brightspace?','Yes, through LTI 1.3. Your school’s LMS admin connects the labs once; after that, teachers add lab assignments in their course, students land in the right lab already signed in, and grades go back to the LMS gradebook. To connect, ask for a one-time setup link through <a href="'+HELP+'#contact">Send feedback</a>. <a href="'+HELP+'#moodle">Setup steps for each LMS</a>.'),
+ ('What is a production?','A shared space for a real show’s team. The technical director starts a production here and shares its code; designers and stage managers join with their own accounts and link the shows they make in any lab. Teammates can import from each other’s shows (read-only), and the TD sets each department’s budget, which fills into Props Lab and Costume Lab, and sees what’s been spent.'),
+ ('Can I use the labs for Thespian festival or Thespy prep?','Yes. Sound Lab, Props Lab, SM Lab and Costume Lab each print a design packet, binder or prompt book, and assignments can be graded on the Thespy criteria. Rules change from year to year and state to state, so check your festival’s current rules.')]),
+('labs','Questions about specific labs',[
+ ('Is OAP Lab official UIL software?','No. OAP Lab isn’t made or endorsed by UIL. It checks a plan against the 2026–27 High School One-Act Play Handbook and UIL’s Approved Unit Set drawings, but the current handbook and your contest manager always have the final word.'),
+ ('What does OAP Lab check?','The unit set (piece counts, 12′ stacks, pylons on cubes, a 4×8 on its end, 6′ in front of the curtain line), where actors stand, trees and plants, scenery, capitals and ladders, the 7-minute set up and strike, the 18 to 40 minute run, added lights and cues, live music, rehearsal hours, company size and contest paperwork deadlines.'),
+ ('Can students add pieces that aren’t in the unit set?','Yes. In OAP Lab they can draw a piece or upload a picture of it, then choose which handbook allowance it counts toward (furniture, tree or plant, self-supported scenery, special door, capital, or needs League approval). The Check page holds it to that allowance.'),
+ ('Our unit set was built a little differently. Can I change the sizes?','Yes. In OAP Lab, open <b>Show &amp; settings → Unit set sizes</b> and change any piece. The plan and every check use your sizes.'),
+ ('What does the Scenic Lab cut optimizer do?','It plans every cut on the fewest boards and sheets (lumber, plywood, lauan, Masonite and fabric off the roll) with saw kerf, grain direction and the cutting order. Students tick parts off as they cut, and usable offcuts go back into stock.'),
+ ('Who made the Scenic Lab 3D bench?','It’s based on the Lumber Drafting Bench by Kasey Willeby, used with permission.'),
+ ('Is a licensed script uploaded when I use it in SM Lab?','No. A script PDF used for a prompt book stays in your own browser and is never uploaded, so licensed scripts aren’t shared.')]),
+('privacy','Privacy and safety',[
+ ('What do you collect?','Only what’s needed to run the sites: your email, the name you show your teacher, and the work you save. There are no ads, no analytics or tracking tools, and nothing is sold or shared for marketing. <a href="'+HELP+'#privacy">Read the full privacy details</a>.'),
+ ('Who can see my work?','Shows saved to your account are private to you and anyone you share them with. Your teacher sees the copies you turn in to their class. Production teammates can read shows you link to that production.'),
+ ('Can students under 13 use the labs?','The labs are designed for classroom use. Students under 13 should sign in through their school, with the school’s permission and under its rules for student data, or use the labs without signing in.'),
+ ('My district needs to approve apps or sign a data agreement.','Check with your technology office before asking students to sign in. Students can always use the labs without an account. If your district needs something from the labs’ side, <a href="'+HELP+'#contact">send a note</a>.'),
+ ('How do I download or delete my data?','Signed in, open the menu under your name: <b>Download my data</b> gives you everything in your account, and <b>Delete my account</b> permanently deletes it and everything saved to it.')]),
+('help','Getting help',[
+ ('My sign-in code didn’t arrive.','Check your spam or junk folder, and that the address is typed correctly. Codes are limited per address and per network, so if they stop arriving, wait a while or use Google sign-in. School email filters sometimes hold outside mail; Google sign-in avoids that.'),
+ ('My work isn’t on another computer.','Work made without signing in stays in the browser where you made it. Sign in there, or download a show file from <b>Export &amp; import</b> and open it on the other computer.'),
+ ('I found a bug or have an idea.','<a href="'+HELP+'#contact">Send feedback</a>. Add your email if you’d like a reply. Suggestions from teachers shape what gets built next.')])]
+import re as _re, json as _json
+faqld=_json.dumps({'@context':'https://schema.org','@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':_re.sub('<[^>]+>','',a)}} for _,_,qs in FAQ for q,a in qs]},ensure_ascii=False)
+faqp=f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FAQ · Theatre Design &amp; Paperwork Labs</title>
+<meta name="description" content="Answers to common questions about the free theatre labs: accounts, saving, classes and grading, LMS connections, OAP Lab, privacy and help.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="application/ld+json">{faqld}</script>
+<style>{css}
+.app a{{color:inherit}}.fqnav{{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 4px}}.fqnav a{{border:1.5px solid var(--blue);color:var(--blue);border-radius:999px;padding:4px 12px;font-weight:600;text-decoration:none;background:var(--bg)}}
+.fqsearch{{display:flex;gap:8px;align-items:center;margin:14px 0 0;max-width:560px}}.fqsearch input{{flex:1;font:inherit;font-size:17px;padding:9px 12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink)}}
+.fqsec{{scroll-margin-top:12px;margin-top:24px}}.fqsec h2{{margin:0 0 8px}}
+details.fq{{border:1px solid var(--rule);border-radius:12px;background:var(--bg);margin:8px 0}}details.fq summary{{cursor:pointer;list-style:none;padding:13px 44px 13px 16px;font-weight:600;font-size:17px;position:relative}}details.fq summary::-webkit-details-marker{{display:none}}
+details.fq summary::after{{content:'+';position:absolute;right:16px;top:9px;font-size:24px;font-weight:400;color:var(--blue)}}details.fq[open] summary::after{{content:'–'}}details.fq>div{{padding:0 16px 14px;font-size:16px;line-height:1.55;max-width:75ch}}
+details.fq summary:focus-visible{{outline:3px solid var(--blue);outline-offset:2px;border-radius:12px}}#fqNone{{margin:16px 0}}
+</style></head><body>
+<header class="top band"><div class="wrap"><div class="tbar"><div><p class="app"><a href="./">← All labs</a></p><h1>Questions &amp; answers</h1><p class="lead2">How the free theatre labs work, for students, teachers and schools.</p></div></div></div></header>
+<main class="band"><div class="wrap">
+<div class="fqsearch"><input id="fqQ" type="search" placeholder="Search the questions" aria-label="Search the questions"></div>
+<nav class="fqnav" aria-label="Topics">{''.join(f'<a href="#{k}">{t}</a>' for k,t,_ in FAQ)}</nav>
+{''.join(f'<section class="fqsec" id="{k}"><h2 class="v">{t}</h2>'+''.join(f'<details class="fq" id="{k}-{i+1}"><summary>{q}</summary><div><p>{a}</p></div></details>' for i,(q,a) in enumerate(qs))+'</section>' for k,t,qs in FAQ)}
+<p id="fqNone" hidden>No questions match. <a href="{HELP}#contact">Ask yours</a>.</p>
+<p style="margin:26px 0"><a class="btn pri" href="./">Go to the labs</a> <a class="btn" href="features.html">What each lab does</a> <a class="btn" href="{HELP}">Help &amp; privacy</a></p>
+</div></main>
+{foot}
+<script>
+const q=document.getElementById('fqQ'),all=[...document.querySelectorAll('details.fq')];
+q.addEventListener('input',()=>{{const v=q.value.trim().toLowerCase();let n=0;all.forEach(d=>{{const hit=!v||d.textContent.toLowerCase().includes(v);d.hidden=!hit;if(hit)n++;d.open=!!v&&hit}});document.querySelectorAll('.fqsec').forEach(s=>{{s.hidden=![...s.querySelectorAll('details.fq')].some(d=>!d.hidden)}});document.getElementById('fqNone').hidden=n>0}});
+const openHash=()=>{{const d=location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(d&&d.tagName==='DETAILS'){{d.open=true;d.scrollIntoView({{block:'start'}})}}}};openHash();addEventListener('hashchange',openHash);
+</script>
+</body></html>"""
+open(os.path.join(ROOT,'hub','public','faq.html'),'w').write(faqp)
+print('built faq',len(faqp))
