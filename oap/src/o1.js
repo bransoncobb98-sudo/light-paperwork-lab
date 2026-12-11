@@ -22,39 +22,45 @@ const UNIT={
  plat44:{name:'4′ × 4′ platform',short:'4×4',qty:2,shape:'box',w:48,h:12,d:48,tip:1,support:1},
  cube:{name:'1′ cube',short:'1′ cube',qty:4,shape:'box',w:12,h:12,d:12,tip:0,support:1,cube:1},
  ramp:{name:'4′ × 4′ ramp',short:'Ramp',qty:2,shape:'ramp',w:48,h:12,d:48},
- step4:{name:'4′ step unit',short:'4′ steps',qty:2,shape:'steps',w:48,h:24,d:36,n:3,support:1},
- step2:{name:'2′ step unit',short:'2′ steps',qty:2,shape:'steps',w:24,h:24,d:36,n:3,support:1},
+ step4:{name:'4′ step unit',short:'4′ steps',qty:2,shape:'steps',w:48,h:12,d:24,n:2,support:1},
+ step2:{name:'2′ step unit',short:'2′ steps',qty:2,shape:'steps',w:24,h:12,d:24,n:2,support:1},
  py8:{name:'8′ pylon',short:'8′ pylon',qty:2,shape:'box',w:12,h:96,d:12,tip:1,support:1,pylon:1},
  py6:{name:'6′ pylon',short:'6′ pylon',qty:2,shape:'box',w:12,h:72,d:12,tip:1,support:1,pylon:1},
  py4:{name:'4′ pylon',short:'4′ pylon',qty:2,shape:'box',w:12,h:48,d:12,tip:1,support:1,pylon:1},
- bifold:{name:'Bifold flat (4′ × 8′)',short:'Bifold',qty:4,shape:'flat',w:48,h:96,d:3,panels:2},
- trifold:{name:'Trifold flat (6′ × 8′)',short:'Trifold',qty:4,shape:'flat',w:72,h:96,d:3,panels:3},
- door:{name:'Standard door unit',short:'Door',qty:0,shape:'door',w:36,h:96,d:6,extra:1},
- window:{name:'Standard window unit',short:'Window',qty:0,shape:'window',w:36,h:96,d:6,extra:1},
- special:{name:'Special door or arch',short:'Special door',qty:0,lim:2,shape:'door',w:48,h:96,d:6,extra:1},
+ bifold:{name:'Two-fold flat (2′ + 2′, 8′ high)',short:'Two-fold',qty:4,shape:'flat',w:48,h:96,d:0.75,pan:[24,24]},
+ trifold:{name:'Three-fold flat (1′6″ + 3′ + 1′6″, 8′ high)',short:'Three-fold',qty:4,shape:'flat',w:72,h:96,d:0.75,pan:[18,36,18]},
+ door:{name:'Standard door unit',short:'Door',qty:0,shape:'door',w:43.5,h:96,d:24,extra:1,jamb:6.25,open:[32.5,0,81.75]},
+ window:{name:'Standard window unit',short:'Window',qty:0,shape:'door',w:36,h:96,d:24,extra:1,jamb:4,open:[27,26.5,85.25]},
+ french:{name:'French window/door unit',short:'French door',qty:0,shape:'door',w:59.5,h:96,d:24,extra:1,jamb:6.25,open:[48.5,0,86.5]},
+ special:{name:'Special door or arch',short:'Special door',qty:0,lim:2,shape:'door',w:48,h:96,d:24,extra:1,jamb:6.25,open:[36,0,84]},
  box:{name:'Furniture box',short:'Box',qty:0,shape:'box',w:36,h:18,d:24,extra:1,prop:1,resize:1,support:1},
  actor:{name:'Actor',short:'Actor',qty:0,shape:'actor',w:18,h:66,d:12,actor:1}};
 const UNIT_KEYS=Object.keys(UNIT),SET_KEYS=UNIT_KEYS.filter(k=>UNIT[k].qty);
 const SET_TOTAL=SET_KEYS.reduce((t,k)=>t+UNIT[k].qty,0);
-const FOLDS={bifold:[['flat','Open flat'],['L','Folded to an L']],trifold:[['flat','Open flat'],['U','Folded to a U'],['Z','Folded to a Z']]};
+const FOLDS={bifold:[['flat','Open flat'],['L','Folded to an L']],trifold:[['flat','Open flat'],['U','Wings folded back (U)'],['Z','Folded to a Z']]};
+// each panel’s width, scaled if a teacher changed the flat’s total width
+const panelsOf=k=>{const u=UNIT[k],w=sizeOf(k).w;return u.pan.map(x=>x*w/u.w)};
 // a piece's size, with any corrections from Show & settings
 function sizeOf(k){const u=UNIT[k],o=(show&&show.sizes&&show.sizes[k])||{};return {w:o.w||u.w,h:o.h||u.h,d:o.d||u.d}}
 // ---------- geometry: every piece as axis-aligned boxes ----------
 // local frame: x across (w), y up (h), z deep (d), min corner at 0. p.o tips a box-shaped piece
 // (0 standing normally, 1 on its long edge, 2 on its end); p.r turns it in 90° steps.
 function localDims(p){const u=UNIT[p.k];let {w,h,d}=u.resize?{w:p.s[0],h:p.s[1],d:p.s[2]}:sizeOf(p.k);
- if(u.shape==='flat'){const pw=w/u.panels,f=p.f||'flat';if(f==='L')return [pw,h,pw];if(f==='U')return [pw,h,pw];if(f==='Z')return [pw+d,h,pw*2-d];return [w,h,d]}
+ if(u.shape==='flat'){const P=panelsOf(p.k),f=p.f||'flat';if(f==='L')return [P[0],h,P[1]];if(f==='U')return [P[1],h,Math.max(P[0],P[2])];if(f==='Z')return [P[1],h,P[0]+P[2]-d];return [w,h,d]}
  if(u.tip&&p.o===1)return [w,d,h];if(u.tip&&p.o===2)return [h,w,d];return [w,h,d]}
 function localParts(p){const u=UNIT[p.k],[X,Y,Z]=localDims(p),B=(x0,y0,z0,x1,y1,z1,top)=>({min:[x0,y0,z0],max:[x1,y1,z1],top:!!top});
  if(u.shape==='box')return [B(0,0,0,X,Y,Z,u.support)];
  if(u.shape==='ramp'){const n=4,out=[];for(let i=0;i<n;i++)out.push(B(i*X/n,0,0,(i+1)*X/n,Y*(i+1)/n,Z));return out}
  if(u.shape==='steps'){const n=UNIT[p.k].n||3,run=Z/n,rise=Y/n,out=[];for(let i=0;i<n;i++)out.push(B(0,0,i*run,X,rise*(n-i),(i+1)*run,1));return out}
- if(u.shape==='flat'){const t=sizeOf(p.k).d,pw=sizeOf(p.k).w/u.panels,f=p.f||'flat';
-  if(f==='L')return [B(0,0,0,pw,Y,t),B(0,0,t,t,Y,pw)];
-  if(f==='U')return [B(0,0,0,pw,Y,t),B(0,0,t,t,Y,pw),B(pw-t,0,t,pw,Y,pw)];
-  if(f==='Z')return [B(0,0,0,t,Y,pw),B(0,0,pw-t,pw+t,Y,pw),B(pw,0,pw,pw+t,Y,pw*2-t)];
-  return [B(0,0,0,X,Y,Z)]}
- if(u.shape==='door'||u.shape==='window'){const j=4,hd=u.shape==='window'?36:0;return [B(0,0,0,j,Y,Z),B(X-j,0,0,X,Y,Z),B(j,Y-12,0,X-j,Y,Z)].concat(hd?[B(j,0,0,X-j,hd,Z)]:[])}
+ if(u.shape==='flat'){const t=sizeOf(p.k).d,f=p.f||'flat';
+  const P=panelsOf(p.k);
+  if(f==='L')return [B(0,0,0,P[0],Y,t),B(0,0,t,t,Y,P[1])];
+  if(f==='U')return [B(0,0,0,P[1],Y,t),B(0,0,t,t,Y,P[0]),B(P[1]-t,0,t,P[1],Y,P[2])];
+  if(f==='Z')return [B(0,0,0,t,Y,P[0]),B(0,0,P[0]-t,P[1],Y,P[0]),B(P[1]-t,0,P[0],P[1],Y,P[0]+P[2]-t)];
+  return u.pan.map((_,i)=>{const x0=P.slice(0,i).reduce((a,b)=>a+b,0);return B(x0,0,0,x0+P[i],Y,t)})}
+ // door and window units: the face frame around the opening, plus the two 2′ stage jacks behind it
+ if(u.shape==='door'){const J=u.jamb,sc=X/u.w,ow=u.open[0]*sc,ox=(X-ow)/2,y0=u.open[1],y1=Math.min(Y,u.open[2]);
+  return [B(0,0,0,ox,Y,J),B(X-ox,0,0,X,Y,J),B(ox,y1,0,X-ox,Y,J)].concat(y0>0?[B(ox,0,0,X-ox,y0,J)]:[]).concat(Z>J+1?[B(2,0,J,3,72,Z),B(X-3,0,J,X-2,72,Z)]:[])}
  return [B(0,0,0,X,Y,Z)]}
 // turn a local point around the piece's center the way three.js turns the mesh (rotation.y = r·90°)
 function turnXZ(x,z,X,Z,r){for(let i=0;i<(r&3);i++){const nx=z,nz=X-x;x=nx;z=nz;const t=X;X=Z;Z=t}return [x,z,X,Z]}
