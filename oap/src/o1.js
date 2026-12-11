@@ -32,7 +32,7 @@ const UNIT={
  door:{name:'Standard door unit',short:'Door',qty:0,shape:'door',w:43.5,h:96,d:24,extra:1,jamb:6.25,open:[32.5,0,81.75]},
  window:{name:'Standard window unit',short:'Window',qty:0,shape:'door',w:36,h:96,d:24,extra:1,jamb:4,open:[27,26.5,85.25]},
  french:{name:'French window/door unit',short:'French door',qty:0,shape:'door',w:59.5,h:96,d:24,extra:1,jamb:6.25,open:[48.5,0,86.5]},
- special:{name:'Special door or arch',short:'Special door',qty:0,lim:2,shape:'door',w:48,h:96,d:24,extra:1,jamb:6.25,open:[36,0,84]},
+ special:{name:'Special door, arch or window (foam or fabric)',short:'Special door',qty:0,lim:2,shape:'door',w:48,h:96,d:6,extra:1,jamb:6,open:[36,0,84],hang:1},
  box:{name:'Furniture box',short:'Box',qty:0,shape:'box',w:36,h:18,d:24,extra:1,prop:1,resize:1,support:1},
  actor:{name:'Actor',short:'Actor',qty:0,shape:'actor',w:18,h:66,d:12,actor:1}};
 const UNIT_KEYS=Object.keys(UNIT),SET_KEYS=UNIT_KEYS.filter(k=>UNIT[k].qty);
@@ -60,7 +60,7 @@ function localParts(p){const u=UNIT[p.k],[X,Y,Z]=localDims(p),B=(x0,y0,z0,x1,y1,
   return u.pan.map((_,i)=>{const x0=P.slice(0,i).reduce((a,b)=>a+b,0);return B(x0,0,0,x0+P[i],Y,t)})}
  // door and window units: the face frame around the opening, plus the two 2′ stage jacks behind it
  if(u.shape==='door'){const J=u.jamb,sc=X/u.w,ow=u.open[0]*sc,ox=(X-ow)/2,y0=u.open[1],y1=Math.min(Y,u.open[2]);
-  return [B(0,0,0,ox,Y,J),B(X-ox,0,0,X,Y,J),B(ox,y1,0,X-ox,Y,J)].concat(y0>0?[B(ox,0,0,X-ox,y0,J)]:[]).concat(Z>J+1?[B(2,0,J,3,72,Z),B(X-3,0,J,X-2,72,Z)]:[])}
+  return [B(0,0,0,ox,Y,J),B(X-ox,0,0,X,Y,J),B(ox,y1,0,X-ox,Y,J)].concat(y0>0?[B(ox,0,0,X-ox,y0,J)]:[]).concat(!u.hang&&Z>J+1?[B(2,0,J,3,72,Z),B(X-3,0,J,X-2,72,Z)]:[])}
  return [B(0,0,0,X,Y,Z)]}
 // turn a local point around the piece's center the way three.js turns the mesh (rotation.y = r·90°)
 function turnXZ(x,z,X,Z,r){for(let i=0;i<(r&3);i++){const nx=z,nz=X-x;x=nx;z=nz;const t=X;X=Z;Z=t}return [x,z,X,Z]}
@@ -87,7 +87,6 @@ const LEVELS=[['zone','Zone or district'],['bidist','Bi-district'],['area','Area
 const DEADLINES=[
  ['enroll','School enrollment and info update in the Online Entry System','2026-10-01'],
  ['submit','Play submission (plays not on the approved list) and scenic or property requests','2026-12-05'],
- ['plot','Contest site lighting plot disclosed by the host (at the latest 14 days before the rehearsal)','2027-02-01'],
  ['title','Title registration','2027-02-10']];
 // Paperwork for the contest. Everything with "each" has to be done again for every level.
 const PAPER=[
@@ -159,7 +158,8 @@ function check(){const out=[],add=(lvl,msg,ids,go)=>out.push({lvl,msg,ids:ids||[
   if(b.max[1]>LIMITS.stack+0.01&&!u.actor)add('error',`${lab(p)} reaches ${fmtFt(b.max[1])}. Stacked unit set pieces can’t go higher than 12′.`,[p.id],'set');
   if(u.pylon&&p.o===0&&p.p[1]>0.01){const under=R.filter((q,j)=>j!==i&&UNIT[q.k].cube&&parts[j].some(a=>Math.abs(a.max[1]-p.p[1])<0.05&&parts[i].some(c=>ovlXZ(a,c,0.01))));if(under.length)add('error',`${lab(p)} stands on a cube. Cubes can’t support stacked pylons.`,[p.id].concat(under.map(q=>q.id)),'set')}
   if(p.k==='plat48'&&p.o===2)add('error','A 4′ × 8′ platform can’t stand on its 4′ end.',[p.id],'set');
-  if(p.p[1]>0.01){const sup=R.some((q,j)=>j!==i&&parts[j].some(a=>Math.abs(a.max[1]-p.p[1])<0.05&&(a.top||UNIT[q.k].support)&&parts[i].some(c=>c.min[1]<=p.p[1]+0.05&&ovlXZ(a,c,0.01))));if(!sup)add('error',`${lab(p)} is in the air. Unit set pieces can only rest on other unit set pieces.`,[p.id],'set')}
+  if(p.p[1]>0.01){const sup=R.some((q,j)=>j!==i&&parts[j].some(a=>Math.abs(a.max[1]-p.p[1])<0.05&&(a.top||UNIT[q.k].support)&&parts[i].some(c=>c.min[1]<=p.p[1]+0.05&&ovlXZ(a,c,0.01))));if(!sup)add('error',`${lab(p)} is in the air. Unit set pieces can only rest on other unit set pieces.`,[p.id],'set');
+   else if(u.qty){const onlyProps=!R.some((q,j)=>j!==i&&UNIT[q.k].qty&&parts[j].some(a=>Math.abs(a.max[1]-p.p[1])<0.05&&parts[i].some(c=>c.min[1]<=p.p[1]+0.05&&ovlXZ(a,c,0.01))));if(onlyProps)add('error',`${lab(p)} rests on furniture or a box. Unit set elements can only be supported or elevated by other unit set elements.`,[p.id],'set')}}
   if(b.max[2]>0.01&&!u.actor&&b.max[1]>LIMITS.front+0.01)add('error',`${lab(p)} is in front of the curtain line and stands ${fmtFt(b.max[1])} high. Downstage of the curtain line, the set can be at most 6′ high unless the contest manager approves it at the site rehearsal (never at State).`,[p.id],'set');
   if(u.prop&&(p.s[0]>36.01||p.s[2]>36.01))add('error',`${lab(p)} is bigger than 3′ × 3′. Boxes standing in for furniture can be at most 3′ × 3′.`,[p.id],'set');
   if(u.actor){if(p.p[1]>LIMITS.actor+0.01)add('error',`${lab(p)} stands ${fmtFt(p.p[1])} up. Actors can’t be on unit set pieces higher than 6′.`,[p.id],'set');
@@ -172,7 +172,10 @@ function check(){const out=[],add=(lvl,msg,ids,go)=>out.push({lvl,msg,ids:ids||[
  // set, strike and time
  for(const [k,l] of SHIFT_KINDS){const t=shiftTotals(k);if(t.longest>LIMITS.setup)add('error',`${l} is planned at ${mmss(t.longest)} for ${t.rows[0][0]}, over the 7:00 limit. Give some of their jobs to someone else.`,[],'shift');
   if(t.rows.some(r=>r[0]==='(nobody yet)'))add('warn',`Some ${l.toLowerCase()} jobs don’t have anyone assigned.`,[],'shift')}
- const crew=show.people.filter(x=>x.kind==='crew');crew.filter(c=>!c.job.trim()).forEach(c=>add('warn',`${c.name} is on the crew without a tech assignment. Every crew member on the entry needs one.`,[],'people'));
+ const nCC=show.people.filter(x=>x.kind==='cast'||x.kind==='crew').length,nAlt=show.people.filter(x=>x.kind==='alt').length;
+ if(nCC>20)add('error',`${nCC} cast and crew are listed. A company can have at most 20 cast and tech/crew, plus up to 4 alternates (24 students in all).`,[],'people');
+ if(nAlt>4)add('error',`${nAlt} alternates are listed. A company can have at most 4.`,[],'people');
+ const crew=show.people.filter(x=>x.kind==='crew');crew.filter(c=>!c.job.trim()).forEach(c=>add('warn',`${c.name} is on the crew without a job yet. Tech/crew can’t appear on stage, so give them a backstage or booth job.`,[],'people'));
  const known=new Set(show.people.map(x=>x.name));show.shift.forEach(x=>{if(x.who&&!known.has(x.who))add('warn',`“${x.who}” has a set or strike job but isn’t on the cast or crew list.`,[],'shift')});
  if(show.people.filter(x=>x.kind==='dir').length>4)add('error','More than 4 directors are listed. The entry allows up to 4.',[],'people');
  const shows=show.runs.filter(r=>r.kind==='show');if(shows.length){const last=shows[shows.length-1];if(last.sec>LIMITS.max)add('error',`The last timed run was ${mmss(last.sec)}, over the 40-minute limit. Overtime makes the company ineligible to advance.`,[],'time');else if(last.sec<LIMITS.min)add('error',`The last timed run was ${mmss(last.sec)}. Plays must run at least 18 minutes.`,[],'time');else if(last.sec>LIMITS.max-120)add('warn',`The last timed run was ${mmss(last.sec)}, within 2 minutes of the 40-minute limit. Contest nerves and laughs can add time.`,[],'time')}
@@ -187,11 +190,12 @@ function check(){const out=[],add=(lvl,msg,ids,go)=>out.push({lvl,msg,ids:ids||[
  // rehearsal hours
  const wk=new Map();show.hours.forEach(h=>{if(h.kind==='after'){const w=weekOf(h.date);wk.set(w,(wk.get(w)||0)+h.min)}});
  [...wk].forEach(([w,m])=>{if(m>LIMITS.week)add('error',`The week of ${nameOfDate(w)} has ${Math.round(m/6)/10} hours of after-school rehearsal. The limit is 8 hours per school week.`,[],'hours')});
+ show.hours.filter(h=>h.kind==='site'&&new Date(h.date+'T12:00:00').getDay()===0).forEach(h=>add('error',`A site or tech rehearsal is logged on Sunday, ${nameOfDate(h.date)}. Official UIL site rehearsals can’t be held on Sunday.`,[],'hours'));
  const byDay=new Map();show.hours.forEach(h=>{if(h.kind==='day')byDay.set(h.date,(byDay.get(h.date)||0)+h.min)});[...byDay].forEach(([d,m])=>{if(m>LIMITS.school)add('error',`${nameOfDate(d)} has ${m} minutes of rehearsal during the school day. The limit is 60.`,[],'hours')});
  // paperwork and dates
  const today=new Date().toISOString().slice(0,10),first=LEVELS.map(([k])=>show.dates[k]).filter(Boolean).sort()[0];
  if(first){const due=new Date(first+'T12:00:00');due.setDate(due.getDate()-10);const d=due.toISOString().slice(0,10);if(!show.paper.entry&&d<=today)add('error',`The contestant entry was due ${nameOfDate(d)}, 10 days before your first contest.`,[],'play');else if(!show.paper.entry)add('warn',`Submit the contestant entry by ${nameOfDate(d)} (10 days before your first contest).`,[],'play')}
- DEADLINES.forEach(([k,l])=>{const d=show.dl[k];if(d&&d<today&&!show.paper['dl:'+k]&&k!=='plot')add('warn',`${l}: the deadline (${nameOfDate(d)}) has passed. Tick it on the Play & paperwork page if it’s done.`,[],'play')});
+ DEADLINES.forEach(([k,l])=>{const d=show.dl[k];if(d&&d<today&&!show.paper['dl:'+k]&&k!=='none')add('warn',`${l}: the deadline (${nameOfDate(d)}) has passed. Tick it on the Play & paperwork page if it’s done.`,[],'play')});
  return out.sort((a,b)=>(a.lvl==='error'?0:1)-(b.lvl==='error'?0:1))}
 const TABS=[['play','Play & paperwork'],['set','Unit set plan'],['people','Cast & crew'],['shift','Set & strike'],['time','Timers'],['tech','Lights & sound'],['hours','Rehearsal hours'],['check','Check'],['show','Show & settings'],['learn','Tutorial']];
 function byPos(){return [...show.rows].sort((a,b)=>nat(UNIT[a.k].name,UNIT[b.k].name)||a.p[0]-b.p[0])}
