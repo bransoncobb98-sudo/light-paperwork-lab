@@ -19,7 +19,7 @@ function parseLen(str){
 // Teachers can correct any size under Show & settings, because UIL's drawing is the final word.
 const UNIT={
  plat48:{name:'4′ × 8′ platform',short:'4×8',qty:2,shape:'box',w:96,h:12,d:48,tip:1,support:1},
- plat44:{name:'4′ × 4′ platform',short:'4×4',qty:2,shape:'box',w:48,h:24,d:48,tip:1,support:1},
+ plat44:{name:'4′ × 4′ platform',short:'4×4',qty:2,shape:'box',w:48,h:12,d:48,tip:1,support:1},
  cube:{name:'1′ cube',short:'1′ cube',qty:4,shape:'box',w:12,h:12,d:12,tip:0,support:1,cube:1},
  ramp:{name:'4′ × 4′ ramp',short:'Ramp',qty:2,shape:'ramp',w:48,h:12,d:48},
  step4:{name:'4′ step unit',short:'4′ steps',qty:2,shape:'steps',w:48,h:24,d:36,n:3,support:1},
@@ -124,7 +124,7 @@ function sample(){const s=blankShow('Sample Show: Our Town');
  s.rows=[P('plat48',-96,0,-216),P('plat48',0,0,-216),P('step4',-48,0,-168),P('plat44',96,0,-216),
   P('py8',-168,0,-240),P('bifold',-240,0,-120,{f:'L'}),P('trifold',-48,0,-264),
   P('cube',-24,0,-36),P('cube',12,0,-36),P('box',-120,0,-60,{s:[36,18,24],label:'Bench'}),
-  P('actor',100,24,-210,{label:'Emily'}),P('actor',-60,12,-200,{label:'George'}),
+  P('actor',100,12,-210,{label:'Emily'}),P('actor',-60,12,-200,{label:'George'}),
   // the deliberate mistakes: a pylon stacked on a cube, and an 8′ pylon in front of the curtain line
   P('py6',12,12,-36),P('py8',150,0,12)];
  s.people=[['Emily Webb','Emily','cast'],['George Gibbs','George','cast'],['Stage Manager','Stage Manager','cast'],['Mrs. Webb','Mrs. Webb','cast'],['Ava Lee','','crew','Light board'],['Ben Ortiz','','crew','Sound board'],['Cara Diaz','','crew','Set crew, stage right'],['Dev Patel','','crew','Set crew, stage left'],['Eli Moss','','alt','Alternate'],['Sample director','','dir','Director']]
