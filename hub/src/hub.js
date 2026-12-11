@@ -25,6 +25,39 @@ const STARTER={light:[['Plot is complete and labeled',25],['Paperwork matches th
  sm:[['Calendar, calls and sign-in are kept up',20],['Blocking and calling script are complete',30],['Reports are clear and on time',30],['Prompt book is organized',20]],
  costume:[['Costume plot and quick changes are complete',25],['Renderings and research',30],['Piece list and budget',20],['The design supports the play',25]],
  scenic:[['The build is complete and stands up (no errors on Check)',30],['Framing is sound: toggles, legs and bracing',25],['Cut list and purchase list are accurate',25],['Build drawings are clear for the shop',20]]};
+// Thespy®-style rubrics: the criteria and 4-point scale EdTA's Thespy adjudicators use for each design category.
+// The criterion names and scale follow EdTA's published rubrics; the descriptions are our own words about what to
+// look for in each lab's work, not EdTA's level descriptors. Teachers get a link to the official rubric too.
+// Thespy® is a registered trademark of the Educational Theatre Association; the labs aren't affiliated with EdTA.
+const TH_URL='https://schooltheatre.org/wp-content/uploads/2025/07/Thespy_Rubrics_';
+const TH_LEVELS=[[4,'Superior',18],[3,'Excellent',13],[2,'Good',8],[1,'Fair',5]];
+const thDesign=(cat,file,ex)=>({cat,url:TH_URL+file+'.pdf',rows:[
+ ['Presentation','Presents the design clearly within the time limit, with an organized display, and answers questions with confidence.'],
+ ['Research','Shows script analysis and research (period, place, style, visual sources) and how it shaped the design.'],
+ ['Interpretation','A clear design concept that serves the play’s story, mood and themes and fits the production’s vision.'],
+ ['Design Justification','Explains the reasons for major choices, tied to the script, research and concept.'],
+ ['Execution',ex]]});
+const THESPY={
+ light:thDesign('Lighting Design','Lighting_Design','The plot, instrument schedule, channel hookup and cue sheet are complete, accurate and easy to read.'),
+ sound:thDesign('Sound Design','Sound_Design','The cue sheet, speaker and mic plots, signal flow and sound files are complete, accurate and easy to follow.'),
+ scenic:thDesign('Scenic Design','Scenic_Design','Drawings, cut list and build details are complete, accurate, to scale and buildable.'),
+ costume:thDesign('Costume Design','Costume_Design','Renderings, the costume plot and the piece list are complete, accurate and clearly presented.'),
+ props:{cat:'Props Construction',url:TH_URL+'Props_Construction.pdf',rows:[
+  ['Presentation','Presents the prop and its process clearly within the time limit, and answers questions with confidence.'],
+  ['Research & Analysis','Shows what the script needs from the prop and the research (period, use, materials) behind it.'],
+  ['Artistic Interpretation','The prop’s look and finish fit the production’s concept and the character who uses it.'],
+  ['Design Justification','Explains the reasons for choices of design, materials and methods.'],
+  ['Execution','The prop is well built, safe and works on stage; the props list and build notes document it.']]},
+ sm:{cat:'Stage Management',url:TH_URL+'Stage_Management.pdf',rows:[
+  ['Presentation','Walks through the process and the prompt book clearly within the time limit, and answers questions with confidence.'],
+  ['Promptbook','The prompt book is organized and complete: script with blocking and cues, contact sheet, calendar and reports.'],
+  ['Leadership','Shows how they communicated with and led the cast, crew and production team, and solved problems.'],
+  ['Paperwork','Rehearsal and performance reports, run sheet, tracking sheets and scene breakdown are complete and clear.'],
+  ['Execution','The calling script is accurate, with standbys and GOs placed clearly so the show could be called from it.']]}};
+const thRows=a=>(THESPY[a]||THESPY.light).rows.map(([t,d])=>({t,d,p:4}));
+const isThespy=r=>!!(r&&r.length===5&&r.every(c=>+c.p===4)&&Object.values(THESPY).some(x=>x.rows.every(([t],i)=>r[i]&&r[i].t===t)));
+const thNote=a=>{const x=THESPY[a]||THESPY.light;return `<p class="note">Uses the criteria and 4-point scale of EdTA’s Thespy® ${esc(x.cat)} rubric, with our own notes on what to look for. <a href="${x.url}" target="_blank" rel="noopener">Open EdTA’s official rubric</a> for its full level descriptions. The labs aren’t affiliated with EdTA.</p>`};
+const thBand=(r,t)=>{if(!isThespy(r)||t==null||t==='')return '';const L=TH_LEVELS.find(([,,min])=>+t>=min);return L?`${L[0]} · ${L[1]}`:''};
 // paperwork each lab can print (the same keys as PRINT_DOCS in each lab); 1 = ticked to start
 const DOCS={light:[['report','Plot, magic sheet and paperwork',1],['cuesheet','Cue sheet',1],['tracksheet','Tracking sheet',0],['focus','Focus charts',1],['section','Section',0],['gel','Gel cut list and templates',0]],
  sound:[['cues','Cue sheet',1],['plot','Speaker plot',1],['mics','Mic plot',1],['io','Input and output list',1],['equip','Equipment list',1],['flow','Signal flow',1],['packet','Design packet',0]],
@@ -94,7 +127,7 @@ function formHTML(f){return `<div class="panel aform"><h3 style="margin:0 0 8px"
  <label>Due<input id="afDue" type="date" value="${esc(f.due)}"></label></div>
  <label style="margin-top:8px">Instructions<textarea id="afInst" rows="3" style="width:100%;padding:8px" maxlength="4000">${esc(f.instructions)}</textarea></label>
  <h3>Rubric <span class="note">${rubMax(f.rubric)} points</span></h3>${f.rubric.length?`<table class="atable rub"><thead><tr><th>Criterion</th><th style="width:7em">Points</th><th style="width:3em"></th></tr></thead><tbody>${f.rubric.map((r,i)=>`<tr><td><input data-rt="${i}" value="${esc(r.t)}" maxlength="120" aria-label="Criterion"></td><td><input data-rp="${i}" value="${esc(r.p)}" inputmode="decimal" aria-label="Points"></td><td><button class="btn sm" data-rdel="${i}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table>`:''}
- <p class="tool"><button class="btn sm" id="rubAdd">Add a criterion</button><button class="btn sm" id="rubStart">Use a starter rubric for ${esc(LAB[f.app][1])}</button></p>
+ <p class="tool"><button class="btn sm" id="rubAdd">Add a criterion</button><button class="btn sm" id="rubStart">Use a starter rubric for ${esc(LAB[f.app][1])}</button><button class="btn sm" id="rubTh">Use the Thespy® ${esc((THESPY[f.app]||THESPY.light).cat)} criteria</button></p>${isThespy(f.rubric.map(r=>({t:r.t,p:+r.p})))?thNote(f.app):''}
  <p class="tool" style="margin-bottom:0"><button class="btn pri" id="afSave">${f.id?'Save changes':'Make assignment'}</button><button class="btn" id="afCancel">Cancel</button>${f.id?`<button class="btn dng" id="afDel">${f.arm?'Click again: deletes its turn-ins too':'Delete assignment'}</button>`:''}</p></div>`}
 function subStatus(s){if(!s)return ['todo','Not turned in'];if(s.returned)return ['done','Returned'+(s.grade?' · '+s.grade:'')];if(s.submitted>s.reviewed)return ['in','To grade'];return ['done','Graded, not returned'+(s.grade?' · '+s.grade:'')]}
 function gradeHTML(c){const a=aCur?c.assignments.find(x=>x.id===aCur):null;if(aCur&&!a)return '';const subs=c.submissions.filter(s=>s.assignment_id===(aCur||'')),st=c.students||[];
@@ -102,8 +135,8 @@ function gradeHTML(c){const a=aCur?c.assignments.find(x=>x.id===aCur):null;if(aC
  const tg=subs.filter(s=>!s.returned&&s.grade).length;
  return `<div class="panel" id="gradeBox"><div class="shead" style="margin:0"><h3 style="margin:0">${a?chip(a.app)+' '+esc(a.title):'Other turn-ins'}</h3><span class="tool" style="margin:0">${tg?`<button class="btn sm pri" id="retAll">Return ${tg} graded</button>`:''}<button class="btn sm" id="gClose">Close</button></span></div>${a&&a.instructions?`<details><summary>Instructions</summary><div class="txt">${esc(a.instructions)}</div></details>`:''}
  <table class="atable gt2"><thead><tr><th>Student</th><th>Status</th><th>Check page</th><th>Grade</th><th></th></tr></thead><tbody>${rows.map(({u,s})=>{const [k,l]=subStatus(s),m=s&&s.meta||{};return `<tr class="${s&&gOpen===s.id?'sel':''}"><td><b>${esc(u.name||u.email)}</b>${u.name?`<small>${esc(u.email)}</small>`:''}${s&&s.group&&m.group?`<small>Group: ${esc(m.group.join(', '))}</small>`:''}</td><td><span class="st st-${k}">${esc(l)}</span>${s?`<small>${esc(ago(s.submitted))}${s.versions>1?' · version '+s.versions:''}</small>`:''}</td><td>${s?`${m.errors?`<span class="err">${m.errors} error${m.errors>1?'s':''}</span>`:'0 errors'}, ${m.warnings||0} warning${m.warnings===1?'':'s'}`:''}</td><td>${s?esc(s.grade||''):''}</td><td class="r">${s?`<button class="btn sm${gOpen===s.id?' pri':''}" data-gopen="${s.id}">${gOpen===s.id?'Close':'Grade'}</button><a class="btn sm" href="${appURL(a?a.app:'light')}?review=${encodeURIComponent(s.id)}" target="_blank" rel="noopener">Open design</a>`:''}</td></tr>${s&&gOpen===s.id?`<tr class="gpanel"><td colspan="5">${gradePanel(s,a)}</td></tr>`:''}`}).join('')||'<tr><td colspan="5" class="note">No students yet. Share the class code.</td></tr>'}</tbody></table></div>`}
-function gradePanel(s,a){const R=(a&&a.rubric)||[],sc=s.scores||[];
- return `<div class="gp">${R.length?`<table class="atable rub"><thead><tr><th>Criterion</th><th style="width:8em">Points</th><th>Comment</th></tr></thead><tbody>${R.map((c,i)=>`<tr><td><b>${esc(c.t)}</b>${c.d?`<small>${esc(c.d)}</small>`:''}</td><td><span class="pts"><input data-sc="${i}" value="${esc((sc[i]||{}).pts??'')}" inputmode="decimal" aria-label="Points for ${esc(c.t)}"> / ${c.p}</span></td><td><input data-scc="${i}" value="${esc((sc[i]||{}).comment||'')}" aria-label="Comment"></td></tr>`).join('')}</tbody></table>`:''}
+function gradePanel(s,a){const R=(a&&a.rubric)||[],sc=s.scores||[],th=isThespy(R),tot=sc.some(x=>x&&x.pts!=null)?Math.round(sc.reduce((t,x)=>t+(+(x&&x.pts)||0),0)*10)/10:'';
+ return `<div class="gp">${th?`<p class="note" style="margin:0 0 6px">Score each criterion 4 Superior, 3 Excellent, 2 Good or 1 Fair. Totals: 18–20 Superior, 13–17 Excellent, 8–12 Good, 5–7 Fair. <b id="gBand">${esc(thBand(R,tot))}</b></p>`:''}${R.length?`<table class="atable rub"><thead><tr><th>Criterion</th><th style="width:8em">Points</th><th>Comment</th></tr></thead><tbody>${R.map((c,i)=>`<tr><td><b>${esc(c.t)}</b>${c.d?`<small>${esc(c.d)}</small>`:''}</td><td><span class="pts"><input data-sc="${i}" value="${esc((sc[i]||{}).pts??'')}" inputmode="decimal" aria-label="Points for ${esc(c.t)}"> / ${c.p}</span></td><td><input data-scc="${i}" value="${esc((sc[i]||{}).comment||'')}" aria-label="Comment"></td></tr>`).join('')}</tbody></table>`:''}
  <div class="fgrid" style="margin-top:8px"><label>Grade${R.length?' <span class="note">(fills in from the rubric)</span>':''}<input id="gGrade" value="${esc(s.grade||'')}" maxlength="40" placeholder="e.g. A-, 92/100, Complete"></label></div>
  <label style="margin-top:8px">Feedback for the student<textarea id="gFb" rows="3" style="width:100%;padding:8px">${esc(s.feedback||'')}</textarea></label>
  ${(s.notes||[]).length?`<p class="note">${s.notes.length} note${s.notes.length>1?'s':''} left on the design itself stay with this turn-in.</p>`:''}
@@ -150,6 +183,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(t.id==='afCancel'){form=null;render();return}
  if(t.id==='rubAdd'){readForm();form.rubric.push({t:'',p:'10',d:''});render();const i=$(`[data-rt="${form.rubric.length-1}"]`);if(i)i.focus();return}
  if(t.dataset.rdel){readForm();form.rubric.splice(+t.dataset.rdel,1);render();return}
+ if(t.id==='rubTh'){readForm();form.rubric=thRows(form.app).map(r=>({t:r.t,p:String(r.p),d:r.d}));render();return}
  if(t.id==='rubStart'){readForm();form.rubric=(STARTER[form.app]||[]).map(([x,p])=>({t:x,p:String(p),d:''}));render();return}
  if(t.id==='afSave'){readForm();const f=form,c=curClass(),body={title:f.title.trim(),due:f.due,instructions:f.instructions,rubric:f.rubric.filter(r=>r.t.trim()).map(r=>({t:r.t.trim(),p:+r.p||0,d:r.d}))};if(!body.title){status('Give the assignment a title');$('#afTitle').focus();return}t.disabled=true;
   try{if(f.id)await api('PUT',`/classes/${c.id}/assignments/${f.id}`,body);else await api('POST',`/classes/${c.id}/assignments`,Object.assign(body,{app:f.app}));form=null;await reloadClass(c.id);render();status(f.id?'Assignment saved':`Assignment made. Students see it in ${LAB[f.app][1]}.`)}catch(err){status(err.message);t.disabled=false}return}
@@ -163,7 +197,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(t.id==='retAll'){const c=curClass(),list=c.submissions.filter(x=>x.assignment_id===(aCur||'')&&!x.returned&&x.grade);t.disabled=true;let n=0;for(const s of list){try{await api('PUT','/submissions/'+encodeURIComponent(s.id)+'/review',{returned:1});s.returned=true;n++}catch(err){status(err.message)}}await reloadClass(c.id);render();status(`Returned ${n} to students`);return}
  if(t.id==='gradesCsv'){gradesCSV(curClass());return}
 });
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.sc!==undefined){const c=curClass(),s=c&&c.submissions.find(x=>x.id===gOpen),a=s&&c.assignments.find(x=>x.id===s.assignment_id),v=rubTotal(a),g=$('#gGrade');if(v&&g&&(!g.value||/^[\d.]+\/[\d.]+$/.test(g.value)))g.value=v}
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.sc!==undefined){const c=curClass(),s=c&&c.submissions.find(x=>x.id===gOpen),a=s&&c.assignments.find(x=>x.id===s.assignment_id),v=rubTotal(a),g=$('#gGrade');if(v&&g&&(!g.value||/^[\d.]+\/[\d.]+$/.test(g.value)))g.value=v;const bd=$('#gBand');if(bd)bd.textContent=v?thBand(a.rubric,v.split('/')[0]):''}
  if(t.id==='afApp'&&form){readForm();render()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.psel){t.checked?pSel.add(t.dataset.psel):pSel.delete(t.dataset.psel);render();return}if(t.dataset.pdoc){const [a,k]=t.dataset.pdoc.split('|');t.checked?pDocs[a].add(k):pDocs[a].delete(k);const o=t.closest('details');render();const d=document.querySelector(`[data-pdoc="${a}|${k}"]`);if(d){d.closest('details').open=true;d.focus()}return}if(e.target.id==='afApp'&&form){readForm();render()}});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')return;if(t.id==='em')$('#emSend').click();if(t.id==='emCode')$('#emVerify').click();if(t.id==='joinCode')$('#joinBtn').click();if(t.id==='newCls')$('#newClsBtn').click();if(t.id==='fcode')$('#fcodeGo').click()});
