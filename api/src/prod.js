@@ -3,7 +3,7 @@
 // Members link their own lab shows; every member can then read those shows (to import from them), but only
 // the owner (and anyone they share it with) can change them. TDs set the budget for each department.
 const DEPTS = ['scenic', 'light', 'sound', 'props', 'costume', 'sm', 'hair', 'other'];
-const APP_DEPT = { light: 'light', sound: 'sound', props: 'props', costume: 'costume', scenic: 'scenic', sm: 'sm' };
+const APP_DEPT = { light: 'light', sound: 'sound', props: 'props', costume: 'costume', scenic: 'scenic', sm: 'sm', oap: 'other' };
 export function makeProd(H) {
   const { json, bad, need, clean, cleanML, rid, parseJ, body, newCode, showAccess, appOf } = H;
   const cleanData = v => {

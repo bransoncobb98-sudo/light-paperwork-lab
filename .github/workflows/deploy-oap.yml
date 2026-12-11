@@ -1,0 +1,26 @@
+name: Deploy OAP Lab
+
+on:
+  push:
+    branches: [main]
+    paths: ['shared/**', 'oap/**', 'index.html', '.github/workflows/deploy-oap.yml']
+  workflow_dispatch:
+
+concurrency: deploy-oap
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rebuild OAP Lab from Light Lab's shared code
+        run: python3 oap/build.py
+      - name: Deploy to oaplab.mchstheatre.com
+        working-directory: oap
+        run: npx --yes wrangler@4.168.0 deploy

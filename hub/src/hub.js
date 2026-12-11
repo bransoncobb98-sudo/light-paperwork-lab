@@ -7,13 +7,15 @@ const ICON={light:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3
  props:'<path d="M5 8h11v5a5.5 5.5 0 0 1-11 0V8z"/><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16M4 21h13"/>',
  sm:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>',
  costume:'<path d="M12 6a2 2 0 1 1 2 2c-1 0-2 .6-2 1.6V10L3.5 16.2c-.9.7-.4 1.8.6 1.8h15.8c1 0 1.5-1.1.6-1.8L12 10"/>',
- scenic:'<path d="M3 9h18M5 9l-2 11M19 9l2 11M9 9l-1.5 11M15 9l1.5 11M6.5 15h11"/>'};
+ scenic:'<path d="M3 9h18M5 9l-2 11M19 9l2 11M9 9l-1.5 11M15 9l1.5 11M6.5 15h11"/>',
+ oap:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 2M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/>'};
 const LABS=[['light','Light Lab','Lighting design','Light plots, channel hookups, cue sheets, focus charts and console export.','lightlab.mchstheatre.com',8080],
  ['sound','Sound Lab','Sound design','Sound cue sheets, speaker plots, mic plots and signal flow.','soundlab.mchstheatre.com',8081],
  ['props','Props Lab','Props design','Props lists, tracking, prop tables, shopping and the build log.','propslab.mchstheatre.com',8082],
  ['sm','SM Lab','Stage management','Rehearsal calendars, daily calls, blocking and calling scripts, reports.','smlab.mchstheatre.com',8083],
  ['costume','Costume Lab','Costume design','Looks and renderings, costume plots, measurements and quick changes.','costumelab.mchstheatre.com',8084],
- ['scenic','Scenic Lab','Scenic construction','Build platforms, flats and set pieces in 3D, then print cut lists, purchase lists and build drawings.','sceniclab.mchstheatre.com',8086]];
+ ['scenic','Scenic Lab','Scenic construction','Build platforms, flats and set pieces in 3D, then print cut lists, purchase lists and build drawings.','sceniclab.mchstheatre.com',8086],
+ ['oap','OAP Lab','UIL One-Act Play','Plan the unit set in 3D, a 7-minute set up and strike, timed runs, cues, rehearsal hours and contest paperwork.','oaplab.mchstheatre.com',8087]];
 const LAB=Object.fromEntries(LABS.map(l=>[l[0],l]));
 const local=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
 const appURL=a=>{const l=LAB[a]||LAB.light;return local?`http://127.0.0.1:${l[5]}/`:`https://${l[4]}/`};
@@ -24,7 +26,8 @@ const STARTER={light:[['Plot is complete and labeled',25],['Paperwork matches th
  props:[['Props list covers the whole script',25],['Tracking and prop tables are complete',25],['Budget and sourcing are realistic',20],['Research and choices support the play',30]],
  sm:[['Calendar, calls and sign-in are kept up',20],['Blocking and calling script are complete',30],['Reports are clear and on time',30],['Prompt book is organized',20]],
  costume:[['Costume plot and quick changes are complete',25],['Renderings and research',30],['Piece list and budget',20],['The design supports the play',25]],
- scenic:[['The build is complete and stands up (no errors on Check)',30],['Framing is sound: toggles, legs and bracing',25],['Cut list and purchase list are accurate',25],['Build drawings are clear for the shop',20]]};
+ scenic:[['The build is complete and stands up (no errors on Check)',30],['Framing is sound: toggles, legs and bracing',25],['Cut list and purchase list are accurate',25],['Build drawings are clear for the shop',20]],
+ oap:[['The unit set plan follows every UIL rule (no errors on Check)',30],['Set up and strike are planned within 7 minutes each',25],['Ground plan and inventory are accurate and clear',20],['Paperwork, cues and rehearsal hours are complete',25]]};
 // Thespy®-style rubrics: the criteria and 4-point scale EdTA's Thespy adjudicators use for each design category.
 // The criterion names and scale follow EdTA's published rubrics; the descriptions are our own words about what to
 // look for in each lab's work, not EdTA's level descriptors. Teachers get a link to the official rubric too.
@@ -64,7 +67,8 @@ const DOCS={light:[['report','Plot, magic sheet and paperwork',1],['cuesheet','C
  props:[['list','Props list',1],['preset','Preset sheet',1],['running','Running sheet',1],['tracking','Tracking grid',1],['tablemap','Prop table maps',1],['shopping','Shopping list',1],['expenses','Expense sheet',1],['binder','Festival binder',0]],
  sm:[['binder','Whole prompt book',1],['runsheet','Run sheet',0],['tracks','Crew tracks',0],['calendar','Rehearsal calendar',0],['castlist','Cast list',0],['contacts','Contact sheet',0],['signin','Sign-in sheet',0],['location','Scenic/location breakdown',0],['actorscene','Actor scene breakdown',0],['blocking','Blocking script',0],['calling','Calling script',0],['reports','All reports',0],['g:propt','Prop tracking',0],['g:cost','Costume tracking',0],['g:lx','Light cue sheet',0],['g:sq','Sound cue sheet',0],['g:run','Run sheet',0]],
  costume:[['plot','Costume plot',1],['actorplot','Costume plot by actor',1],['tags','Hanger tags',0],['story','Color story',1],['pieces','Piece list',1],['pull','Pull list',0],['shopping','Shopping list',1],['meas','Measurements (private)',0],['g:fit','Fitting schedule',1],['g:alt','Alterations',0],['qc','Quick-change plot',1],['rack','Rack list',1],['g:run','Wardrobe run sheet',1],['expenses','Expense sheet',1],['renderings','Renderings',1],['packet','Thespy packet',0]],
- scenic:[['cut','Cut list',1],['buy','Purchase list',1],['cutsheets','Cut sheets (optimized)',0],['drawings','Build drawings',0]]};
+ scenic:[['cut','Cut list',1],['buy','Purchase list',1],['cutsheets','Cut sheets (optimized)',0],['drawings','Build drawings',0]],
+ oap:[['plan','Ground plan',1],['shift','Set and strike plan',1],['tech','Cue sheets',0],['paper','Contest checklist',0],['hours','Rehearsal log',0]]};
 let fm=null,pOpen=false,pBusy='',pSel=new Set(),pDocs=Object.fromEntries(Object.entries(DOCS).map(([k,v])=>[k,new Set(v.filter(d=>d[2]).map(d=>d[0]))]));
 // ---------- state ----------
 let prod={list:null,det:{},cur:null,arm:null},lti={dest:null,cls:{},admin:null,busy:'',admOpen:false,arm:null},acct={},cfg=null,recent=null,cls=null,detail={},tCur=null,aCur=null,gOpen=null,form=null,recF='all',showAll=false,teachOpen=false;
@@ -127,7 +131,7 @@ function formHTML(f){return `<div class="panel aform"><h3 style="margin:0 0 8px"
  <label>Due<input id="afDue" type="date" value="${esc(f.due)}"></label></div>
  <label style="margin-top:8px">Instructions<textarea id="afInst" rows="3" style="width:100%;padding:8px" maxlength="4000">${esc(f.instructions)}</textarea></label>
  <h3>Rubric <span class="note">${rubMax(f.rubric)} points</span></h3>${f.rubric.length?`<table class="atable rub"><thead><tr><th>Criterion</th><th style="width:7em">Points</th><th style="width:3em"></th></tr></thead><tbody>${f.rubric.map((r,i)=>`<tr><td><input data-rt="${i}" value="${esc(r.t)}" maxlength="120" aria-label="Criterion"></td><td><input data-rp="${i}" value="${esc(r.p)}" inputmode="decimal" aria-label="Points"></td><td><button class="btn sm" data-rdel="${i}" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table>`:''}
- <p class="tool"><button class="btn sm" id="rubAdd">Add a criterion</button><button class="btn sm" id="rubStart">Use a starter rubric for ${esc(LAB[f.app][1])}</button><button class="btn sm" id="rubTh">Use the Thespy® ${esc((THESPY[f.app]||THESPY.light).cat)} criteria</button></p>${isThespy(f.rubric.map(r=>({t:r.t,p:+r.p})))?thNote(f.app):''}
+ <p class="tool"><button class="btn sm" id="rubAdd">Add a criterion</button><button class="btn sm" id="rubStart">Use a starter rubric for ${esc(LAB[f.app][1])}</button>${THESPY[f.app]?`<button class="btn sm" id="rubTh">Use the Thespy® ${esc(THESPY[f.app].cat)} criteria</button>`:''}</p>${isThespy(f.rubric.map(r=>({t:r.t,p:+r.p})))?thNote(f.app):''}
  <p class="tool" style="margin-bottom:0"><button class="btn pri" id="afSave">${f.id?'Save changes':'Make assignment'}</button><button class="btn" id="afCancel">Cancel</button>${f.id?`<button class="btn dng" id="afDel">${f.arm?'Click again: deletes its turn-ins too':'Delete assignment'}</button>`:''}</p></div>`}
 function subStatus(s){if(!s)return ['todo','Not turned in'];if(s.returned)return ['done','Returned'+(s.grade?' · '+s.grade:'')];if(s.submitted>s.reviewed)return ['in','To grade'];return ['done','Graded, not returned'+(s.grade?' · '+s.grade:'')]}
 function gradeHTML(c){const a=aCur?c.assignments.find(x=>x.id===aCur):null;if(aCur&&!a)return '';const subs=c.submissions.filter(s=>s.assignment_id===(aCur||'')),st=c.students||[];
@@ -417,7 +421,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 // ---------- productions: one code links the whole team; the TD sets department budgets ----------
 const PDEPTS=[['scenic','Scenic'],['light','Lighting'],['sound','Sound'],['props','Props'],['costume','Costumes'],['sm','Stage management'],['hair','Hair & makeup'],['other','Other']];
 const PDN=Object.fromEntries(PDEPTS);
-const APP_DEPT={light:'light',sound:'sound',props:'props',costume:'costume',scenic:'scenic',sm:'sm'};
+const APP_DEPT={light:'light',sound:'sound',props:'props',costume:'costume',scenic:'scenic',sm:'sm',oap:'other'};
 const money=v=>v==null||v===''?'—':'$'+(+v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const prodLink=code=>(local?'http://127.0.0.1:8085/':'https://labs.mchstheatre.com/')+'?prod='+encodeURIComponent(code);
 async function loadProds(){try{prod.list=(await api('GET','/productions')).productions}catch(e){prod.list=[]}if(prod.cur&&!prod.list.some(p=>p.id===prod.cur))prod.cur=null;if(!prod.cur&&prod.list.length===1)prod.cur=prod.list[0].id;if(prod.cur)await loadProd(prod.cur)}

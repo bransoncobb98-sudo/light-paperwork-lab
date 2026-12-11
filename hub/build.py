@@ -24,7 +24,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:6px 0 4px}
 .lab{border:1px solid var(--rule);border-radius:14px;background:var(--bg);padding:14px 14px 10px;display:flex;flex-direction:column;border-top:5px solid var(--lc)}
 .lab p{margin:6px 0;color:var(--mut);font-size:14px;flex:1}.lab .lh{display:flex;gap:10px;align-items:center;color:var(--lc)}.lab h3{margin:0;font:400 24px/1.1 'Architects Daughter',cursive;color:var(--ink)}.lab .lsub{margin:0;font-size:12px;flex:0;text-transform:uppercase;letter-spacing:.05em}.lab .lact{display:flex;gap:6px;flex-wrap:wrap;flex:0;margin-top:8px}.lab .lact .btn{text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
-.l-light{--lc:light-dark(#a87400,#f0c040)}.l-sound{--lc:light-dark(#1f7a8c,#5fc8dc)}.l-props{--lc:light-dark(#8a4f2a,#e0a070)}.l-sm{--lc:light-dark(#2236a8,#8fa0ff)}.l-scenic{--lc:light-dark(#4f6b2a,#a8d070)}.l-costume{--lc:light-dark(#a0306e,#f080b8)}
+.l-light{--lc:light-dark(#a87400,#f0c040)}.l-sound{--lc:light-dark(#1f7a8c,#5fc8dc)}.l-props{--lc:light-dark(#8a4f2a,#e0a070)}.l-sm{--lc:light-dark(#2236a8,#8fa0ff)}.l-scenic{--lc:light-dark(#4f6b2a,#a8d070)}.l-costume{--lc:light-dark(#a0306e,#f080b8)}.l-oap{--lc:light-dark(#6a3ea8,#c0a0f0)}
 .labchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--lc);color:var(--lc);border-radius:999px;padding:1px 8px 1px 6px;font-size:12px;font-weight:600;white-space:nowrap}
 .shead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:26px 0 8px}.shead h2{margin:0}.filt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}.rec{display:flex;gap:10px;align-items:center;border:1px solid var(--rule);border-left:5px solid var(--lc);border-radius:10px;padding:10px 12px;color:var(--ink);text-decoration:none;background:var(--bg)}.rec:hover{border-color:var(--lc)}.rec svg{color:var(--lc);flex:none}.rec b{display:block}.rec small{color:var(--mut)}
@@ -49,7 +49,7 @@ html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 <style>{css}</style></head><body>
 <header class="top band"><div class="wrap">
  <div class="tbar">
-  <div><p class="app">Free for any teacher or theatre student</p><h1>Theatre Design &amp; Paperwork Labs</h1><p class="lead2">Six free labs for lighting, sound, props, stage management, costumes and scenic construction. One account works in all of them.</p></div>
+  <div><p class="app">Free for any teacher or theatre student</p><h1>Theatre Design &amp; Paperwork Labs</h1><p class="lead2">Seven free labs for lighting, sound, props, stage management, costumes, scenic construction and UIL One-Act Play. One account works in all of them.</p></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
    <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button></div></details>
@@ -81,7 +81,8 @@ ICON={'light':'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1
  'props':'<path d="M5 8h11v5a5.5 5.5 0 0 1-11 0V8z"/><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16M4 21h13"/>',
  'sm':'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>',
  'costume':'<path d="M12 6a2 2 0 1 1 2 2c-1 0-2 .6-2 1.6V10L3.5 16.2c-.9.7-.4 1.8.6 1.8h15.8c1 0 1.5-1.1.6-1.8L12 10"/>',
- 'scenic':'<path d="M3 9h18M5 9l-2 11M19 9l2 11M9 9l-1.5 11M15 9l1.5 11M6.5 15h11"/>'}
+ 'scenic':'<path d="M3 9h18M5 9l-2 11M19 9l2 11M9 9l-1.5 11M15 9l1.5 11M6.5 15h11"/>',
+ 'oap':'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 2M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/>'}
 ico=lambda k,n=34:f'<svg class="ico" viewBox="0 0 24 24" width="{n}" height="{n}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{ICON[k]}</svg>'
 FEAT=[
  ('light','Light Lab','Lighting design','lightlab.mchstheatre.com','Draw a light plot, and every piece of lighting paperwork fills in from it.',[
@@ -126,7 +127,13 @@ FEAT=[
   ('Cut optimizer',['Plans every cut on the fewest boards, sheets and fabric off the roll, with saw kerf, grain direction and the cutting order','Uses your own stock sizes, prices and offcuts, plus extra parts you type or paste from a spreadsheet','Tap parts as they’re cut; finished boards put their usable offcuts back into stock','Prints cut sheets and downloads the plan as a spreadsheet']),
   ('Reuse',['Save standard parts, like a 4 × 8 platform or a flat frame, and insert them into any build']),
   ('Checking',['A Check page for pieces that touch nothing and would fall, boards longer than 16 ft, and panels bigger than a sheet']),
-  ('Credit',['The 3D build bench is based on the Lumber Drafting Bench by Kasey Willeby, used with permission'])])]
+  ('Credit',['The 3D build bench is based on the Lumber Drafting Bench by Kasey Willeby, used with permission'])]),
+ ('oap','OAP Lab','UIL One-Act Play','oaplab.mchstheatre.com','Everything a Texas One-Act Play company has to get right, in one place.',[
+  ('Unit set in 3D',['Place the 28-piece Basic UIL Unit Set (platforms, cubes, ramps, steps, pylons, bifold and trifold flats) plus doors, windows, furniture boxes and actor markers','Stacking is automatic, and the counts show what’s left in the set','A ground plan with heights on every piece, the curtain line and an inventory']),
+  ('Rules checked as you go',['Stacks over 12′, pylons on cubes, a 4 × 8 on its end, anything over 6′ in front of the curtain line','Actors on anything over 6′, or under a piece over 4′ with someone on it','More than 6 added instruments or 50 light cues, stands too tall, moving heads, and over 19 minutes of live music']),
+  ('Set, strike and time',['Plan who moves what, with each person’s total against the 7-minute limit','Timers for set up, strike and the 18 to 40 minute run, with the timekeepers’ warnings','A rehearsal-hours log that warns past 60 minutes in a school day or 8 hours in a school week']),
+  ('Paperwork',['Contest dates, UIL deadlines and the entry due date, worked out for you','A paperwork checklist for every level: license and royalties, integrity script, Community Standards form, eligibility','Cast and crew from SM Lab, with every crew member’s tech assignment']),
+  ('Note',['OAP Lab isn’t made or endorsed by UIL. Always go by the current One-Act Play handbook'])])]
 SHARED=[('Free, for anyone','Any teacher or theatre student can use the labs. Signing in is optional: without an account, work saves on your device.'),
  ('One account everywhere','Sign in with Google or an emailed code, and your shows are saved to your account and open on any computer.'),
  ('Classes and grading','Teachers make a class and give students its code. Make assignments for any lab, with your own rubrics or ones built on the Thespy® criteria for each design category, and grade them on this site or inside the lab, with notes right on the student’s design.'),
@@ -155,7 +162,7 @@ feat=f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 .shared{{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}}.shared div{{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:var(--bg)}}.shared b{{display:block;margin-bottom:2px}}
 .app a{{color:inherit}}
 </style></head><body>
-<header class="top band"><div class="wrap"><div class="tbar"><div><p class="app"><a href="./">← All labs</a></p><h1>What the labs can do</h1><p class="lead2">Six free labs for theatre students and teachers. Here’s everything in each one.</p></div></div></div></header>
+<header class="top band"><div class="wrap"><div class="tbar"><div><p class="app"><a href="./">← All labs</a></p><h1>What the labs can do</h1><p class="lead2">Seven free labs for theatre students and teachers. Here’s everything in each one.</p></div></div></div></header>
 <main class="band"><div class="wrap">
 <nav class="fnav" aria-label="Labs">{''.join(f'<a class="l-{k}" href="#{k}">{ico(k,18)}{n}</a>' for k,n,*_ in FEAT)}<a class="l-sm" href="#all">In every lab</a></nav>
 {''.join(f"""<section class="flab l-{k}" id="{k}"><div class="flh"><div>{ico(k)}<h2>{n}<small>{sub}</small></h2></div><span class="tool" style="margin:0"><a class="btn pri" href="https://{host}/">Open {n}</a><a class="btn" href="https://{host}/?new=1">New show</a></span></div><p>{tag}</p>{IMPORT if k=='sm' else ''}<div class="fgroups">{''.join(f'<div><h3>{g}</h3><ul>{"".join(f"<li>{x}</li>" for x in items)}</ul></div>' for g,items in groups)}</div></section>""" for k,n,sub,host,tag,groups in FEAT)}
