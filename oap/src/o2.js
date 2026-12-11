@@ -62,13 +62,55 @@ function planSVG(o){o=o||{};const st=show.stage,m=36,x0=-st.w/2-m,z0=-st.d-m,W=s
  <line x1="${-st.w/2-20}" y1="0" x2="${st.w/2+20}" y2="0" stroke="#c8005a" stroke-width="2.5" stroke-dasharray="14 8"/><text x="${st.w/2-24}" y="-6" font-size="12" fill="#c8005a" text-anchor="end">Curtain line</text>
  <rect x="${-st.w/2-14}" y="-14" width="14" height="14" fill="#2a2f3a"/><rect x="${st.w/2}" y="-14" width="14" height="14" fill="#2a2f3a"/>
  ${shapes}<text x="0" y="${st.apron+28}" text-anchor="middle" font-size="16" font-weight="700">AUDIENCE</text><text x="${-st.w/2}" y="${st.apron+28}" font-size="12">Stage right</text><text x="${st.w/2}" y="${st.apron+28}" font-size="12" text-anchor="end">Stage left</text></svg>`}
-function invRows(){return UNIT_KEYS.filter(k=>UNIT[k].qty||show.rows.some(p=>p.k===k)).map(k=>{const u=UNIT[k],n=show.rows.filter(p=>p.k===k).length,sz=sizeOf(k);return {k,u,n,size:u.resize?'your size':u.actor?'marker':`${fmtFt(sz.w)} × ${fmtFt(sz.d)} × ${fmtFt(sz.h)}`}})}
+function invRows(){return unitKeys().filter(k=>UNIT[k].qty||show.rows.some(p=>p.k===k)).map(k=>{const u=UNIT[k],n=show.rows.filter(p=>p.k===k).length,sz=sizeOf(k);return {k,u,n,size:u.resize?'your size':u.actor?'marker':`${fmtFt(sz.w)} × ${fmtFt(sz.d)} × ${fmtFt(sz.h)}`}})}
 function renderSet(){const inv=invRows(),is=check().filter(i=>i.go==='set'&&i.ids.length);
  view.innerHTML=H2('Unit set plan','The ground plan of what you placed above, with the audience at the bottom and heights on each piece. Click a piece to find it in 3D.')+
  `<div class="tool"><button class="btn pri" data-x="plan">Print the ground plan</button></div><div class="planbox">${planSVG()}</div>
  ${is.length?`<ul class="issues">${is.map(i=>`<li class="${i.lvl}"><span class="lvl">${i.lvl==='error'?'Error':'Warning'}</span><p>${esc(i.msg)}</p><button class="btn sm" data-find="${i.ids[0]}">Show me</button></li>`).join('')}</ul>`:''}
- <h3>Unit set inventory</h3>${tbl([['Piece'],['Size (w × d × h)'],['Used','n'],['In the set','n']],inv.map(r=>`<tr${r.n>(r.u.qty||r.u.lim||Infinity)?' class="late"':''}><td><b>${esc(r.u.name)}</b></td>${td(r.size)}${td(r.n,'n')}${td(r.u.qty||(r.u.lim?'up to '+r.u.lim:'any'),'n')}</tr>`))}
- <p class="note">Sizes come from UIL’s Approved Unit Set construction drawings. If your set was built differently, fix them under Show &amp; settings.</p>`}
+ <h3>Unit set inventory</h3>${tbl([['Piece'],['Size (w × d × h)'],['Used','n'],['In the set','n']],inv.map(r=>`<tr${r.n>(r.u.qty||Infinity)?' class="late"':''}><td><b>${esc(r.u.name)}</b></td>${td(r.size)}${td(r.n,'n')}${td(r.u.qty||(r.u.cat&&CATS[r.u.cat].lim?'up to '+CATS[r.u.cat].lim+(r.u.custom?' (shared)':''):'any'),'n')}</tr>`))}
+ <p class="note">Sizes come from UIL’s Approved Unit Set construction drawings. If your set was built differently, fix them under Show &amp; settings. Up to 40 lb of stage weight may go inside each upright pylon and on each stage jack.</p>
+ ${customHTML()}
+ <h3>What else the handbook allows</h3><div class="scroll"><table><tbody>${Object.entries(CATS).map(([k,c])=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.note)}</td></tr>`).join('')}<tr><td><b>Architectural trim and masking</b></td><td>Lightweight, fitted to one unit set piece, attached with store-bought fasteners, covering no more than 50% of it and reaching no more than 6″ past its edge. Trim can’t support the unit set.</td></tr><tr><td><b>Fabric and drops</b></td><td>Unframed fabric without limit, on battens or tubes up to 12′, not on the floor where actors walk. No adhesives on the unit set, including spike tape.</td></tr></tbody></table></div>`}
+// ---------- custom pieces: draw a shape or upload a picture ----------
+let cEd=null,cArm=null;
+const CSHAPES={Rectangle:[[0,0],[1,0],[1,1],[0,1]],Arch:[[0,0],[.2,0],[.2,.62],[.27,.75],[.38,.82],[.5,.84],[.62,.82],[.73,.75],[.8,.62],[.8,0],[1,0],[1,1],[0,1]],Tree:[[.45,0],[.55,0],[.55,.25],[.9,.25],[.65,.5],[.8,.5],[.58,.78],[.68,.78],[.5,1],[.32,.78],[.42,.78],[.2,.5],[.35,.5],[.1,.25],[.45,.25]],
+ Fence:[[0,0],[1,0],[1,.85],[.92,1],[.84,.85],[.84,.7],[.58,.7],[.58,.85],[.5,1],[.42,.85],[.42,.7],[.16,.7],[.16,.85],[.08,1],[0,.85]],Column:[[.1,0],[.9,0],[.9,.08],[.78,.1],[.78,.9],[.9,.92],[.9,1],[.1,1],[.1,.92],[.22,.9],[.22,.1],[.1,.08]],Rock:[[0,0],[1,0],[.95,.35],[.8,.7],[.55,.85],[.3,.78],[.1,.5]],Sign:[[.45,0],[.55,0],[.55,.55],[1,.55],[1,1],[0,1],[0,.55],[.45,.55]]};
+function cBlank(){return {id:rid().replace(/[^\w-]/g,'').slice(0,12),name:'',cat:'prop',w:48,h:48,d:6,color:'#8a8d91',pts:CSHAPES.Rectangle.map(p=>p.slice()),img:'',mode:'draw',isNew:1}}
+function customOpen(def){cEd=def?Object.assign({},def,{pts:(def.pts||[]).map(p=>p.slice()),img:def.img||'',mode:def.img?'img':'draw'}):cBlank();if(tab!=='set'){tab='set';header()}renderTab();setTimeout(()=>{const e=$('#cedBox');if(e)e.scrollIntoView({block:'start',behavior:'smooth'});const n=$('#cedName');if(n)n.focus()},60)}
+function cSvg(){const c=cEd,M=Math.max(c.w,c.h),sw=Math.max(60,c.w/M*300),sh=Math.max(60,c.h/M*300);let g='';
+ for(let x=0;x<=c.w+0.01;x+=12)g+=`<line x1="${x/c.w*sw}" y1="0" x2="${x/c.w*sw}" y2="${sh}" stroke="#e1e4ec"/>`;for(let y=0;y<=c.h+0.01;y+=12)g+=`<line x1="0" y1="${sh-y/c.h*sh}" x2="${sw}" y2="${sh-y/c.h*sh}" stroke="#e1e4ec"/>`;
+ const P=c.pts.map(([x,y])=>`${x*sw},${(1-y)*sh}`).join(' ');
+ return `<svg id="cedSvg" viewBox="-6 -6 ${sw+12} ${sh+12}" width="${sw+12}" height="${sh+12}" style="max-width:100%;cursor:crosshair;background:#fff;border:1px solid var(--rule);border-radius:6px;touch-action:none" role="img" aria-label="Drawing area, front view"><rect x="0" y="0" width="${sw}" height="${sh}" fill="none" stroke="#b8bdd0"/>${g}
+  ${c.pts.length>=3?`<polygon points="${P}" fill="${c.color}" fill-opacity=".75" stroke="#2a2f3a" stroke-width="1.5"/>`:c.pts.length?`<polyline points="${P}" fill="none" stroke="#2a2f3a" stroke-width="1.5"/>`:''}${c.pts.map(([x,y])=>`<circle cx="${x*sw}" cy="${(1-y)*sh}" r="3.5" fill="#2236a8"/>`).join('')}</svg>`}
+function customHTML(){const L=show.custom,ro=readOnly(),used=id=>show.rows.filter(p=>p.k==='c_'+id).length;
+ let h=`<h3 id="customSec">Your own pieces<span>${L.length}</span></h3><p class="note">Draw a shape or upload a picture of anything the unit set doesn’t have: furniture, a tree, a fence, a sign, a painted cutout. Choose what it counts as, and the Check page holds it to that allowance.</p>`;
+ if(L.length)h+=`<div class="list">${L.map(c=>`<div class="item"><span>${c.img?`<img src="${c.img}" alt="" style="height:34px;width:34px;object-fit:contain;vertical-align:middle;margin-right:8px;background:#f3f3f3;border-radius:4px">`:`<svg viewBox="0 0 1 1" width="34" height="34" style="vertical-align:middle;margin-right:8px"><polygon points="${c.pts.map(([x,y])=>x+','+(1-y)).join(' ')}" fill="${c.color}"/></svg>`}<b>${esc(c.name)}</b> <small class="note">${esc(CATS[c.cat].name)} · ${esc(fmtIn(c.w))} × ${esc(fmtIn(c.d))} × ${esc(fmtIn(c.h))} high${used(c.id)?` · ${used(c.id)} placed`:''}</small></span><span>${ro?'':`<button class="btn sm pri" data-cplace="${c.id}">Place it</button><button class="btn sm" data-cedit="${c.id}">Edit</button><button class="btn sm" data-cdel="${c.id}">${cArm===c.id?(used(c.id)?`Click again: removes ${used(c.id)} placed`:'Click again to delete'):'Delete'}</button>`}</span></div>`).join('')}</div>`;
+ if(ro)return h;
+ if(!cEd)return h+`<p class="tool"><button class="btn" id="cedNew">Draw or upload a piece</button></p>`;
+ const c=cEd,C=CATS[c.cat],F=(id,l,v)=>`<label>${l}<input id="${id}" value="${esc(v)}"></label>`;
+ return h+`<div class="panel" id="cedBox"><h4 style="margin:0 0 8px">${c.isNew?'New piece':'Edit '+esc(c.name)}</h4>
+ <div class="fgrid">${F('cedName','Name',c.name)}<label>Counts as<select id="cedCat">${CUSTOM_CATS.map(k=>`<option value="${k}"${c.cat===k?' selected':''}>${esc(CATS[k].name)}</option>`).join('')}</select></label>${F('cedW','Width',fmtFt(c.w))}${F('cedH','Height',fmtFt(c.h))}${F('cedD','Depth (thickness)',fmtFt(c.d))}<label>Color<input type="color" id="cedColor" value="${c.color}"></label></div>
+ <p class="note" style="margin:6px 0">${esc(C.note)}</p>
+ <div class="seg" role="group" aria-label="How to make the shape"><button data-cmode="draw" aria-pressed="${c.mode==='draw'}">Draw the shape</button><button data-cmode="img" aria-pressed="${c.mode==='img'}">Upload a picture</button></div>
+ ${c.mode==='draw'?`<p class="note" style="margin:8px 0 4px">This is the front view. Click to add corners in order; the shape closes itself. Corners snap to 3″. Start from a shape and change it, or clear it and draw your own.</p>
+  <p class="tool" style="margin:4px 0">${Object.keys(CSHAPES).map(k=>`<button class="btn sm" data-cshape="${k}">${k}</button>`).join('')}<button class="btn sm" id="cedUndo">Undo corner</button><button class="btn sm" id="cedClear">Clear</button></p><div id="cedDraw">${cSvg()}</div>`
+ :`<p class="note" style="margin:8px 0 4px">A photo or drawing of the front of the piece. PNG pictures with a transparent background look best; anything around the piece shows as part of it otherwise. The picture stands upright at the width and height above.</p>
+  <p><input type="file" id="cedFile" accept="image/png,image/jpeg,image/webp"></p>${c.img?`<img src="${c.img}" alt="Uploaded picture" style="max-height:220px;max-width:100%;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;border:1px solid var(--rule);border-radius:6px">`:''}`}
+ <p class="tool" style="margin-top:10px"><button class="btn pri" id="cedSave">Save piece</button><button class="btn" id="cedCancel">Cancel</button></p></div>`}
+function cReadForm(){if(!cEd)return;const g=id=>$('#'+id);if(g('cedName'))cEd.name=S1(g('cedName').value.trim(),40);if(g('cedCat'))cEd.cat=g('cedCat').value;if(g('cedColor'))cEd.color=g('cedColor').value;
+ for(const [id,k,max] of [['cedW','w',480],['cedH','h',240],['cedD','d',240]]){const e=g(id);if(!e)continue;const n=parseLen(e.value);if(n>=1&&n<=max)cEd[k]=r4(n)}}
+function cRedraw(){const d=$('#cedDraw');if(d)d.innerHTML=cSvg()}
+function cImage(file){if(!file)return;if(!/^image\/(png|jpeg|webp)$/.test(file.type)){status('Choose a PNG, JPG or WebP picture');return}const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{
+  let max=512,url='';const alpha=file.type!=='image/jpeg';for(let i=0;i<4;i++){const k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+   url=alpha?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',0.85);if(url.length>150000&&alpha)url=cv.toDataURL('image/webp',0.85);if(url.length<=150000&&/^data:image\/(png|jpeg|webp)/.test(url))break;max=Math.round(max*0.7)}
+  if(url.length>150000){status('That picture is too detailed to save. Try a smaller one.');return}
+  cReadForm();cEd.img=url;cEd.h=r4(Math.min(240,Math.max(1,cEd.w*im.height/im.width)));renderTab();status('Picture added. The height was set to keep its shape; change it if you like.')};im.onerror=()=>status('That picture couldn’t be opened');im.src=String(rd.result)};rd.readAsDataURL(file)}
+function cSave(){cReadForm();const c=cEd;if(!c.name){status('Give the piece a name');$('#cedName').focus();return}
+ if(c.mode==='img'&&!c.img){status('Upload a picture first, or switch to Draw the shape');return}if(c.mode==='draw'&&c.pts.length<3){status('Draw at least 3 corners');return}
+ const def={id:c.id,name:c.name,cat:c.cat,w:c.w,h:c.h,d:c.d,color:c.color};if(c.mode==='img')def.img=c.img;else def.pts=c.pts;
+ if(def.img&&show.custom.filter(x=>x.img&&x.id!==def.id).reduce((t,x)=>t+x.img.length,0)+def.img.length>1200000){status('This play already has as many pictures as it can save. Draw this one instead, or delete a picture piece.');return}
+ commit(()=>{const i=show.custom.findIndex(x=>x.id===def.id);if(i>=0)show.custom[i]=def;else show.custom.push(def);show.custom=cleanCustom(show.custom);regCustom(show)},true);
+ cEd=null;if(STAGE.ok)STAGE.refresh();renderTab();status(`Saved “${def.name}”. Choose Place it to put it on the stage.`)}
 function renderPeople(){const P=show.people,grp=[['cast','Cast','Role'],['crew','Crew','Tech assignment'],['alt','Alternates','Covers'],['dir','Directors','Title']];
  view.innerHTML=H2('Cast &amp; crew','Who’s on the contestant entry: up to 20 cast and tech/crew, up to 4 alternates, and up to 4 directors. Tech/crew can’t appear on stage.')+
  `<div class="panel" id="impBox">${impHTML()}</div>`+grp.map(([k,l,col])=>{const R=P.filter(x=>x.kind===k);return `<h3>${l}<span>${R.length}</span></h3>${R.length?tbl([['Name'],[col],['Group'],['','n']],R.map(x=>`<tr><td>${edIn('people',x,'name',x.name,{label:'Name'})}</td><td>${edIn('people',x,k==='cast'?'role':'job',k==='cast'?x.role:x.job,{label:col})}</td><td>${edSel('people',x,'kind',x.kind,[['cast','Cast'],['crew','Crew'],['alt','Alternate'],['dir','Director']],'Group')}</td><td class="n">${delB('people',x)}</td></tr>`)):''}<p class="tool" style="margin:6px 0 0">${addB('people:'+k,'Add '+(k==='alt'?'an alternate':k==='dir'?'a director':'to '+l.toLowerCase()))}</p>`}).join('')+
@@ -159,7 +201,7 @@ const issuesP=go=>{const is=check().filter(i=>!go||i.go===go);return is.length?`
 const peopleP=()=>[['cast','Cast','Role'],['crew','Crew','Tech assignment'],['alt','Alternates',''],['dir','Directors','']].map(([k,l,c])=>{const R=show.people.filter(x=>x.kind===k);return R.length?`<h2>${l}</h2><table><thead><tr><th>Name</th>${c?`<th>${c}</th>`:''}</tr></thead><tbody>${R.map(x=>`<tr><td>${esc(x.name)}</td>${c?`<td>${esc(k==='cast'?x.role:x.job)}</td>`:''}</tr>`).join('')}</tbody></table>`:''}).join('');
 function printHTML(x){
  if(x==='plan'){const im=v=>STAGE.ok&&show.rows.length?STAGE.snapshot(v,1200,700):'';const a=im('iso'),f=im('front');
-  return page('ground plan','landscape',headP('Unit set ground plan')+planSVG()+`<div class="pb">${headP('Unit set views &amp; inventory')}${a?`<div class="views"><figure><img src="${a}" alt=""><figcaption>Overview</figcaption></figure><figure><img src="${f}" alt=""><figcaption>From the audience</figcaption></figure></div>`:''}<h2>Inventory</h2><table><thead><tr><th>Piece</th><th>Size (w × d × h)</th><th class="n">Used</th><th class="n">In the set</th></tr></thead><tbody>${invRows().map(r=>`<tr><td>${esc(r.u.name)}</td><td>${esc(r.size)}</td><td class="n">${r.n}</td><td class="n">${r.u.qty||(r.u.lim?'up to '+r.u.lim:'any')}</td></tr>`).join('')}</tbody></table>${issuesP('set')}</div>`)}
+  return page('ground plan','landscape',headP('Unit set ground plan')+planSVG()+`<div class="pb">${headP('Unit set views &amp; inventory')}${a?`<div class="views"><figure><img src="${a}" alt=""><figcaption>Overview</figcaption></figure><figure><img src="${f}" alt=""><figcaption>From the audience</figcaption></figure></div>`:''}<h2>Inventory</h2><table><thead><tr><th>Piece</th><th>Size (w × d × h)</th><th class="n">Used</th><th class="n">In the set</th></tr></thead><tbody>${invRows().map(r=>`<tr><td>${esc(r.u.name)}</td><td>${esc(r.size)}</td><td class="n">${r.n}</td><td class="n">${r.u.qty||(r.u.cat&&CATS[r.u.cat].lim?'up to '+CATS[r.u.cat].lim+(r.u.custom?' (shared)':''):'any')}</td></tr>`).join('')}</tbody></table>${issuesP('set')}</div>`)}
  if(x==='shift')return page('set and strike','portrait',headP('Set &amp; strike plan')+SHIFT_KINDS.map(([k,l])=>{const R=show.shift.filter(y=>y.kind===k),t=shiftTotals(k);if(!R.length)return '';
   return `<h2>${l} · about ${mmss(t.longest)} of 7:00</h2><table><thead><tr><th class="ck">✓</th><th>Job</th><th>Who</th><th class="n">Time</th></tr></thead><tbody>${R.map(y=>`<tr><td>☐</td><td>${esc(y.what)}</td><td>${esc(y.who||'—')}</td><td class="n">${mmss(y.sec)}</td></tr>`).join('')}</tbody></table>
   <h2>${l}: by person</h2>${t.rows.map(([w,s])=>`<p><b>${esc(w)}</b> · ${mmss(s)}: ${R.filter(y=>(y.who||'(nobody yet)')===w).map(y=>esc(y.what)).join('; ')}</p>`).join('')}`}).join('')+issuesP('shift'));
@@ -189,7 +231,7 @@ function readFile(file){if(!file)return;const rd=new FileReader();rd.onload=()=>
   const ns=normalize(Object.assign(clone(s),{id:rid(),owner:acct.user?acct.user.id:undefined,sample:false,updated:Date.now()}));lib[ns.id]=ns;openShow(ns);save();status('Opened '+file.name)}catch(e){status('That file isn’t an OAP Lab play')}};rd.readAsText(file)}
 function diffShows(a,b){b=normalize(clone(b));const out=[],S=o=>JSON.stringify(o),ma=new Map((a.rows||[]).map(x=>[x.id,x])),mb=new Map((b.rows||[]).map(x=>[x.id,x]));
  (b.rows||[]).forEach(x=>{const o=ma.get(x.id);if(!o)out.push('Added '+lab(x));else if(S(o)!==S(x))out.push('Moved or changed '+lab(x))});(a.rows||[]).forEach(x=>{if(!mb.has(x.id))out.push('Removed '+lab(x))});
- [['people','cast and crew'],['shift','set and strike plan'],['cues','light cues'],['sound','sound cues'],['lights','added instruments'],['hours','rehearsal log'],['runs','saved times'],['paper','paperwork'],['dates','contest dates']].forEach(([k,l])=>{if(S(a[k])!==S(b[k]))out.push('Changed the '+l)});
+ [['custom','custom pieces'],['people','cast and crew'],['shift','set and strike plan'],['cues','light cues'],['sound','sound cues'],['lights','added instruments'],['hours','rehearsal log'],['runs','saved times'],['paper','paperwork'],['dates','contest dates']].forEach(([k,l])=>{if(S(a[k])!==S(b[k]))out.push('Changed the '+l)});
  ['name','playwright','publisher','school','conference','director','notes'].forEach(k=>{if((a[k]||'')!==(b[k]||''))out.push('Changed '+k)});return out}
 // ---------- editing lists ----------
 const COLL={people:'people',shift:'shift',lights:'lights',cues:'cues',sound:'sound',hours:'hours',runs:'runs'};
@@ -213,6 +255,8 @@ function addTo(spec){const [c,k]=spec.split(':'),x={id:rid()};
 // ---------- events ----------
 document.addEventListener('click',async e=>{
  const f=e.target.closest('[data-find]');if(f&&!e.target.closest('button:not([data-find])')){jump(f.dataset.find);return}
+ const sv=e.target.closest('#cedSvg');if(sv&&cEd){const r=sv.getBoundingClientRect(),vb=sv.viewBox.baseVal,x=(e.clientX-r.left)/r.width*vb.width+vb.x,y=(e.clientY-r.top)/r.height*vb.height+vb.y,M=Math.max(cEd.w,cEd.h),sw=Math.max(60,cEd.w/M*300),sh=Math.max(60,cEd.h/M*300);
+  const sn=(v,L)=>Math.max(0,Math.min(1,Math.round(v*L/3)*3/L));cReadForm();cEd.pts.push([sn(x/sw,cEd.w),sn(1-y/sh,cEd.h)].map(v=>Math.round(v*1000)/1000));cRedraw();return}
  const t=e.target.closest('button');if(!t)return;
  if(t.closest('#benchBand'))return;
  if(t.dataset.t){tab=t.dataset.t;header();renderTab();if(!t.closest('#tabs'))$('#tabs').scrollIntoView({block:'start'});return}
@@ -229,6 +273,16 @@ document.addEventListener('click',async e=>{
  if(await collabAct(t))return;
  if(await clsAct(t))return;
  if(t.id==='navMode'){navSide=!navSide;try{localStorage.setItem('lpw.nav',navSide?'side':'top')}catch(x){}header();$('#tabs').scrollIntoView({block:'start'});return}
+ if(t.id==='cedNew'){customOpen();return}
+ if(t.id==='cedCancel'){cEd=null;renderTab();return}
+ if(t.id==='cedSave'){cSave();return}
+ if(t.dataset.cmode){cReadForm();cEd.mode=t.dataset.cmode;renderTab();return}
+ if(t.dataset.cshape){cReadForm();cEd.pts=CSHAPES[t.dataset.cshape].map(p=>p.slice());if(!cEd.name)cEd.name=t.dataset.cshape;cRedraw();return}
+ if(t.id==='cedUndo'){cEd.pts.pop();cRedraw();return}
+ if(t.id==='cedClear'){cEd.pts=[];cRedraw();return}
+ if(t.dataset.cedit){const d=show.custom.find(x=>x.id===t.dataset.cedit);if(d)customOpen(d);return}
+ if(t.dataset.cplace){const k='c_'+t.dataset.cplace;if(STAGE.ok){STAGE.choose(k);$('#benchBand').scrollIntoView({block:'start',behavior:'smooth'});status('Click the stage to place it')}return}
+ if(t.dataset.cdel){const id=t.dataset.cdel;if(cArm!==id){cArm=id;renderTab();return}cArm=null;commit(()=>{show.custom=show.custom.filter(x=>x.id!==id);show.rows=show.rows.filter(p=>p.k!=='c_'+id)});return}
  if(t.dataset.add){if(!readOnly())addTo(t.dataset.add);return}
  if(t.dataset.del){const [c,id]=t.dataset.del.split('|');if(COLL[c]&&!readOnly())commit(()=>{show[c]=show[c].filter(x=>x.id!==id)});return}
  if(t.dataset.sizereset){const k=t.dataset.sizereset;commit(()=>{delete show.sizes[k]});return}
@@ -256,6 +310,8 @@ document.addEventListener('change',async e=>{const t=e.target;
  if(t.id==='areas'){const v=+t.value;commit(()=>{show.areas=v},true);return}
  if(t.dataset.s){const k=t.dataset.s,v=k==='notes'||k==='plotNote'?t.value.slice(0,4000):t.value.trim();commit(()=>{show[k]=v},true);return}
  if(t.id==='fileIn'){readFile(t.files[0]);return}
+ if(t.id==='cedFile'){cImage(t.files[0]);return}
+ if(['cedW','cedH','cedD','cedColor','cedName','cedCat'].includes(t.id)&&cEd){cReadForm();if(t.id==='cedCat'){renderTab();return}if(cEd.mode==='draw')cRedraw();return}
 @@CMODE@@
 });
 @@INPUT@@

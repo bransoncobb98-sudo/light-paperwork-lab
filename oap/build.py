@@ -15,7 +15,7 @@ css=L0[L0.index('<style>')+7:L0.index('</style>')]
 css+='''
 /* OAP Lab */
 .bfields.three{grid-template-columns:1fr 1fr 1fr}.bench label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);margin:0}
-.ucat{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.ucat button{font:500 13px Barlow,sans-serif;padding:5px 4px;display:flex;flex-direction:column;align-items:center;line-height:1.15}.ucat button small{font-size:11px;color:var(--mut)}.ucat button[aria-pressed="true"] small{color:inherit}.ucat button.out{opacity:.45}
+.ucat{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.ucat button{font:500 13px Barlow,sans-serif;padding:5px 4px;display:flex;flex-direction:column;align-items:center;line-height:1.15}.ucat button small{font-size:11px;color:var(--mut)}.ucat button[aria-pressed="true"] small{color:inherit}.ucat button.out{opacity:.45}.ucath{grid-column:1/-1;margin:6px 0 0;font:600 11px Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}.ucath:first-child{margin-top:0}.ucnew{grid-column:1/-1;margin-top:6px;font:600 13px Barlow,sans-serif;padding:7px;border:1.5px dashed var(--blue)!important;color:var(--blue);background:transparent}
 #u-specName{font-weight:600;font-size:14px}#u-specOpts{display:flex;flex-direction:column;gap:8px}
 #u-selBox{border:1.5px solid var(--blue);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}#u-selBox[hidden]{display:none}#u-selName{font-size:13px;font-weight:600}#u-selEdit{display:flex;flex-direction:column;gap:8px}
 .bstage{grid-area:stage;position:relative;min-height:0;background:#eef1f7;overflow:hidden}#u-stage{position:absolute;inset:0;touch-action:none}#u-stage canvas{display:block;width:100%;height:100%}
@@ -81,7 +81,7 @@ bench='''<section class="plotband band" id="benchBand"><div class="wrap">
    <div class="grp" role="group" aria-label="View"><span>View</span><button data-uview="iso">3D</button><button data-uview="top">Top</button><button data-uview="front">Front</button><button data-uview="left">Left</button><button data-uview="right">Right</button></div>
   </div>
   <aside class="brail"><p class="ronote">Read-only. Click a piece to see what it is.</p>
-   <section class="edit"><h4>Unit set</h4><div class="ucat" id="u-cat"></div></section>
+   <section class="edit"><h4>Pieces</h4><div class="ucat" id="u-cat"></div></section>
    <section class="edit"><h4>Next piece</h4><div id="u-specName"></div><div id="u-specOpts"></div></section>
    <section id="u-selBox" hidden><h4>Selected</h4><div id="u-selName"></div><div id="u-selEdit"></div></section>
   </aside>

@@ -32,10 +32,37 @@ const UNIT={
  door:{name:'Standard door unit',short:'Door',qty:0,shape:'door',w:43.5,h:96,d:24,extra:1,jamb:6.25,open:[32.5,0,81.75]},
  window:{name:'Standard window unit',short:'Window',qty:0,shape:'door',w:36,h:96,d:24,extra:1,jamb:4,open:[27,26.5,85.25]},
  french:{name:'French window/door unit',short:'French door',qty:0,shape:'door',w:59.5,h:96,d:24,extra:1,jamb:6.25,open:[48.5,0,86.5]},
- special:{name:'Special door, arch or window (foam or fabric)',short:'Special door',qty:0,lim:2,shape:'door',w:48,h:96,d:6,extra:1,jamb:6,open:[36,0,84],hang:1},
- box:{name:'Furniture box',short:'Box',qty:0,shape:'box',w:36,h:18,d:24,extra:1,prop:1,resize:1,support:1},
+ special:{name:'Special door, arch or window (foam or fabric)',short:'Special door',qty:0,shape:'door',w:48,h:96,d:6,extra:1,jamb:6,open:[36,0,84],hang:1,cat:'special'},
+ box:{name:'Furniture box',short:'Box',qty:0,shape:'box',w:36,h:18,d:24,extra:1,prop:1,resize:1,support:1,cat:'prop'},
+ treeL:{name:'Tree or large plant',short:'Tree',qty:0,shape:'tree',w:36,h:84,d:36,extra:1,resize:1,cat:'treeL'},
+ treeS:{name:'Small plant',short:'Plant',qty:0,shape:'tree',w:18,h:30,d:18,extra:1,resize:1,cat:'treeS'},
+ scenery:{name:'Self-supported scenery (fence, railing, groundrow)',short:'Fence',qty:0,shape:'fence',w:96,h:36,d:8,extra:1,resize:1,cat:'scenery'},
+ capital:{name:'Capital (on top of a pylon)',short:'Capital',qty:0,shape:'box',w:18,h:8,d:18,extra:1,resize:1,cat:'capital'},
+ ladder:{name:'A-frame ladder',short:'Ladder',qty:0,shape:'ladder',w:20,h:72,d:30,extra:1,resize:1,cat:'ladder',stand:1},
  actor:{name:'Actor',short:'Actor',qty:0,shape:'actor',w:18,h:66,d:12,actor:1}};
 const UNIT_KEYS=Object.keys(UNIT),SET_KEYS=UNIT_KEYS.filter(k=>UNIT[k].qty);
+// what each scenic allowance permits (OAP Handbook, Scenic Elements and Properties). max is [width, height, depth] in inches;
+// a footprint can be turned, so width and depth are checked either way round.
+const CATS={
+ prop:{name:'Furniture or property',note:'No limit. Small boxes standing in for furniture can be up to 3′ × 3′.'},
+ treeL:{name:'Tree or large plant',lim:6,max:[48,96,48],note:'6 allowed, each up to 4′ wide × 4′ deep × 8′ high, stand and container included.'},
+ treeS:{name:'Small plant',lim:6,max:[24,36,24],note:'6 allowed, each up to 2′ wide × 2′ deep × 3′ high.'},
+ scenery:{name:'Self-supported scenery',max:[96,48,8],note:'Fencing, railing, groundrows: 12′ in all, measured along the base; each section up to 4′ high × 8′ long, base up to 8″ wide.'},
+ special:{name:'Special door, arch or window',lim:2,max:[48,96,6],note:'2 allowed, each up to 4′ wide × 8′ tall × 6″ thick, lightweight foam or fabric, hung between unit set pieces.'},
+ capital:{name:'Capital on a pylon',lim:6,note:'6 allowed, on top of pylons only, reaching no more than 1′ past the pylon’s top edge.'},
+ ladder:{name:'A-frame ladder',note:'Commercial A-frame ladders up to 6′, any number. No one on the top rung; they can’t support or attach to the unit set.'},
+ approval:{name:'Needs League approval',note:'Anything else needs special approval; request it by the December 5 deadline.'}};
+// custom pieces a student drew or uploaded become pieces of their own ('c_' + id)
+const CUSTOM_CATS=['prop','treeL','treeS','scenery','special','capital','approval'];
+function regCustom(s){(s&&s.custom||[]).forEach(c=>{UNIT['c_'+c.id]={name:c.name||'Custom piece',short:(c.name||'Custom').slice(0,14),qty:0,shape:'custom',w:c.w,h:c.h,d:c.d,extra:1,custom:c.id,cat:c.cat,support:c.cat==='prop'?1:0,prop:c.cat==='prop'?1:0}})}
+const customOf=k=>UNIT[k]&&UNIT[k].custom&&show&&show.custom?show.custom.find(c=>c.id===UNIT[k].custom):null;
+function unitKeys(){return UNIT_KEYS.concat((show&&show.custom||[]).map(c=>'c_'+c.id).filter(k=>UNIT[k]))}
+const catOf=p=>UNIT[p.k]&&UNIT[p.k].cat;
+function cleanCustom(a){let imgs=0;return (Array.isArray(a)?a:[]).slice(0,30).map(c=>{if(!c||typeof c!=='object')return null;const N=(v,d,max)=>{v=+v;return v>=1&&v<=max?r4(v):d};
+ const o={id:String(c.id||rid()).replace(/[^\w-]/g,'').slice(0,24)||rid(),name:S1(c.name,40)||'Custom piece',cat:CUSTOM_CATS.includes(c.cat)?c.cat:'prop',w:N(c.w,36,480),h:N(c.h,36,240),d:N(c.d,6,240),color:/^#[0-9a-f]{6}$/i.test(c.color)?c.color:'#8a8d91'};
+ if(Array.isArray(c.pts)){const pts=c.pts.slice(0,80).map(q=>Array.isArray(q)&&q.length===2?[Math.max(0,Math.min(1,+q[0]||0)),Math.max(0,Math.min(1,+q[1]||0))].map(v=>Math.round(v*1000)/1000):null).filter(Boolean);if(pts.length>=3)o.pts=pts}
+ if(typeof c.img==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(c.img)&&c.img.length<=150000&&imgs+c.img.length<=1200000){o.img=c.img;imgs+=c.img.length}
+ if(!o.pts&&!o.img)o.pts=[[0,0],[1,0],[1,1],[0,1]];return o}).filter(Boolean)}
 const SET_TOTAL=SET_KEYS.reduce((t,k)=>t+UNIT[k].qty,0);
 const FOLDS={bifold:[['flat','Open flat'],['L','Folded to an L']],trifold:[['flat','Open flat'],['U','Wings folded back (U)'],['Z','Folded to a Z']]};
 // each panel’s width, scaled if a teacher changed the flat’s total width
@@ -61,7 +88,7 @@ function localParts(p){const u=UNIT[p.k],[X,Y,Z]=localDims(p),B=(x0,y0,z0,x1,y1,
  // door and window units: the face frame around the opening, plus the two 2′ stage jacks behind it
  if(u.shape==='door'){const J=u.jamb,sc=X/u.w,ow=u.open[0]*sc,ox=(X-ow)/2,y0=u.open[1],y1=Math.min(Y,u.open[2]);
   return [B(0,0,0,ox,Y,J),B(X-ox,0,0,X,Y,J),B(ox,y1,0,X-ox,Y,J)].concat(y0>0?[B(ox,0,0,X-ox,y0,J)]:[]).concat(!u.hang&&Z>J+1?[B(2,0,J,3,72,Z),B(X-3,0,J,X-2,72,Z)]:[])}
- return [B(0,0,0,X,Y,Z)]}
+ return [B(0,0,0,X,Y,Z,u.stand||u.support)]}
 // turn a local point around the piece's center the way three.js turns the mesh (rotation.y = r·90°)
 function turnXZ(x,z,X,Z,r){for(let i=0;i<(r&3);i++){const nx=z,nz=X-x;x=nx;z=nz;const t=X;X=Z;Z=t}return [x,z,X,Z]}
 function partsOf(p){const [X,Y,Z]=localDims(p);return localParts(p).map(b=>{
@@ -105,7 +132,7 @@ const LIMITS={setup:420,strike:420,gap:60,min:18*60,max:40*60,stack:144,front:72
 const SHIFT_KINDS=[['set','Set up'],['strike','Strike']];
 function cleanPeople(a){return (Array.isArray(a)?a:[]).slice(0,80).map(x=>x&&({id:String(x.id||rid()).slice(0,40),name:S1(x.name,80),role:S1(x.role,80),kind:['cast','crew','alt','dir'].includes(x.kind)?x.kind:'cast',job:S1(x.job,80)})).filter(x=>x&&x.name)}
 function normalize(s){
- s.app='oap';const ids=new Set();s.rows=cleanPieces(s.rows).filter(p=>{if(ids.has(p.id))p.id=rid();ids.add(p.id);return true});
+ s.app='oap';s.custom=cleanCustom(s.custom);regCustom(s);const ids=new Set();s.rows=cleanPieces(s.rows).filter(p=>{if(ids.has(p.id))p.id=rid();ids.add(p.id);return true});
  ['name','playwright','publisher','school','conference','director','venue','notes','plotNote'].forEach(k=>s[k]=S1(s[k],k==='notes'||k==='plotNote'?4000:200));
  s.stage=s.stage&&typeof s.stage==='object'?s.stage:{};const st=s.stage;st.w=+st.w>=240&&+st.w<=960?+st.w:480;st.d=+st.d>=144&&+st.d<=720?+st.d:336;st.apron=+st.apron>=0&&+st.apron<=240?+st.apron:72;
  s.sizes=s.sizes&&typeof s.sizes==='object'?s.sizes:{};for(const k in s.sizes){if(!UNIT[k]||UNIT[k].resize){delete s.sizes[k];continue}const o=s.sizes[k],c={};['w','h','d'].forEach(a=>{const v=+o[a];if(v>=1&&v<=240)c[a]=r4(v)});s.sizes[k]=c}
@@ -153,16 +180,28 @@ function weekOf(d){const x=new Date(d+'T12:00:00'),day=(x.getDay()+6)%7;x.setDat
 function check(){const out=[],add=(lvl,msg,ids,go)=>out.push({lvl,msg,ids:ids||[],go}),R=show.rows,parts=R.map(partsOf),box=R.map(boxOf);
  // the unit set
  SET_KEYS.forEach(k=>{const n=R.filter(p=>p.k===k).length;if(n>UNIT[k].qty)add('error',`${n} ${UNIT[k].name}s are used, but the unit set has only ${UNIT[k].qty}. Each company gets one Basic UIL Unit Set.`,R.filter(p=>p.k===k).slice(UNIT[k].qty).map(p=>p.id),'set')});
- UNIT_KEYS.filter(k=>UNIT[k].lim).forEach(k=>{const n=R.filter(p=>p.k===k).length;if(n>UNIT[k].lim)add('error',`${n} special doors or arches are used; UIL allows ${UNIT[k].lim}.`,R.filter(p=>p.k===k).map(p=>p.id),'set')});
+ for(const c in CATS){const C=CATS[c],ps=R.filter(p=>catOf(p)===c);if(!ps.length)continue;
+  if(C.lim&&ps.length>C.lim)add('error',`${ps.length} pieces count as “${C.name}”. ${C.note}`,ps.slice(C.lim).map(p=>p.id),'set');
+  if(C.max)ps.forEach(p=>{const [w,h,d]=localDims(p),a=Math.max(w,d),b=Math.min(w,d),A=Math.max(C.max[0],C.max[2]),B=Math.min(C.max[0],C.max[2]);if(h>C.max[1]+0.01||a>A+0.01||b>B+0.01)add('error',`${UNIT[p.k].resize?lab(p):lab(p)+' ('+fmtIn(w)+' × '+fmtIn(d)+' × '+fmtIn(h)+' high)'} is too big for “${C.name}”. ${C.note}`,[p.id],'set')});
+  if(c==='scenery'){const tot=ps.reduce((t,p)=>{const [w,,d]=localDims(p);return t+Math.max(w,d)},0);if(tot>144.01)add('error',`Self-supported scenery adds up to ${fmtFt(tot)} along the base. ${C.note}`,ps.map(p=>p.id),'set')}
+  if(c==='approval')add('warn',`${ps.length===1?lab(ps[0])+' needs':ps.length+' custom pieces need'} special League approval. ${C.note}${show.paper.approval?' (You’ve ticked approval letters on the Play & paperwork page.)':''}`,ps.map(p=>p.id),'set');
+  if(c==='capital')ps.forEach(p=>{const b=boxOf(p),py=R.find(q=>UNIT[q.k].pylon&&q.o===0&&Math.abs(boxOf(q).max[1]-p.p[1])<0.05&&ovlXZ(boxOf(q),b,0.01));
+   if(!py)add('error',`${lab(p)} isn’t on top of an upright pylon. Capitals go on top of pylons only.`,[p.id],'set');
+   else{const q=boxOf(py);if(b.min[0]<q.min[0]-12.01||b.max[0]>q.max[0]+12.01||b.min[2]<q.min[2]-12.01||b.max[2]>q.max[2]+12.01)add('error',`${lab(p)} reaches more than 1′ past the pylon’s top edge.`,[p.id],'set')}});
+  if(c==='ladder')ps.forEach(p=>{if(localDims(p)[1]>72.01)add('error',`${lab(p)} is taller than 6′. Ladders used in the play can be at most 6′ (one 8′ ladder is allowed for set up and strike only).`,[p.id],'set')})}
  R.forEach((p,i)=>{const u=UNIT[p.k],b=box[i];
   if(b.max[1]>LIMITS.stack+0.01&&!u.actor)add('error',`${lab(p)} reaches ${fmtFt(b.max[1])}. Stacked unit set pieces can’t go higher than 12′.`,[p.id],'set');
   if(u.pylon&&p.o===0&&p.p[1]>0.01){const under=R.filter((q,j)=>j!==i&&UNIT[q.k].cube&&parts[j].some(a=>Math.abs(a.max[1]-p.p[1])<0.05&&parts[i].some(c=>ovlXZ(a,c,0.01))));if(under.length)add('error',`${lab(p)} stands on a cube. Cubes can’t support stacked pylons.`,[p.id].concat(under.map(q=>q.id)),'set')}
   if(p.k==='plat48'&&p.o===2)add('error','A 4′ × 8′ platform can’t stand on its 4′ end.',[p.id],'set');
   if(p.p[1]>0.01){const sup=R.some((q,j)=>j!==i&&parts[j].some(a=>Math.abs(a.max[1]-p.p[1])<0.05&&(a.top||UNIT[q.k].support)&&parts[i].some(c=>c.min[1]<=p.p[1]+0.05&&ovlXZ(a,c,0.01))));if(!sup)add('error',`${lab(p)} is in the air. Unit set pieces can only rest on other unit set pieces.`,[p.id],'set');
-   else if(u.qty){const onlyProps=!R.some((q,j)=>j!==i&&UNIT[q.k].qty&&parts[j].some(a=>Math.abs(a.max[1]-p.p[1])<0.05&&parts[i].some(c=>c.min[1]<=p.p[1]+0.05&&ovlXZ(a,c,0.01))));if(onlyProps)add('error',`${lab(p)} rests on furniture or a box. Unit set elements can only be supported or elevated by other unit set elements.`,[p.id],'set')}}
+   else if(u.qty){const onlyProps=!R.some((q,j)=>j!==i&&UNIT[q.k].qty&&parts[j].some(a=>Math.abs(a.max[1]-p.p[1])<0.05&&parts[i].some(c=>c.min[1]<=p.p[1]+0.05&&ovlXZ(a,c,0.01))));if(onlyProps)add('error',`${lab(p)} rests on something that isn’t unit set (furniture, a ladder or scenery). Unit set elements can only be supported or elevated by other unit set elements.`,[p.id],'set')}}
   if(b.max[2]>0.01&&!u.actor&&b.max[1]>LIMITS.front+0.01)add('error',`${lab(p)} is in front of the curtain line and stands ${fmtFt(b.max[1])} high. Downstage of the curtain line, the set can be at most 6′ high unless the contest manager approves it at the site rehearsal (never at State).`,[p.id],'set');
-  if(u.prop&&(p.s[0]>36.01||p.s[2]>36.01))add('error',`${lab(p)} is bigger than 3′ × 3′. Boxes standing in for furniture can be at most 3′ × 3′.`,[p.id],'set');
+  if(u.prop&&!u.custom&&(p.s[0]>36.01||p.s[2]>36.01))add('error',`${lab(p)} is bigger than 3′ × 3′. Boxes standing in for furniture can be at most 3′ × 3′.`,[p.id],'set');
   if(u.actor){if(p.p[1]>LIMITS.actor+0.01)add('error',`${lab(p)} stands ${fmtFt(p.p[1])} up. Actors can’t be on unit set pieces higher than 6′.`,[p.id],'set');
+   // standing on furniture, a ladder or other scenery: the four-foot rule, and never the top rung
+   if(p.p[1]>0.01){const on=R.filter((q,j)=>j!==i&&!UNIT[q.k].qty&&!UNIT[q.k].actor&&Math.abs(box[j].max[1]-p.p[1])<0.05&&ovlXZ(box[i],box[j],0.01));
+    on.forEach(q=>{if(UNIT[q.k].cat==='ladder')add('error',`${lab(p)} is standing on top of ${lab(q)}. Performers can’t stand or sit on a ladder’s top rung.`,[p.id,q.id],'set');
+     else if(p.p[1]>LIMITS.under+0.01)add('error',`${lab(p)} stands ${fmtFt(p.p[1])} up on ${lab(q)}. Performers can’t be on properties or scenery higher than 4′.`,[p.id,q.id],'set')})}
    // an actor underneath a piece more than 4′ up that another actor is standing on
    R.forEach((q,j)=>{if(j===i||UNIT[q.k].actor)return;const top=box[j].max[1];if(top<=LIMITS.under+0.01||box[j].min[1]<p.p[1]+12)return;if(!ovlXZ(box[i],box[j],0.01))return;
     const onTop=R.filter((a,m)=>UNIT[a.k].actor&&m!==i&&Math.abs(a.p[1]-top)<0.05&&ovlXZ(box[m],box[j],0.01));if(onTop.length)add('error',`${lab(p)} is underneath ${lab(q)}, which is over 4′ high with ${lab(onTop[0])} on it. Actors can’t be under elements over 4′ when others are on them.`,[p.id,q.id],'set')})}});
