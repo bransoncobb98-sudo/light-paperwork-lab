@@ -106,7 +106,11 @@ async function route(req, env) {
     if (!r) bad('This view-only link was turned off, or the show was deleted.', 404);
     await env.DB.prepare('UPDATE show_links SET views=views+1,last_view=? WHERE token=?').bind(Date.now(), tok).run();
     const sh = JSON.parse(r.data); delete sh.owner; delete sh._share; delete sh._rev;
-    if (r.app === 'sm' && Array.isArray(sh.rows)) sh.rows = sh.rows.map(c => ({ ...c, email: '', phone: '', ec: '', ecp: '' }));
+    if (r.app === 'sm' && Array.isArray(sh.rows)) {
+      // contact details, and any of the stage manager's own columns marked private, stay out of view-only links
+      const priv = new Set((Array.isArray(sh.ccols) ? sh.ccols : []).filter(k => k && k.priv !== 0).map(k => k.id));
+      sh.rows = sh.rows.map(c => ({ ...c, email: '', phone: '', ec: '', ecp: '', cx: Object.fromEntries(Object.entries(c && c.cx && typeof c.cx === 'object' ? c.cx : {}).filter(([k]) => !priv.has(k))) }));
+    }
     if (r.app === 'sm') { sh.dist = []; sh.sent = []; sh.cans = {}; }
     if (r.app === 'costume') sh.meas = {};
     return json({ app: r.app, show: sh, rev: r.rev, updated: r.updated, by: r.name || (r.email ? String(r.email).split('@')[0] : '') });

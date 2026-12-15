@@ -43,7 +43,8 @@ const RSIDE=['','SL','SR','US','DS','Onstage','Booth','House','Dressing room'];
 const durS=v=>{v=String(v||'').trim();if(!v)return 0;const m=v.match(/^(\d+):(\d{1,2})$/);if(m)return +m[1]*60+ +m[2];const n=parseFloat(v);return isNaN(n)?0:n};
 const durT=s=>s?Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0'):'';
 function normalize(s){
- s.app='sm';s.rows=arr(s.rows,c=>({id:String(c.id||rid()),name:S1(c.name,80),role:S1(c.role,80),initials:S1(c.initials,8),email:S1(c.email,120),phone:S1(c.phone,40),ec:S1(c.ec,80),ecp:S1(c.ecp,40),crew:c.crew?1:0}),300);
+ s.app='sm';s.ccols=arr(s.ccols,c=>({id:String(c.id||rid()).slice(0,24),name:S1(c.name,40)||'New column',priv:c.priv===0?0:1}),12);const ccIds=new Set(s.ccols.map(c=>c.id));
+ s.rows=arr(s.rows,c=>({id:String(c.id||rid()),name:S1(c.name,80),role:S1(c.role,80),initials:S1(c.initials,8),email:S1(c.email,120),phone:S1(c.phone,40),ec:S1(c.ec,80),ecp:S1(c.ecp,40),crew:c.crew?1:0,cx:Object.fromEntries(Object.entries(c.cx&&typeof c.cx==='object'?c.cx:{}).filter(([k,v])=>ccIds.has(k)&&v!=null&&String(v).trim()).map(([k,v])=>[k,S1(v,200)]))}),300);
  s.scenes=arr(s.scenes,c=>({id:String(c.id||rid()),act:S1(c.act,20),name:S1(c.name,80),script:S1(c.script,600),dir:S1(c.dir,600)}),200);
  const cid=new Set(s.rows.map(c=>c.id)),sid=new Set(s.scenes.map(c=>c.id)),ins={};if(s.ins&&typeof s.ins==='object')for(const k in s.ins){if(!cid.has(k))continue;const o={};for(const j in s.ins[k])if(sid.has(j)&&s.ins[k][j])o[j]=1;if(Object.keys(o).length)ins[k]=o}s.ins=ins;
  s.reh=arr(s.reh,r=>({id:String(r.id||rid()),date:S1(r.date,10),start:S1(r.start,5),end:S1(r.end,5),kind:RKINDS.includes(r.kind)?r.kind:'Rehearsal',where:S1(r.where,80),what:S1(r.what,300),scenes:(Array.isArray(r.scenes)?r.scenes:[]).filter(x=>sid.has(x)),also:(Array.isArray(r.also)?r.also:[]).filter(x=>cid.has(x)),all:r.all?1:0,notes:S1(r.notes,600)}),400);
