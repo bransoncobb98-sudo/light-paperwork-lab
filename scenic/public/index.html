@@ -1383,6 +1383,20 @@ document.addEventListener('change',e=>{if(tab!=='opt')return;const t=e.target;
 function coState(){return show.co}
 
 // ---------- saving ----------
+// Date fields. Browsers fire a change for every part of a date typed in (month, day, each digit of the year), and the
+// labs save and redraw on change, which threw the cursor back to the month. So a date is saved once, when you leave the
+// field or press Enter. Years need 4 digits, dates can't run more than 10 years ahead (a typo), and SM Lab keeps them
+// within the last year.
+function dateBounds(){const d=new Date(),iso=x=>new Date(x.getTime()-x.getTimezoneOffset()*6e4).toISOString().slice(0,10),lo=new Date(d),hi=new Date(d);lo.setFullYear(d.getFullYear()-1);hi.setFullYear(d.getFullYear()+10);return {min:typeof APP!=='undefined'&&APP==='sm'?iso(lo):'',max:iso(hi)}}
+const isDateIn=t=>t&&t.tagName==='INPUT'&&t.type==='date';
+function dateCommit(t){delete t.dataset.pend;const v=t.value,o=t.dataset.orig??t.defaultValue,b=dateBounds();if(v===o)return;
+ const bad=!v?'':+v.slice(0,4)<1000?'Type all 4 digits of the year.':b.min&&v<b.min?'Dates can’t be more than a year in the past.':v>b.max?'That date is more than 10 years ahead. Check the year.':'';
+ if(bad){t.value=o;status(bad);return}t.dataset.orig=v;const ev=new Event('change',{bubbles:true});ev.dateOK=1;t.dispatchEvent(ev)}
+document.addEventListener('focusin',e=>{const t=e.target;if(!isDateIn(t))return;const b=dateBounds();if(b.min)t.min=b.min;t.max=b.max;t.dataset.foc=1;if(!t.dataset.pend)t.dataset.orig=t.value},true);
+document.addEventListener('input',e=>{if(isDateIn(e.target))e.stopImmediatePropagation()},true);
+document.addEventListener('change',e=>{const t=e.target;if(!isDateIn(t)||e.dateOK)return;e.stopImmediatePropagation();if(t.dataset.foc)t.dataset.pend=1;else dateCommit(t)},true);
+document.addEventListener('focusout',e=>{const t=e.target;if(!isDateIn(t))return;delete t.dataset.foc;if(t.dataset.pend)dateCommit(t)},true);
+document.addEventListener('keydown',e=>{const t=e.target;if(isDateIn(t)&&e.key==='Enter'&&t.dataset.pend){e.preventDefault();dateCommit(t)}},true);
 const mode=()=>inClaude&&db?'claude':acct.user?'account':'local';
 const hhmm=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 let stAt=0;function status(t,quiet){if(quiet&&Date.now()-stAt<3500)return;if(!quiet)stAt=Date.now();$('#status').textContent=t}
