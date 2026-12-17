@@ -294,8 +294,13 @@ function formPublic(f, showName) {
 const cleanMeas = d => { d = d && typeof d === 'object' ? d : {}; const o = {}; MEAS_KEYS.forEach(k => { const v = k === 'notes' ? cleanML(d[k], 400) : clean(d[k], 20); if (v) o[k] = v; }); return o; };
 function cleanFormData(kind, d, f) {
   d = d && typeof d === 'object' ? d : {};
-  const withMeas = o => { if ((kind === 'contacts' || kind === 'conflicts') && parseJ(f.extra, {}).meas) { const m = cleanMeas(d.meas); if (Object.keys(m).length) o.meas = m; } return o; };
-  if (kind === 'contacts') return withMeas({ email: clean(d.email, 254), phone: clean(d.phone, 40), ec: clean(d.ec, 80), ecp: clean(d.ecp, 40), role: clean(d.role, 80) });
+  const ex = parseJ(f.extra, {}), inc = kind === 'custom' ? (ex.inc || {}) : {};
+  const withMeas = o => { if (((kind === 'contacts' || kind === 'conflicts') && ex.meas) || inc.meas) { const m = cleanMeas(d.meas); if (Object.keys(m).length) o.meas = m; } return o; };
+  const contactsOf = () => ({ email: clean(d.email, 254), phone: clean(d.phone, 40), ec: clean(d.ec, 80), ecp: clean(d.ecp, 40), role: clean(d.role, 80) });
+  const conflictsOf = () => { const reh = new Set((ex.reh || []).map(r => r.id));
+    const items = (Array.isArray(d.items) ? d.items : []).slice(0, 80).map(x => ({ reh: reh.has(x && x.reh) ? x.reh : '', date: dtRE.test(x && x.date) ? x.date : '', all: x && x.all ? 1 : 0, start: tmRE.test(x && x.start) ? x.start : '', end: tmRE.test(x && x.end) ? x.end : '', note: clean(x && x.note, 200) })).filter(x => x.date);
+    return { items, other: cleanML(d.other, 1500) }; };
+  if (kind === 'contacts') return withMeas(contactsOf());
   if (kind === 'custom') {
     const qs = parseJ(f.extra, {}).qs || [], src = d.a && typeof d.a === 'object' ? d.a : {}, a = {};
     for (const q of qs) {
@@ -309,12 +314,13 @@ function cleanFormData(kind, d, f) {
       if (q.req && (!o || (Array.isArray(o) && !o.length))) bad(`Answer “${q.label}”.`);
       if (o && (!Array.isArray(o) || o.length)) a[q.id] = o;
     }
-    return { a };
+    const o = { a };
+    if (inc.contacts) Object.assign(o, contactsOf());
+    if (inc.conflicts) Object.assign(o, conflictsOf());
+    return withMeas(o);
   }
   if (kind === 'meas') return cleanMeas(d);
-  const reh = new Set((parseJ(f.extra, {}).reh || []).map(r => r.id));
-  const items = (Array.isArray(d.items) ? d.items : []).slice(0, 80).map(x => ({ reh: reh.has(x && x.reh) ? x.reh : '', date: dtRE.test(x && x.date) ? x.date : '', all: x && x.all ? 1 : 0, start: tmRE.test(x && x.start) ? x.start : '', end: tmRE.test(x && x.end) ? x.end : '', note: clean(x && x.note, 200) })).filter(x => x.date);
-  return withMeas({ items, other: cleanML(d.other, 1500) });
+  return withMeas(conflictsOf());
 }
 async function findForm(env, key) {
   key = String(key || '');
@@ -347,13 +353,16 @@ async function formRoutes(req, env, url, seg, m) {
   const mustShow = async (id, app) => { if (!isId(id)) bad('Save the show to your account first.'); const acc = await showAccess(env, id, u); if (!acc.row) bad('Save the show to your account first, then try again.', 404); if (!acc.member) bad('That show belongs to another account.', 403); const r = await env.DB.prepare('SELECT app,data FROM shows WHERE id=?').bind(id).first(); if (app && r.app !== app) bad('That show is from a different lab.'); return r; };
   const cleanPeople = v => (Array.isArray(v) ? v : []).slice(0, 300).map(x => ({ id: clean(x && x.id, 40), name: clean(x && x.name, 80), role: clean(x && x.role, 80) })).filter(x => x.id && x.name);
   const cleanExtra = (kind, v) => { v = v && typeof v === 'object' ? v : {};
-    if (kind === 'custom') return { key: clean(v.key, 40), title: clean(v.title, 120) || 'Questions', intro: cleanML(v.intro, 600),
+    const rehOf = () => (Array.isArray(v.reh) ? v.reh : []).slice(0, 150).map(r => ({ id: clean(r && r.id, 40), date: dtRE.test(r && r.date) ? r.date : '', start: tmRE.test(r && r.start) ? r.start : '', end: tmRE.test(r && r.end) ? r.end : '', kind: clean(r && r.kind, 40) })).filter(r => r.id && r.date);
+    // a custom form can also hold the contact, conflict and measurement sections
+    const inc = v.inc && typeof v.inc === 'object' ? { contacts: v.inc.contacts ? 1 : 0, conflicts: v.inc.conflicts ? 1 : 0, meas: v.inc.meas ? 1 : 0 } : { contacts: 0, conflicts: 0, meas: 0 };
+    if (kind === 'custom') return { key: clean(v.key, 40), title: clean(v.title, 120) || 'Questions', intro: cleanML(v.intro, 600), inc, reh: inc.conflicts ? rehOf() : [],
       qs: (Array.isArray(v.qs) ? v.qs : []).slice(0, 30).map(q => ({ id: clean(q && q.id, 40), label: clean(q && q.label, 200), type: Q_TYPES.includes(q && q.type) ? q.type : 'text', req: q && q.req ? 1 : 0,
         opts: (Array.isArray(q && q.opts) ? q.opts : []).map(o => clean(o, 80)).filter(Boolean).slice(0, 30) })).filter(q => q.id && q.label && (!['choice', 'multi'].includes(q.type) || q.opts.length)) };
     // SM Lab's conflict and contact forms can also ask for costume measurements
     const meas = v.meas ? { meas: 1 } : {};
     if (kind === 'contacts') return meas;
-    if (kind !== 'conflicts') return {}; return { ...meas, reh: (Array.isArray(v.reh) ? v.reh : []).slice(0, 150).map(r => ({ id: clean(r && r.id, 40), date: dtRE.test(r && r.date) ? r.date : '', start: tmRE.test(r && r.start) ? r.start : '', end: tmRE.test(r && r.end) ? r.end : '', kind: clean(r && r.kind, 40) })).filter(r => r.id && r.date) }; };
+    if (kind !== 'conflicts') return {}; return { ...meas, reh: rehOf() }; };
   const out = async f => { const n = await env.DB.prepare('SELECT COUNT(*) n FROM form_responses WHERE form_id=?').bind(f.id).first(); return { id: f.id, code: f.code, kind: f.kind, key: parseJ(f.extra, {}).key || '', title: f.title, open: !!f.open, people: parseJ(f.people, []).length, responses: n.n, updated: f.updated }; };
   if (seg.length === 1 && m === 'GET') {
     const sid = url.searchParams.get('show') || ''; await mustShow(sid);
@@ -365,7 +374,7 @@ async function formRoutes(req, env, url, seg, m) {
     const sh = await mustShow(String(b.show_id || ''), FORM_KINDS[kind]);
     const people = JSON.stringify(cleanPeople(b.people)), extra = JSON.stringify(cleanExtra(kind, b.extra)), now = Date.now();
     const ex = parseJ(extra, {}), title = kind === 'custom' ? ex.title : FORM_TITLES[kind];
-    if (kind === 'custom' && (!ex.key || !ex.qs.length)) bad('Add at least one question first.');
+    if (kind === 'custom' && (!ex.key || (!ex.qs.length && !ex.inc.contacts && !ex.inc.conflicts && !ex.inc.meas))) bad('Add at least one question or section first.');
     const prev = kind === 'custom'
       ? (await env.DB.prepare('SELECT * FROM forms WHERE show_id=? AND kind=?').bind(b.show_id, kind).all()).results.find(r => parseJ(r.extra, {}).key === ex.key)
       : await env.DB.prepare('SELECT * FROM forms WHERE show_id=? AND kind=?').bind(b.show_id, kind).first();
