@@ -77,12 +77,14 @@ const swapArr=(a,id,d)=>{const i=a.findIndex(x=>x.id===id),j=i+d;if(i<0||j<0||j>
 async function startImport(app){imp={app,loading:true,shows:[]};const b=$('#impBox');if(b)b.innerHTML=impHTML();try{const [A,B]=await Promise.all([api('GET','/shows?app='+app),api('GET','/productions/library?app='+app).catch(()=>({shows:[]}))]);imp.shows=A.shows.concat(B.shows.filter(x=>!A.shows.some(y=>y.id===x.id)));imp.loading=false}catch(e){imp=null;status(e.message)}const b2=$('#impBox');if(b2)b2.innerHTML=impHTML()}
 // an SM Lab role like "Nora / Townsperson" becomes two characters played by the same actor
 const smRoles=c=>{const r=String(c.role||'').split(/\s*[\/;,]\s*/).map(x=>x.trim()).filter(Boolean);return r.length?r:[c.name]};
-function importSM(s){let nc=0,nu=0,ns=0,np=0;const cmap={},smap={};
+function importSM(s){let nc=0,nu=0,ns=0,np=0,nm=0;const cmap={},smap={};
  commit(()=>{if(impOpt.scenes||impOpt.ins)(s.scenes||[]).forEach(x=>{let m=show.scenes.find(y=>low(y.name)===low(x.name));if(!m){if(!impOpt.scenes)return;m={id:rid(),act:S1(x.act,20),name:S1(x.name,80),where:S1(x.script,200),inter:0};show.scenes.push(m);ns++}smap[x.id]=m.id});
   (s.rows||[]).filter(c=>!c.crew&&(c.name||c.role)).forEach(c=>{const actor=c.role?S1(c.name,80):'';cmap[c.id]=[];smRoles(c).forEach(role=>{const nm=S1(role,80);let m=show.rows.find(y=>low(y.name)===low(nm));
-   if(!m){m={id:rid(),name:nm,actor,notes:''};show.rows.push(m);nc++}else if(actor&&m.actor!==actor){m.actor=actor;nu++}cmap[c.id].push(m.id)})});
+   if(!m){m={id:rid(),name:nm,actor,notes:''};show.rows.push(m);nc++}else if(actor&&m.actor!==actor){m.actor=actor;nu++}cmap[c.id].push(m.id)});
+   // measurements the SM collected on a conflict or contact form: newer ones replace older ones
+   if(c.meas&&MEAS.some(([k])=>c.meas[k]))cmap[c.id].forEach(ci=>{const old=show.meas[ci];if(old&&old.date&&c.meas.date&&old.date>c.meas.date)return;const o={};MEAS.forEach(([k])=>{if(c.meas[k])o[k]=String(c.meas[k]).slice(0,k==='notes'?400:20)});show.meas[ci]=Object.assign({},old||{},o,{date:c.meas.date||today()});nm++})});
   if(impOpt.ins)Object.entries(s.ins||{}).forEach(([c,sc])=>{(cmap[c]||[]).forEach(ci=>{Object.keys(sc||{}).forEach(x=>{const si=smap[x];if(!si)return;const p=show.plot[ci]=show.plot[ci]||{};if(!p[si]){p[si]='?';np++}})})})},true);
- imp=null;renderTab();status(`From “${s.name||'the SM Lab show'}”: ${nc} new character${nc===1?'':'s'}${nu?`, ${nu} updated with a new actor`:''}${ns?`, ${ns} scene${ns===1?'':'s'}`:''}${np?`, ${np} scene appearance${np===1?'':'s'}`:''}.`)}
+ imp=null;renderTab();status(`From “${s.name||'the SM Lab show'}”: ${nc} new character${nc===1?'':'s'}${nu?`, ${nu} updated with a new actor`:''}${ns?`, ${ns} scene${ns===1?'':'s'}`:''}${np?`, ${np} scene appearance${np===1?'':'s'}`:''}${nm?`, measurements for ${nm} character${nm===1?'':'s'}`:''}.`)}
 function doImport(id){const s=imp.shows.find(x=>x.id===id);if(s)importSM(s)}
 function impFromFile(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>{const f=i.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const s=JSON.parse(String(rd.result||''));if(!s||!Array.isArray(s.rows)||(s.app!=='sm'&&s.format!=='sm-lab'))throw 0;importSM(s)}catch(e){status('That file isn’t an SM Lab show. In SM Lab, use Export & import, then Show file backup (.json).')}};rd.readAsText(f)};i.click()}
 document.addEventListener('click',async e=>{const t=e.target.closest('button,[data-chsel]');if(!t)return;

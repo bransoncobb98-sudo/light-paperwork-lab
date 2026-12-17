@@ -109,7 +109,7 @@ async function route(req, env) {
     if (r.app === 'sm' && Array.isArray(sh.rows)) {
       // contact details, and any of the stage manager's own columns marked private, stay out of view-only links
       const priv = new Set((Array.isArray(sh.ccols) ? sh.ccols : []).filter(k => k && k.priv !== 0).map(k => k.id));
-      sh.rows = sh.rows.map(c => ({ ...c, email: '', phone: '', ec: '', ecp: '', cx: Object.fromEntries(Object.entries(c && c.cx && typeof c.cx === 'object' ? c.cx : {}).filter(([k]) => !priv.has(k))) }));
+      sh.rows = sh.rows.map(c => ({ ...c, email: '', phone: '', ec: '', ecp: '', meas: undefined, cx: Object.fromEntries(Object.entries(c && c.cx && typeof c.cx === 'object' ? c.cx : {}).filter(([k]) => !priv.has(k))) }));
     }
     if (r.app === 'sm') { sh.dist = []; sh.sent = []; sh.cans = {}; }
     if (r.app === 'costume') sh.meas = {};
@@ -291,9 +291,11 @@ const tmRE = /^\d\d:\d\d$/, dtRE = /^\d{4}-\d\d-\d\d$/;
 function formPublic(f, showName) {
   return { kind: f.kind, app: f.app, title: f.title, show: showName, open: !!f.open, people: parseJ(f.people, []), extra: parseJ(f.extra, {}) };
 }
+const cleanMeas = d => { d = d && typeof d === 'object' ? d : {}; const o = {}; MEAS_KEYS.forEach(k => { const v = k === 'notes' ? cleanML(d[k], 400) : clean(d[k], 20); if (v) o[k] = v; }); return o; };
 function cleanFormData(kind, d, f) {
   d = d && typeof d === 'object' ? d : {};
-  if (kind === 'contacts') return { email: clean(d.email, 254), phone: clean(d.phone, 40), ec: clean(d.ec, 80), ecp: clean(d.ecp, 40), role: clean(d.role, 80) };
+  const withMeas = o => { if ((kind === 'contacts' || kind === 'conflicts') && parseJ(f.extra, {}).meas) { const m = cleanMeas(d.meas); if (Object.keys(m).length) o.meas = m; } return o; };
+  if (kind === 'contacts') return withMeas({ email: clean(d.email, 254), phone: clean(d.phone, 40), ec: clean(d.ec, 80), ecp: clean(d.ecp, 40), role: clean(d.role, 80) });
   if (kind === 'custom') {
     const qs = parseJ(f.extra, {}).qs || [], src = d.a && typeof d.a === 'object' ? d.a : {}, a = {};
     for (const q of qs) {
@@ -309,10 +311,10 @@ function cleanFormData(kind, d, f) {
     }
     return { a };
   }
-  if (kind === 'meas') { const o = {}; MEAS_KEYS.forEach(k => { const v = k === 'notes' ? cleanML(d[k], 400) : clean(d[k], 20); if (v) o[k] = v; }); return o; }
+  if (kind === 'meas') return cleanMeas(d);
   const reh = new Set((parseJ(f.extra, {}).reh || []).map(r => r.id));
   const items = (Array.isArray(d.items) ? d.items : []).slice(0, 80).map(x => ({ reh: reh.has(x && x.reh) ? x.reh : '', date: dtRE.test(x && x.date) ? x.date : '', all: x && x.all ? 1 : 0, start: tmRE.test(x && x.start) ? x.start : '', end: tmRE.test(x && x.end) ? x.end : '', note: clean(x && x.note, 200) })).filter(x => x.date);
-  return { items, other: cleanML(d.other, 1500) };
+  return withMeas({ items, other: cleanML(d.other, 1500) });
 }
 async function findForm(env, key) {
   key = String(key || '');
@@ -348,7 +350,10 @@ async function formRoutes(req, env, url, seg, m) {
     if (kind === 'custom') return { key: clean(v.key, 40), title: clean(v.title, 120) || 'Questions', intro: cleanML(v.intro, 600),
       qs: (Array.isArray(v.qs) ? v.qs : []).slice(0, 30).map(q => ({ id: clean(q && q.id, 40), label: clean(q && q.label, 200), type: Q_TYPES.includes(q && q.type) ? q.type : 'text', req: q && q.req ? 1 : 0,
         opts: (Array.isArray(q && q.opts) ? q.opts : []).map(o => clean(o, 80)).filter(Boolean).slice(0, 30) })).filter(q => q.id && q.label && (!['choice', 'multi'].includes(q.type) || q.opts.length)) };
-    if (kind !== 'conflicts') return {}; return { reh: (Array.isArray(v.reh) ? v.reh : []).slice(0, 150).map(r => ({ id: clean(r && r.id, 40), date: dtRE.test(r && r.date) ? r.date : '', start: tmRE.test(r && r.start) ? r.start : '', end: tmRE.test(r && r.end) ? r.end : '', kind: clean(r && r.kind, 40) })).filter(r => r.id && r.date) }; };
+    // SM Lab's conflict and contact forms can also ask for costume measurements
+    const meas = v.meas ? { meas: 1 } : {};
+    if (kind === 'contacts') return meas;
+    if (kind !== 'conflicts') return {}; return { ...meas, reh: (Array.isArray(v.reh) ? v.reh : []).slice(0, 150).map(r => ({ id: clean(r && r.id, 40), date: dtRE.test(r && r.date) ? r.date : '', start: tmRE.test(r && r.start) ? r.start : '', end: tmRE.test(r && r.end) ? r.end : '', kind: clean(r && r.kind, 40) })).filter(r => r.id && r.date) }; };
   const out = async f => { const n = await env.DB.prepare('SELECT COUNT(*) n FROM form_responses WHERE form_id=?').bind(f.id).first(); return { id: f.id, code: f.code, kind: f.kind, key: parseJ(f.extra, {}).key || '', title: f.title, open: !!f.open, people: parseJ(f.people, []).length, responses: n.n, updated: f.updated }; };
   if (seg.length === 1 && m === 'GET') {
     const sid = url.searchParams.get('show') || ''; await mustShow(sid);
