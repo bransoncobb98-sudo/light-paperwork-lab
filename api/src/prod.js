@@ -26,7 +26,12 @@ export function makeProd(H) {
       .map(x => ({ id: x.user_id, name: x.name || '', email: /@lms\.invalid$/.test(x.email) ? '' : x.email, role: x.role, dept: x.dept, joined: x.joined }));
     const rows = (await env.DB.prepare('SELECT ps.show_id,ps.added_by,s.app,s.name,s.updated,s.user_id,s.data,u.name uname,u.email uemail FROM production_shows ps JOIN shows s ON s.id=ps.show_id JOIN users u ON u.id=s.user_id WHERE ps.production_id=?').bind(p.id).all()).results;
     const shows = rows.map(r => ({ id: r.show_id, app: appOf(r.app), name: clean(r.name, 200), updated: r.updated, owner: r.uname || String(r.uemail || '').split('@')[0], mine: r.user_id === m.user_id, added_by: r.added_by, spent: spentOf(appOf(r.app), parseJ(r.data, {})) }));
-    return { id: p.id, code: p.code, name: p.name, created: p.created, updated: p.updated, data: parseJ(p.data, {}), role: m.role, dept: m.dept, me: m.user_id, members, shows };
+    // things pulled from a theatre inventory for this production
+    const pulls = [];
+    for (const r of (await env.DB.prepare("SELECT i.name,i.tag,i.dept,i.data,o.name oname FROM inv_items i JOIN inv_orgs o ON o.id=i.org_id WHERE i.data LIKE ? LIMIT 500").bind('%"prod":"' + p.id + '"%').all()).results) {
+      for (const x of (parseJ(r.data, {}).outs || [])) if (x.prod === p.id) pulls.push({ name: r.name, tag: r.tag, dept: r.dept, inv: r.oname, qty: x.qty, to: x.to, due: x.due || '', by: x.by || '', at: x.at });
+    }
+    return { pulls, id: p.id, code: p.code, name: p.name, created: p.created, updated: p.updated, data: parseJ(p.data, {}), role: m.role, dept: m.dept, me: m.user_id, members, shows };
   }
   async function freshCode(env) { for (let i = 0; i < 8; i++) { const c = newCode(); if (!(await env.DB.prepare('SELECT 1 FROM productions WHERE code=? UNION SELECT 1 FROM classes WHERE code=? UNION SELECT 1 FROM show_shares WHERE code=?').bind(c, c, c).first())) return c; } bad('Could not make a code. Try again.', 500); }
   return async function prodRoute(req, env, url, seg, m) {

@@ -9,7 +9,7 @@ const STATES = ['ok', 'repair', 'lost', 'retired'];
 const UNITS = ['day', 'week', 'run', 'flat'];
 const KINDS = ['rent', 'loan', 'borrow'];
 const RSTAT = ['request', 'draft', 'sent', 'signed', 'out', 'returned', 'closed', 'cancelled'];
-const STR = ['cat', 'tags', 'color', 'period', 'size', 'cut', 'fabric', 'mat', 'style', 'dims', 'mfr', 'model', 'serial', 'type', 'watt', 'lens', 'wll', 'insp', 'len', 'loc', 'cond', 'src', 'bought', 'care'];
+const STR = ['cat', 'tags', 'color', 'period', 'size', 'cut', 'fabric', 'mat', 'style', 'dims', 'mfr', 'model', 'serial', 'type', 'watt', 'lens', 'wll', 'insp', 'len', 'loc', 'cond', 'src', 'bought', 'care', 'svc'];
 const MEAS = ['chest', 'waist', 'hip', 'inseam', 'neck', 'sleeve', 'girth', 'length', 'head', 'shoe'];
 const MAX_ITEMS = 6000, MAX_PHOTOS = 4, MAX_IMG = 450_000, MAX_THUMB = 40_000, MAX_DB_PHOTO_BYTES = 40_000_000;
 
@@ -52,6 +52,7 @@ export function makeInv(H) {
     const keep = Array.isArray(old.photos) ? old.photos : [];
     d.photos = Array.isArray(v.photos) ? v.photos.filter(p => keep.includes(p)).concat(keep.filter(p => !v.photos.includes(p))) : keep;
     d.outs = Array.isArray(old.outs) ? old.outs : [];
+    if (Array.isArray(old.maint) && old.maint.length) d.maint = old.maint;
     return d;
   }
   function cleanRental(v, kind) {
@@ -259,6 +260,21 @@ export function makeInv(H) {
       return json({ org: await detail(env, o, had ? had.role : 'viewer', u), already: !!had });
     }
 
+    if (seg[1] === 'find' && m === 'GET') {
+      const ms = (await env.DB.prepare('SELECT o.id,o.name,m.role FROM inv_members m JOIN inv_orgs o ON o.id=m.org_id WHERE m.user_id=?').bind(u.id).all()).results;
+      if (!ms.length) return json({ orgs: [], items: [] });
+      const depts = String(url.searchParams.get('dept') || '').split(',').filter(d => DEPTS.includes(d));
+      const words = clean(url.searchParams.get('q'), 120).toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
+      let sql = `SELECT * FROM inv_items WHERE org_id IN (${ms.map(() => '?').join(',')}) AND state='ok'`; const args = ms.map(x => x.id);
+      if (depts.length) { sql += ` AND dept IN (${depts.map(() => '?').join(',')})`; args.push(...depts); }
+      for (const w of words) { sql += ' AND (LOWER(name) LIKE ? OR LOWER(tag) LIKE ? OR LOWER(data) LIKE ?)'; const l = '%' + w.replace(/[%_]/g, '') + '%'; args.push(l, l, l); }
+      sql += ' ORDER BY name LIMIT 400';
+      const rows = (await env.DB.prepare(sql).bind(...args).all()).results;
+      const role = Object.fromEntries(ms.map(x => [x.id, x.role]));
+      const items = rows.map(r => { const d = parseJ(r.data, {}), pick = {}; for (const k of ['cat', 'size', 'cut', 'period', 'color', 'fabric', 'loc', 'cond', 'dims', 'mat', 'style', 'desc', 'val', 'm', 'mfr', 'model']) if (d[k] != null) pick[k] = d[k];
+        return { id: r.id, org: r.org_id, tag: r.tag, dept: r.dept, name: r.name, qty: r.qty, avail: Math.max(0, avail(r, d)), data: pick, photo: (d.photos || [])[0] || '', out: (d.outs || []).map(x => ({ to: x.to, due: x.due, qty: x.qty })) }; });
+      return json({ orgs: ms.map(x => ({ id: x.id, name: x.name, role: x.role })), items });
+    }
     const { o, role, set } = await orgOf(env, seg[1], u);
     const B = async () => body(req);
     const touch = () => env.DB.prepare('UPDATE inv_orgs SET updated=? WHERE id=?').bind(now(), o.id).run();
@@ -276,6 +292,10 @@ export function makeInv(H) {
       }
     }
     const sub = seg[2];
+    if (sub === 'stats' && m === 'GET') {
+      const used = (await env.DB.prepare("SELECT item_id, COUNT(*) n FROM inv_log WHERE org_id=? AND (what LIKE 'Checked out%' OR what LIKE 'Rented out%' OR what LIKE 'Loaned out%') GROUP BY item_id ORDER BY n DESC LIMIT 25").bind(o.id).all()).results;
+      return json({ used: used.map(r => ({ item: r.item_id, n: r.n })) });
+    }
     if (sub === 'code' && m === 'POST') {
       await orgOf(env, o.id, u, 'manager'); let code; for (let i = 0; i < 8 && !code; i++) { const c = newCode(); if (!(await env.DB.prepare('SELECT 1 FROM inv_orgs WHERE code=?').bind(c).first())) code = c; }
       await env.DB.prepare('UPDATE inv_orgs SET code=? WHERE id=?').bind(code, o.id).run(); return json({ code });
@@ -359,6 +379,22 @@ export function makeInv(H) {
         await orgOf(env, o.id, u, 'manager'); const d = parseJ(row.data, {}); if ((d.outs || []).length) bad('Check this item in before deleting it.', 409);
         await delPhotos(env, d.photos || []); await env.DB.batch([env.DB.prepare('DELETE FROM inv_items WHERE id=?').bind(row.id), env.DB.prepare('DELETE FROM inv_log WHERE item_id=?').bind(row.id)]); return json({ ok: true });
       }
+      if (seg[4] === 'maint' && m === 'POST') {
+        await orgOf(env, o.id, u, 'editor'); const b = await B(), d = parseJ(row.data, {});
+        const e = { id: rid(8), date: isDate(b.date) || new Date().toISOString().slice(0, 10), what: clean(b.what, 300), cost: num(b.cost), by: clean(b.by, 80) || uname(u) };
+        if (!e.what) bad('Say what was done.');
+        d.maint = [e].concat(Array.isArray(d.maint) ? d.maint : []).slice(0, 150);
+        if (b.next !== undefined) { const n = isDate(b.next); if (n) d.svc = n; else delete d.svc; }
+        const state = b.fixed && row.state === 'repair' ? 'ok' : row.state;
+        await env.DB.prepare('UPDATE inv_items SET data=?,state=?,updated=? WHERE id=?').bind(JSON.stringify(d), state, now(), row.id).run();
+        await logIt(env, o, row.id, u, `Maintenance: ${e.what}${e.cost ? ' ($' + e.cost.toFixed(2) + ')' : ''}${state !== row.state ? '. Back in good shape' : ''}`);
+        return json({ item: itemOut(await env.DB.prepare('SELECT * FROM inv_items WHERE id=?').bind(row.id).first(), role) });
+      }
+      if (seg[4] === 'maint' && seg[5] && m === 'DELETE') {
+        await orgOf(env, o.id, u, 'editor'); const d = parseJ(row.data, {}); d.maint = (d.maint || []).filter(x => x.id !== clean(seg[5], 20));
+        await env.DB.prepare('UPDATE inv_items SET data=?,updated=? WHERE id=?').bind(JSON.stringify(d), now(), row.id).run();
+        return json({ item: itemOut(await env.DB.prepare('SELECT * FROM inv_items WHERE id=?').bind(row.id).first(), role) });
+      }
       if (seg[4] === 'log' && m === 'GET') return json({ log: (await env.DB.prepare('SELECT at,who,what FROM inv_log WHERE item_id=? ORDER BY at DESC, id DESC LIMIT 200').bind(row.id).all()).results });
       if (seg[4] === 'photos' && m === 'POST') {
         await orgOf(env, o.id, u, 'editor'); const b = await B(), d = parseJ(row.data, {}); d.photos = d.photos || [];
@@ -390,7 +426,9 @@ export function makeInv(H) {
       const want = (Array.isArray(b.items) ? b.items : []).slice(0, 500); if (!want.length) bad('Pick something to check out.');
       const rows = []; for (const w of want) rows.push([await getItem(env, o, w.id), int(w.qty || 1, 1, 99999)]);
       if (!b.force) for (const [r, q] of rows) { const d = parseJ(r.data, {}); if (r.state !== 'ok' || avail(r, d) < q) bad(r.state !== 'ok' ? `${r.name} (${r.tag}) is marked ${r.state === 'repair' ? 'needs repair' : r.state}.` : `Only ${Math.max(0, avail(r, d))} of ${r.name} (${r.tag}) ${avail(r, d) === 1 ? 'is' : 'are'} in.`, 409); }
-      for (const [r, q] of rows) { await addOut(env, o, r, { id: rid(8), qty: q, to, due, at: now(), by: uname(u), note }, true); await logIt(env, o, r.id, u, `Checked out ${q > 1 ? q + ' ' : ''}to ${to}${due ? ', due ' + due : ''}${note ? ' (' + note + ')' : ''}`); }
+      let prod = null;
+      if (b.prod) { const pr = await env.DB.prepare('SELECT p.id,p.name FROM productions p JOIN production_members m ON m.production_id=p.id WHERE p.id=? AND m.user_id=?').bind(clean(b.prod, 40), u.id).first(); if (pr) prod = pr; }
+      for (const [r, q] of rows) { await addOut(env, o, r, Object.assign({ id: rid(8), qty: q, to, due, at: now(), by: uname(u), note }, prod ? { prod: prod.id, pname: clean(prod.name, 120) } : {}), true); await logIt(env, o, r.id, u, `Checked out ${q > 1 ? q + ' ' : ''}to ${to}${due ? ', due ' + due : ''}${note ? ' (' + note + ')' : ''}`); }
       await touch(); return json({ ok: true });
     }
     if (sub === 'checkin' && m === 'POST') {

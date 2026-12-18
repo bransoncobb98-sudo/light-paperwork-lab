@@ -97,6 +97,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(t.id==='stAdd'){const x={id:rid(),name:'',cat:'',loc:'',qty:'1',notes:'',photo:''};stock.mine.unshift(x);saveStock();renderStock();const i=$('#st-'+x.id+'-name');if(i)i.focus();return}
  if(t.dataset.stdel){const id=t.dataset.stdel;if(pArm!=='st'+id){pArm='st'+id;renderStock();return}pArm=null;stock.mine=stock.mine.filter(x=>x.id!==id);saveStock();renderStock();return}
  if(t.dataset.sphoto){const x=stock.mine.find(y=>y.id===t.dataset.sphoto);pickImages(false,([img])=>{x.photo=img;saveStock();renderStock()});return}
+ if(t.id==='ivfProps'){ivFind({title:'Pull from the theatre inventory',dept:['props','furniture','other'],to:show.name||'this show',link:1,note:'Props',
+  onPick:async(it,info)=>{const photo=await ivfThumb(it);const p=blankProp({name:it.name.slice(0,120),src:'Stock',status:'Sourced',notes:(`Inventory ${it.tag}${it.data.loc?' · '+it.data.loc:''}${info.pulled?' · checked out':''}`).slice(0,300),photo,desc:String(it.data.desc||[it.data.period,it.data.color,it.data.mat].filter(Boolean).join(', ')).slice(0,400)});
+   commit(()=>show.rows.push(p),true);tab='list';renderAll();status(`${it.name} added to the props list${info.pulled?' and checked out to this show':''}`)}});return}
  if(t.dataset.stuse){const x=stock.mine.concat(...stock.shared.map(s=>s.items)).find(y=>y.id===t.dataset.stuse);if(!x)return;const p=blankProp({name:x.name,src:'Stock',status:'Sourced',notes:x.loc?'From storage: '+x.loc:'From storage',photo:x.photo,desc:x.notes});commit(()=>show.rows.push(p),true);status(`${x.name} added to the props list`);return}
 });
 document.addEventListener('change',async e=>{const t=e.target,rowOf=()=>t.closest('tr')&&t.closest('tr').dataset.rid;

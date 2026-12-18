@@ -1,0 +1,40 @@
+// ---------- find it in your theatre inventory (labs.mchstheatre.com/inventory.html) ----------
+// Shared by Props Lab and Costume Lab. ivFind({title, q, dept:[...], meas, who, to, onPick(item, info)}) opens a search
+// across every inventory you're on, ranks costumes by fit when an actor's measurements are given, and can check the
+// item out to this show in the same step (editors and managers).
+let ivf=null,ivfT=null;
+(()=>{const s=document.createElement('style');s.textContent=`#ivfDlg{width:min(860px,96vw)}#ivfDlg .dlg{padding:18px 20px}.ivfbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.ivfbar input[type=search]{flex:1 1 16em}
+.ivfl{list-style:none;padding:0;margin:8px 0 0;max-height:min(56vh,560px);overflow:auto;border:1px solid var(--rule);border-radius:10px}.ivfl li{display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--rule)}.ivfl li:last-child{border:0}
+.ivfl img,.ivfl .ph{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none;background:var(--paper)}.ivfl .ph{display:grid;place-items:center;color:var(--mut);font-size:22px}.ivfl span.t{flex:1;min-width:0}.ivfl small{display:block;color:var(--mut);font-size:13px}
+.fitb{display:inline-block;border-radius:999px;padding:0 8px;font-size:12px;font-weight:700;margin-left:4px}.fit-good{background:#1d7a4622;color:#1d7a46}.fit-alter{background:#c8800026;color:#8a5200}.fit-no{background:#c8005a1a;color:#a0004a}
+.ivfl li.out{opacity:.7}.ivfwho{font-size:14px;color:var(--mut)}`;document.head.appendChild(s)})();
+const ivfURL=()=>/(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://labs.mchstheatre.com/inventory.html':'http://127.0.0.1:8085/inventory.html';
+async function ivFind(o){if(o.link){try{if(typeof prodCheck==='function'&&show&&!(prodInfo[show.id]&&prodInfo[show.id].at))await prodCheck()}catch(e){}const p=ivfProd();if(p){o.to=p.name;o.prod=p.id}}ivf=Object.assign({q:'',dept:[],meas:null,who:'',res:null,err:'',pull:true,busy:false,fitOnly:false,title:'Find it in your theatre inventory'},o);
+ let d=document.getElementById('ivfDlg');if(!d){d=document.createElement('dialog');d.id='ivfDlg';d.innerHTML='<div class="dlg" id="ivfBody"></div>';d.addEventListener('close',()=>{ivf=null});document.body.appendChild(d)}
+ ivfPaint();try{d.showModal()}catch(e){d.setAttribute('open','')}ivfGo()}
+async function ivfGo(){const me=ivf;if(!me)return;if(!acct.user||!API){me.err='signin';ivfPaint();return}me.busy=true;if(!me.res)ivfPaint();
+ try{const r=await api('GET',`/inv/find?q=${encodeURIComponent(me.q)}&dept=${encodeURIComponent(me.dept.join(','))}`);me.res=r;me.err=''}catch(e){me.err=e.message}me.busy=false;if(ivf!==me)return;
+ const a=document.activeElement,foc=a&&a.id==='ivfQ',ss=foc&&a.selectionStart;ivfPaint();if(foc){const n=document.getElementById('ivfQ');n.focus();try{n.setSelectionRange(ss,ss)}catch(x){}}}
+function ivfList(){const R=ivf.res;if(!R)return [];const L=R.items.map(it=>({it,fit:ivf.meas&&typeof fitOf==='function'?fitOf(it.data.m,ivf.meas):null}));
+ const rank=x=>(x.it.avail?0:100)+(x.fit?{good:0,alter:20,no:60}[x.fit.level]+x.fit.score:ivf.meas?40:0);
+ return L.filter(x=>!ivf.fitOnly||x.fit&&x.fit.level!=='no').sort((a,b)=>rank(a)-rank(b)||a.it.name.localeCompare(b.it.name))}
+function ivfPaint(){if(!ivf)return;const b=document.getElementById('ivfBody');if(!b)return;const R=ivf.res,org=id=>R&&R.orgs.find(o=>o.id===id),canPull=R&&R.orgs.some(o=>o.role!=='viewer');
+ const top=`<div style="display:flex;gap:10px;align-items:baseline"><h2 style="margin:0">${esc(ivf.title)}</h2><button class="btn sm" data-ivfx style="margin-left:auto">Close</button></div>`;
+ if(ivf.err==='signin'){b.innerHTML=top+`<p>Sign in to search your theatre’s inventory. It’s the same account as this lab.</p>`;return}
+ if(R&&!R.orgs.length){b.innerHTML=top+`<p>You’re not on a theatre inventory team yet. Your director or a manager can give you a code, or you can start one.</p><p><a class="btn pri" href="${ivfURL()}" target="_blank" rel="noopener">Open Theatre Inventory</a></p>`;return}
+ const L=ivfList(),mk=Object.entries(ivf.meas||{}).filter(([k,v])=>v&&FIT_KEYS&&FIT_KEYS.some(f=>f[0]===k));
+ b.innerHTML=top+`<div class="ivfbar"><input type="search" id="ivfQ" value="${esc(ivf.q)}" placeholder="Search names, tags, sizes, colors, periods…" aria-label="Search the inventory">${ivf.busy?'<span class="note">Searching…</span>':''}</div>
+ ${ivf.meas?(mk.length?`<p class="ivfwho">Ranked by fit for <b>${esc(ivf.who)}</b> (${mk.map(([k,v])=>esc(FIT_KEYS.find(f=>f[0]===k)[2].toLowerCase()+' '+v)).join(', ')}). <label class="ck" style="display:inline-flex;min-height:0;margin-left:6px"><input type="checkbox" id="ivfFit"${ivf.fitOnly?' checked':''}> Only what fits</label></p>`:`<p class="ivfwho">Add ${esc(ivf.who||'the actor')}’s measurements to rank costumes by fit.</p>`):''}
+ ${canPull&&ivf.to?`<label class="ck" style="min-height:0;margin:4px 0"><input type="checkbox" id="ivfPull"${ivf.pull?' checked':''}> Also check it out to <b>${esc(ivf.to)}</b> in the inventory</label>`:''}
+ ${ivf.err?`<p class="err">${esc(ivf.err)}</p>`:''}
+ ${R?(L.length?`<ul class="ivfl">${L.slice(0,120).map(({it,fit})=>`<li${it.avail?'':' class="out"'}>${it.photo?`<img src="${API}/inv/p/${encodeURIComponent(it.photo)}.t" alt="" loading="lazy">`:'<span class="ph">?</span>'}<span class="t"><b>${esc(it.name)}</b>${fit?`<span class="fitb fit-${fit.level}">${FIT_LABEL[fit.level]}</span>`:''}<small>${esc(it.tag)} · ${esc((org(it.org)||{}).name||'')}${it.data.loc?' · '+esc(it.data.loc):''}</small><small>${esc([it.data.cat,it.data.size&&'Size '+it.data.size,it.data.cut,it.data.period,it.data.color].filter(Boolean).join(' · '))}</small>${fit?`<small>${esc(fit.notes.join(' · '))}</small>`:''}<small>${it.avail?(it.qty>1?`${it.avail} of ${it.qty} in`:'In'):'Out'+(it.out[0]?': '+esc(it.out[0].to)+(it.out[0].due?', due '+esc(it.out[0].due):''):'')}</small></span><button class="btn sm${it.avail?' pri':''}" data-ivfuse="${it.id}">Use it</button></li>`).join('')}</ul>`:`<p class="note">${ivf.fitOnly?'Nothing fits. Untick “Only what fits” to see everything.':'Nothing matches. Try fewer words.'}</p>`):''}
+ <p class="note" style="margin-top:8px"><a href="${ivfURL()}" target="_blank" rel="noopener">Open Theatre Inventory</a> to see everything or add items.</p>`}
+async function ivfUse(id){const it=ivf.res.items.find(x=>x.id===id);if(!it)return;const o=ivf.res.orgs.find(x=>x.id===it.org)||{},pull=ivf.pull&&ivf.to&&o.role&&o.role!=='viewer'&&it.avail>0;let pulled=false;
+ if(pull){try{await api('POST',`/inv/${encodeURIComponent(it.org)}/checkout`,{items:[{id:it.id,qty:1}],to:ivf.to,prod:ivf.prod||'',note:ivf.note||''});pulled=true}catch(e){ivf.err='Couldn’t check it out: '+e.message;ivfPaint();return}}
+ const cb=ivf.onPick;ivf=null;document.getElementById('ivfDlg').close();cb(it,{pulled,org:o.name||''})}
+async function ivfThumb(it){if(!it.photo)return '';try{const r=await fetch(`${API}/inv/p/${encodeURIComponent(it.photo)}.t`),bl=await r.blob();return await new Promise(res=>{const f=new FileReader();f.onload=()=>res(String(f.result||''));f.onerror=()=>res('');f.readAsDataURL(bl)})}catch(e){return ''}}
+const ivfProd=()=>{try{const x=typeof prodInfo!=='undefined'&&show&&prodInfo[show.id];return x&&x.p?x.p:null}catch(e){return null}};
+document.addEventListener('click',e=>{if(!ivf)return;const t=e.target.closest('[data-ivfx],[data-ivfuse]');if(!t)return;e.stopPropagation();if(t.dataset.ivfuse){ivfUse(t.dataset.ivfuse);return}ivf=null;document.getElementById('ivfDlg').close()},true);
+document.addEventListener('change',e=>{if(!ivf)return;const t=e.target;if(t.id==='ivfFit'){ivf.fitOnly=t.checked;ivfPaint()}if(t.id==='ivfPull'){ivf.pull=t.checked}},true);
+document.addEventListener('input',e=>{if(!ivf||e.target.id!=='ivfQ')return;e.stopPropagation();ivf.q=e.target.value;clearTimeout(ivfT);ivfT=setTimeout(ivfGo,250)},true);
+document.addEventListener('keydown',e=>{if(ivf&&e.target.id==='ivfQ'&&e.key==='Enter'){e.preventDefault();e.stopPropagation()}},true);
