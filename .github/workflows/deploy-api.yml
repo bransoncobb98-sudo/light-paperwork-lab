@@ -57,6 +57,21 @@ jobs:
       - name: Apply database migrations
         run: npx wrangler d1 migrations apply lightlab --remote
 
+      - name: Picture storage for Theatre Inventory (Cloudflare R2), when the account has it
+        run: |
+          B=theatre-inventory-photos
+          if npx wrangler r2 bucket list >/dev/null 2>&1; then
+            npx wrangler r2 bucket list 2>/dev/null | grep -q "$B" || npx wrangler r2 bucket create "$B" >/dev/null 2>&1 || true
+            if npx wrangler r2 bucket list 2>/dev/null | grep -q "$B"; then
+              printf '\n[[r2_buckets]]\nbinding = "INV_PHOTOS"\nbucket_name = "%s"\n' "$B" >> wrangler.toml
+              echo "Inventory pictures are stored in R2."
+            else
+              echo "::notice::Couldn't make the R2 bucket, so inventory pictures are kept in the database (up to 40 MB per inventory)."
+            fi
+          else
+            echo "::notice::R2 isn't turned on for this account or token, so inventory pictures are kept in the database (up to 40 MB per inventory)."
+          fi
+
       - name: Deploy the Worker
         run: |
           if [ -n "$GOOGLE_CLIENT_ID" ]; then

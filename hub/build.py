@@ -24,7 +24,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:6px 0 4px}
 .lab{border:1px solid var(--rule);border-radius:14px;background:var(--bg);padding:14px 14px 10px;display:flex;flex-direction:column;border-top:5px solid var(--lc)}
 .lab p{margin:6px 0;color:var(--mut);font-size:14px;flex:1}.lab .lh{display:flex;gap:10px;align-items:center;color:var(--lc)}.lab h3{margin:0;font:400 24px/1.1 'Architects Daughter',cursive;color:var(--ink)}.lab .lsub{margin:0;font-size:12px;flex:0;text-transform:uppercase;letter-spacing:.05em}.lab .lact{display:flex;gap:6px;flex-wrap:wrap;flex:0;margin-top:8px}.lab .lact .btn{text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
-.l-light{--lc:light-dark(#a87400,#f0c040)}.l-sound{--lc:light-dark(#1f7a8c,#5fc8dc)}.l-props{--lc:light-dark(#8a4f2a,#e0a070)}.l-sm{--lc:light-dark(#2236a8,#8fa0ff)}.l-scenic{--lc:light-dark(#4f6b2a,#a8d070)}.l-costume{--lc:light-dark(#a0306e,#f080b8)}.l-oap{--lc:light-dark(#6a3ea8,#c0a0f0)}
+.l-light{--lc:light-dark(#a87400,#f0c040)}.l-sound{--lc:light-dark(#1f7a8c,#5fc8dc)}.l-props{--lc:light-dark(#8a4f2a,#e0a070)}.l-sm{--lc:light-dark(#2236a8,#8fa0ff)}.l-scenic{--lc:light-dark(#4f6b2a,#a8d070)}.l-costume{--lc:light-dark(#a0306e,#f080b8)}.l-oap{--lc:light-dark(#6a3ea8,#c0a0f0)}.l-inv{--lc:light-dark(#7a5a10,#e0c070)}
 .labchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--lc);color:var(--lc);border-radius:999px;padding:1px 8px 1px 6px;font-size:12px;font-weight:600;white-space:nowrap}
 .shead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:26px 0 8px}.shead h2{margin:0}.filt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}.rec{display:flex;gap:10px;align-items:center;border:1px solid var(--rule);border-left:5px solid var(--lc);border-radius:10px;padding:10px 12px;color:var(--ink);text-decoration:none;background:var(--bg)}.rec:hover{border-color:var(--lc)}.rec svg{color:var(--lc);flex:none}.rec b{display:block}.rec small{color:var(--mut)}
@@ -49,7 +49,7 @@ html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 <style>{css}</style></head><body>
 <header class="top band"><div class="wrap">
  <div class="tbar">
-  <div><p class="app">Free for any teacher or theatre student</p><h1>Theatre Design &amp; Paperwork Labs</h1><p class="lead2">Seven free labs for lighting, sound, props, stage management, costumes, scenic construction and UIL One-Act Play. One account works in all of them.</p></div>
+  <div><p class="app">Free for any teacher or theatre student</p><h1>Theatre Design &amp; Paperwork Labs</h1><p class="lead2">Seven free labs for lighting, sound, props, stage management, costumes, scenic construction and UIL One-Act Play, plus a shared inventory for your whole theatre. One account works in all of them.</p></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
    <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button></div></details>
@@ -165,8 +165,15 @@ feat=f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 </style></head><body>
 <header class="top band"><div class="wrap"><div class="tbar"><div><p class="app"><a href="./">← All labs</a></p><h1>What the labs can do</h1><p class="lead2">Seven free labs for theatre students and teachers. Here’s everything in each one.</p></div></div></div></header>
 <main class="band"><div class="wrap">
-<nav class="fnav" aria-label="Labs">{''.join(f'<a class="l-{k}" href="#{k}">{ico(k,18)}{n}</a>' for k,n,*_ in FEAT)}<a class="l-sm" href="#all">In every lab</a></nav>
+<nav class="fnav" aria-label="Labs">{''.join(f'<a class="l-{k}" href="#{k}">{ico(k,18)}{n}</a>' for k,n,*_ in FEAT)}<a class="l-inv" href="#inventory">Theatre Inventory</a><a class="l-sm" href="#all">In every lab</a></nav>
 {''.join(f"""<section class="flab l-{k}" id="{k}"><div class="flh"><div>{ico(k)}<h2>{n}<small>{sub}</small></h2></div><span class="tool" style="margin:0"><a class="btn pri" href="https://{host}/">Open {n}</a><a class="btn" href="https://{host}/?new=1">New show</a></span></div><p>{tag}</p>{IMPORT if k=='sm' else ''}<div class="fgroups">{''.join(f'<div><h3>{g}</h3><ul>{"".join(f"<li>{x}</li>" for x in items)}</ul></div>' for g,items in groups)}</div></section>""" for k,n,sub,host,tag,groups in FEAT)}
+<section class="flab l-inv" id="inventory"><div class="flh"><div><svg class="ico" viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9M7.5 5.2l9 4.6"/></svg><h2>Theatre Inventory<small>Every department</small></h2></div><span class="tool" style="margin:0"><a class="btn pri" href="inventory.html">Open the inventory</a></span></div>
+<p>One stock list your whole team shares, from the costume loft to the lighting cage.</p><div class="fgroups">
+<div><h3>Stock</h3><ul><li>Costumes, props, furniture, scenic stock, lighting, sound, rigging, makeup and wigs, and tools, each with the details that matter (sizes and garment measurements, make and model, serial numbers, working load limits)</li><li>Up to four pictures for each item, quantities, condition, storage locations, replacement value and rental rate</li><li>Search everything, filter by department, location or status, and bring in a spreadsheet you already keep</li></ul></div>
+<div><h3>Labels and checkouts</h3><ul><li>QR labels on Avery 5160 or 5163 sheets: scan one with a phone to open the item</li><li>Check things out to a show or a person, with due dates, overdue warnings and condition when they come back</li><li>Every item keeps its history</li></ul></div>
+<div><h3>Rentals and loans</h3><ul><li>Rent or loan to other schools and theatres, with dates, rates, fees and a deposit</li><li>The renter reads and signs the agreement online from a link, on a phone or computer, with no account</li><li>Check out and check in against the rental, with damage and late charges</li><li>Track what you borrow from other theatres and when it goes back</li></ul></div>
+<div><h3>Invoices and reports</h3><ul><li>Invoices made from a rental in one click, shared by link or printed, with payments you record</li><li>A public catalog people can browse and ask to rent from</li><li>A value report for insurance, a full stock list, and totals by department, location and condition</li></ul></div>
+<div><h3>Your team</h3><ul><li>Managers, editors and viewers: invite people with a code, and decide who can change things</li></ul></div></div></section>
 <section id="all" style="scroll-margin-top:12px"><h2 class="v" style="margin-top:28px">In every lab</h2><div class="shared">{''.join(f'<div><b>{t}</b>{d}</div>' for t,d in SHARED)}</div></section>
 <p style="margin:26px 0"><a class="btn pri" href="./">Go to the labs</a> <a class="btn" href="faq.html">Questions &amp; answers</a> <a class="btn" href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a></p>
 </div></main>
@@ -209,6 +216,15 @@ FAQ=[('start','Getting started',[
  ('What does the Scenic Lab cut optimizer do?','It plans every cut on the fewest boards and sheets (lumber, plywood, lauan, Masonite and fabric off the roll) with saw kerf, grain direction and the cutting order. Students tick parts off as they cut, and usable offcuts go back into stock.'),
  ('Who made the Scenic Lab 3D bench?','It’s based on the Lumber Drafting Bench by Kasey Willeby, used with permission.'),
  ('Is a licensed script uploaded when I use it in SM Lab?','No. A script PDF used for a prompt book stays in your own browser and is never uploaded, so licensed scripts aren’t shared.')]),
+('inv','Theatre Inventory',[
+  ('What is Theatre Inventory?','A shared stock list for a whole theatre program, at <a href="inventory.html">labs.mchstheatre.com/inventory.html</a>. It covers every department (costumes, props, furniture, scenic stock, lighting, sound, rigging, makeup and wigs, and tools), with pictures, QR labels, checkouts, rentals and loans, borrowing and invoices. It uses the same account as the labs.'),
+  ('Who can see and change our inventory?','Only the people on its team. The person who starts it is a manager and invites others with a join code. New people join as viewers, who can look things up. A manager can make someone an editor (add and change items, check things in and out) or a manager (rentals, invoices, settings and the team). Private notes and purchase costs are hidden from viewers.'),
+  ('How do QR labels work?','Select items and choose Print labels. They print on Avery 5160 (30 a sheet) or 5163 (10 a sheet) labels. Scanning a label with a phone camera opens that item for anyone on the team who is signed in. A USB barcode scanner also works: scan into the search box and the item opens.'),
+  ('How does a renter sign the agreement?','Make a rental, add the items, dates and fees, then choose Get the signing link. Send the link to the renter by email or text. They open it on any phone or computer, read the agreement, type their name, sign with a finger or mouse, and tick that they agree. No account is needed. You get an email when they sign, and the agreement locks so it can’t change unless they sign again. You can sign for the theatre too.'),
+  ('Is an online signature legally binding?','It’s a simple electronic signature: the signer’s typed name and drawn signature, the time, their network address, and a fingerprint of exactly what they signed. Many places accept electronic signatures for agreements like this, but this isn’t legal advice. If your district needs a particular contract or process, use theirs, and you can still track the rental here.'),
+  ('Can people pay invoices online?','Not through this site. Invoices show how to pay (your instructions in Settings), and you can add a link to your own payment page, such as a school payment portal. Record payments on the invoice when they come in, and the balance updates.'),
+  ('What is the public catalog?','An optional page anyone with its link can browse, showing only the items you choose, with pictures, sizes and rates. Locations, costs and notes stay hidden. Visitors can ask to rent, and the request waits for a manager under Rentals &amp; loans. Turn it on or off in Settings.'),
+  ('Can I import the spreadsheet we already keep?','Yes. On the Stock page choose Import from a spreadsheet, then pick a CSV file or paste cells from Google Sheets or Excel. Include a Department column to sort items into departments. You can download the whole inventory as a spreadsheet any time.')]),
 ('privacy','Privacy and safety',[
  ('What do you collect?','Only what’s needed to run the sites: your email, the name you show your teacher, and the work you save. There are no ads, no analytics or tracking tools, and nothing is sold or shared for marketing. <a href="'+HELP+'#privacy">Read the full privacy details</a>.'),
  ('Who can see my work?','Shows saved to your account are private to you and anyone you share them with. Your teacher sees the copies you turn in to their class. Production teammates can read shows you link to that production.'),
@@ -250,3 +266,83 @@ const openHash=()=>{{const d=location.hash&&document.getElementById(decodeURICom
 </body></html>"""
 open(os.path.join(ROOT,'hub','public','faq.html'),'w').write(faqp)
 print('built faq',len(faqp))
+
+# ---------- the theatre inventory (inventory.html) ----------
+H0=open(os.path.join(ROOT,'hub','src','hub.js')).read()
+dguard=H0[H0.index('// Date fields.'):H0.index("e.preventDefault();dateCommit(t)}},true);")+len("e.preventDefault();dateCommit(t)}},true);")]
+assert 'dateBounds' in dguard
+invcss=css+'''
+.orgbar{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-end;margin:18px 0 8px}.orgbar select{min-height:34px;font-size:14px}
+.tabbody{padding-bottom:30px}.tabs{margin-bottom:4px}.tabs .badge{vertical-align:2px}
+ul.feat{max-width:46em;padding-left:1.2em}ul.feat li{margin:4px 0}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}.dchip{--dc:var(--blue);border:1.5px solid var(--dc);color:var(--dc);background:var(--bg);border-radius:999px;padding:3px 12px;font:600 14px Barlow,sans-serif;cursor:pointer;min-height:34px}.dchip small{opacity:.75;font-weight:500}.dchip.on{background:var(--dc);color:#fff}
+.selbar{position:sticky;top:48px;z-index:15;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;background:var(--paper);border:1px solid var(--blue);border-radius:10px;padding:8px 12px;margin:8px 0}.selbar .btn{margin:0}
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.icard{position:relative;border:1px solid var(--rule);border-radius:12px;background:var(--bg);overflow:hidden;cursor:pointer;display:flex;flex-direction:column}.icard:hover{border-color:var(--blue)}.icard.sel{outline:3px solid var(--blue)}
+.icard .th{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--paper)}.th.ph{display:grid;place-items:center;font:400 40px 'Architects Daughter',cursive;color:var(--dc);background:color-mix(in srgb,var(--dc) 12%,var(--bg))}
+.th.sm{width:44px;height:44px;aspect-ratio:auto;border-radius:6px;object-fit:cover;font-size:20px}.ilist .th.sm{display:grid}
+.icard .ib{padding:8px 10px 10px;display:grid;gap:1px}.icard .ib b{line-height:1.25}.icard small{color:var(--mut);font-size:13px}.irow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:4px}
+.pick{position:absolute;top:6px;left:6px;z-index:2;background:#fffd;border-radius:6px;padding:4px;display:flex!important;min-height:0}.pick input{width:20px;height:20px;min-height:0;margin:0}
+.st-in{background:color-mix(in srgb,var(--okc) 15%,transparent);color:var(--okc)}.st-out{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}.st-repair{background:#c8800022;color:var(--warn)}.st-lost,.st-retired{background:var(--rule);color:var(--mut)}
+.st-r-request,.st-r-signed{background:#c8800026;color:var(--warn)}.st-r-draft,.st-r-cancelled,.st-r-closed,.st-n-draft,.st-n-void{background:var(--rule);color:var(--mut)}.st-r-sent,.st-r-out,.st-n-sent,.st-n-part{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}.st-r-returned,.st-n-paid{background:color-mix(in srgb,var(--okc) 15%,transparent);color:var(--okc)}.st-n-late{background:#c8005a22;color:var(--acc)}
+.ilist tr{cursor:pointer}.ilist tr.sel td{background:color-mix(in srgb,var(--blue) 8%,transparent)}.atable td small{display:block}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--paper)}tr.late td{background:color-mix(in srgb,var(--acc) 6%,transparent)}.lateb{color:var(--acc);font-weight:700}
+dialog.wide,#itemDlg{width:min(980px,96vw)}#itemDlg .dlg{padding:18px 22px}.ihead{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}.ihead h2{font:400 26px/1.1 'Architects Daughter',cursive;color:var(--blue)}
+fieldset{border:0;padding:0;margin:0;min-width:0}.icols{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px}@media(max-width:720px){.icols{grid-template-columns:1fr}}
+.iphotos{display:grid;gap:8px;align-content:start}.iphotos figure{margin:0;position:relative}.iphotos img{width:100%;border-radius:8px;display:block;cursor:zoom-in;aspect-ratio:4/3;object-fit:cover}.iphotos figure .btn{position:absolute;right:6px;bottom:6px;margin:0;min-height:30px;background:var(--bg)}.addph{display:flex!important;justify-content:center;align-items:center;cursor:pointer;margin:0}
+.qrbox{display:grid;justify-items:center;gap:2px;margin-top:6px}.qrbox small{color:var(--mut);font-size:12px}
+.iform h3,.rform h3{margin:16px 0 6px;font-size:16px}.iform textarea,.rform textarea,section textarea,fieldset textarea{width:100%;padding:8px;font:15px/1.4 Barlow,sans-serif}.iform label{margin-top:6px}.mgrid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+ul.outs{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px}ul.outs li{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid var(--rule);border-left:4px solid var(--blue);border-radius:8px;padding:6px 10px}ul.outs li.late{border-left-color:var(--acc)}ul.outs small{display:block;color:var(--mut)}
+.ilog summary{cursor:pointer;font-weight:600;margin-top:10px}ul.log{list-style:none;padding:0;margin:6px 0;max-height:220px;overflow:auto}ul.log li{padding:4px 0;border-bottom:1px solid var(--rule);font-size:14px}ul.log small{color:var(--mut);display:block}
+.dfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.dfoot .btn{margin:0}
+.rhead{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-start;margin:6px 0 10px}.rhead .st{margin-top:4px}.rhead .btn{margin:0}
+.linkbox input{font-size:14px}.rlines input,.rlines select{min-height:36px;width:100%}.rlines td{vertical-align:top}.rlines .lnote{margin-top:4px;font-size:14px;min-height:32px}.rlines td.r input{text-align:right}
+.picker{margin:8px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.picker input{flex:1 1 20em}ul.plist{list-style:none;padding:0;margin:0;width:100%;border:1px solid var(--rule);border-radius:10px;max-height:340px;overflow:auto}ul.plist li{display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--rule)}ul.plist li span{flex:1}ul.plist small{display:block;color:var(--mut)}
+.fee{display:flex;gap:8px;align-items:center;margin:4px 0;max-width:520px}.fee input:first-child{flex:1}
+table.totals{width:auto;min-width:300px;margin:12px 0 0 auto}table.totals td{padding:3px 8px;border:0}table.totals td+td{text-align:right;font-variant-numeric:tabular-nums}table.totals tr.tt td{font-weight:700;border-top:1px solid var(--rule)}
+.sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.sigbox{border:1px solid var(--rule);border-radius:10px;padding:8px 12px;background:#fff;color:#111}.sigbox img{max-width:100%;height:70px;object-fit:contain;display:block}.sigbox p{margin:4px 0 0}.sigbox small{display:block;color:#555}.sigbox .hash{font-family:monospace;font-size:11px}
+.sigpad{position:relative;margin:10px 0;border:1.5px dashed var(--blue);border-radius:10px;background:#fff;touch-action:none}.sigpad canvas{display:block;width:100%;height:auto;aspect-ratio:900/240;touch-action:none;cursor:crosshair}.sigpad .tutlink{position:absolute;right:10px;top:6px}.sigline{position:absolute;left:5%;right:5%;bottom:22%;border-top:1px solid #888;font-size:11px;color:#777;pointer-events:none;padding-top:2px}
+.milist{display:grid;gap:6px;margin:8px 0}.milist .btn{margin:0;justify-content:flex-start}.milist .ck{border:1px solid var(--rule);border-radius:8px;padding:4px 10px}
+.payrow{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:8px}.payrow label{flex:1 1 9em}.payrow .btn{margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}.kpi{border:1px solid var(--rule);border-radius:10px;padding:10px 12px;background:var(--paper)}.kpi b{display:block;font:600 24px Barlow,sans-serif;font-variant-numeric:tabular-nums}.kpi span{color:var(--mut);font-size:14px}.kpi.bad b{color:var(--acc)}.kpi.warn b{color:var(--warn)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:10px 28px}section h3{margin:20px 0 6px}.ckgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.empty{margin-top:14px}@media(max-width:640px){.dchips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.dchip{flex:none}.orgbar .tool{width:100%}}.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.lead3{max-width:50em;margin:16px 0 0}.dorg.pubc{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--mut);font-size:14px;margin-top:8px}.dorg.pubc b{display:none}.rate{color:var(--ink)}
+.pdoc.onscreen{margin:10px 0 0;max-width:100%;box-shadow:0 2px 10px #0002;border:1px solid var(--rule)}.signbox{margin-top:14px;max-width:8.5in}.signbox .ck{align-items:flex-start;min-height:0;margin:6px 0}.signbox .ck input{margin-top:3px}
+/* the printed agreement, invoice and reports */
+.doc{font:11pt/1.45 Helvetica,Arial,sans-serif;color:#111}.doc h1{font:400 24pt/1.1 'Architects Daughter',cursive;color:#2236a8;margin:0}.doc h2{font:700 12pt Helvetica,Arial,sans-serif;margin:16px 0 6px;border-bottom:1.5px solid #2236a8;padding-bottom:2px}.doc h2 small{font-weight:400;color:#555}
+.dh{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;border-bottom:3px solid #2236a8;padding-bottom:10px;margin-bottom:12px}.dorg{display:grid;font-size:10pt;color:#333}.dorg b{font-size:13pt;color:#111}.dtitle{text-align:right}.dtitle p{margin:2px 0 0;font-weight:700}.dtitle .void{color:#c8005a;font-size:16pt;letter-spacing:.2em}
+.dmsg{background:#f1f3fb;border-radius:6px;padding:8px 10px}.dparties{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:10px 0}.dparties>div{display:grid;align-content:start}.dparties small{color:#555;text-transform:uppercase;font-size:8pt;letter-spacing:.05em}
+.dtab{width:100%;border-collapse:collapse;font-size:10pt;margin-top:6px}.dtab th{text-align:left;border-bottom:1.5px solid #333;padding:4px 6px;font-size:9pt;color:#333}.dtab td{border-bottom:1px solid #ccc;padding:4px 6px;vertical-align:top}.dtab small{color:#555}.dtab .r,.dsum td+td{text-align:right;font-variant-numeric:tabular-nums}
+.dsum{margin:8px 0 0 auto;border-collapse:collapse;min-width:280px;font-size:10.5pt}.dsum td{padding:2px 6px}.dsum tr.b td{font-weight:700;border-top:1px solid #333}
+.dterms{font-size:9.5pt;columns:2;column-gap:24px}.dcredit{font-size:10pt}.dsigs{display:grid;grid-template-columns:1fr 1fr;gap:24px;break-inside:avoid}.dsig img{height:64px;max-width:100%;object-fit:contain;display:block;border-bottom:1px solid #333}.dsig p{margin:2px 0;font-size:10pt}.dsig.blank .ln{display:block;height:64px;border-bottom:1px solid #333;margin-bottom:2px}.dfine{font-size:8.5pt;color:#555}
+.printonly{display:none}
+/* labels */
+.pdoc.lbl{padding:0;width:8.5in;height:11in;position:relative;overflow:hidden}.lsheet{position:relative;width:8.5in;height:11in}.lb{position:absolute;display:flex;flex-direction:row;align-items:center;gap:.06in;border:0;border-radius:0;background:#fff;padding:.05in .08in;box-sizing:border-box;overflow:hidden;font:8pt/1.15 Helvetica,Arial,sans-serif;color:#000}
+.lb>div{display:grid;min-width:0}.lb svg{flex:none}.lb b{font-size:11pt}.lb .ln1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.lb small{font-size:7pt;color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lb .org{color:#555}.l5163{font-size:11pt}.l5163 b{font-size:18pt}.l5163 small{font-size:9pt}
+@media print{.noprint{display:none!important}.printonly{display:block}body.public header.top,body.public .foot{display:none}body.public .pdoc.onscreen{border:0;box-shadow:none;padding:0;margin:0}body.public main{padding:0}}
+'''
+invjs=open(os.path.join(ROOT,'hub','src','qr.js')).read()+'\n'+open(os.path.join(ROOT,'shared','csv.js')).read()+'\n'+dguard+'\n'+''.join(open(os.path.join(ROOT,'hub','src',f)).read()+'\n' for f in ['inv1.js','inv2.js','inv3.js'])
+invhtml=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Inventory · Theatre Design &amp; Paperwork Labs</title>
+<meta name="description" content="A free inventory for school and community theatres: costumes, props, furniture, scenic stock, lighting, sound, rigging, wigs and tools, with QR labels, checkouts, rentals with signed online agreements, borrowing and invoices.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>{invcss}</style><style id="pvPages"></style></head><body>
+<header class="top band"><div class="wrap"><div class="tbar">
+  <div><p class="app" id="hApp"><a href="./" style="color:inherit">← All labs</a></p><h1 id="hTitle">Theatre Inventory</h1></div>
+  <div class="acts"><span class="status" id="status" aria-live="polite"></span>
+   <button class="hb solid" id="signinBtn" hidden>Sign in</button>
+   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button></div></details>
+  </div></div></div></header>
+<main class="band"><div class="wrap" id="main"></div></main>
+{foot}
+{signin}
+<dialog id="itemDlg" aria-label="Item"><div class="dlg" id="itemBody"></div></dialog>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div id="printArea" hidden></div>
+<script>
+{{
+{invjs}
+}}
+</script>
+</body></html>'''
+open(os.path.join(ROOT,'hub','public','inventory.html'),'w').write(invhtml)
+print('built inventory',len(invhtml))
