@@ -72,6 +72,13 @@ async function route(req, env) {
   if (seg[0] === 'f' && seg.length === 2) return publicForm(req, env, seg[1], m);
   if (seg[0] === 'forms') return formRoutes(req, env, url, seg, m);
   if (seg[0] === 'productions') { prodRoute = prodRoute || makeProd({ json, bad, need, clean, cleanML, rid, parseJ, body, newCode, showAccess, appOf }); return prodRoute(req, env, url, seg, m); }
+  // Theatre Inventory reminder emails: the "Inventory reminders" GitHub workflow calls this every morning.
+  if (seg[0] === 'inv-cron' && m === 'POST') {
+    const k = req.headers.get('x-cron-key') || '', want = env.CRON_KEY || '';
+    if (want.length < 32 || k.length !== want.length) bad('Not allowed.', 403);
+    let diff = 0; for (let i = 0; i < k.length; i++) diff |= k.charCodeAt(i) ^ want.charCodeAt(i); if (diff) bad('Not allowed.', 403);
+    return json(await inv().cron(env));
+  }
   if (seg[0] === '__invcron' && env.DEV_SHOW_CODE) return json(await inv().cron(env, new Date((url.searchParams.get('day') || new Date().toISOString().slice(0, 10)) + 'T13:00:00Z')));
   if (seg[0] === 'inv') return inv()(req, env, url, seg, m);
   if (seg[0] === 'lti') { ltiRoute = ltiRoute || makeLti({ json, bad, need, clean, rid, sha, parseJ, freshCode, body, pub, SESSION_MS: SESSION_DAYS * DAY }); return ltiRoute(req, env, url, seg, m); }
