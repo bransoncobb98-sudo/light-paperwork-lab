@@ -6,6 +6,11 @@ workers_dev = false
 # The API answers at this address. Cloudflare creates the DNS record on deploy.
 routes = [{ pattern = "lightlab-api.mchstheatre.com", custom_domain = true }]
 
+
+# Theatre Inventory reminder emails, every morning (13:00 UTC is 7 or 8 am in Texas)
+[triggers]
+crons = ["0 13 * * *"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "lightlab"

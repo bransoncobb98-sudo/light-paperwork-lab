@@ -16,6 +16,9 @@ let invRoute;
 const inv = () => invRoute = invRoute || makeInv({ json, bad, need, clean, cleanML, rid, parseJ, body, newCode, ipLimit });
 let ltiRoute;
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(inv().cron(env, new Date(event.scheduledTime || Date.now())));
+  },
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
     const cors = corsHeaders(origin, env);
@@ -69,6 +72,7 @@ async function route(req, env) {
   if (seg[0] === 'f' && seg.length === 2) return publicForm(req, env, seg[1], m);
   if (seg[0] === 'forms') return formRoutes(req, env, url, seg, m);
   if (seg[0] === 'productions') { prodRoute = prodRoute || makeProd({ json, bad, need, clean, cleanML, rid, parseJ, body, newCode, showAccess, appOf }); return prodRoute(req, env, url, seg, m); }
+  if (seg[0] === '__invcron' && env.DEV_SHOW_CODE) return json(await inv().cron(env, new Date((url.searchParams.get('day') || new Date().toISOString().slice(0, 10)) + 'T13:00:00Z')));
   if (seg[0] === 'inv') return inv()(req, env, url, seg, m);
   if (seg[0] === 'lti') { ltiRoute = ltiRoute || makeLti({ json, bad, need, clean, rid, sha, parseJ, freshCode, body, pub, SESSION_MS: SESSION_DAYS * DAY }); return ltiRoute(req, env, url, seg, m); }
   if (p === '/me/export' && m === 'GET') { const u = await need(req, env); return json(await exportUser(env, u)); }

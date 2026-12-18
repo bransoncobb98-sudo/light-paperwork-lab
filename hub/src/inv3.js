@@ -7,10 +7,11 @@ function reportsHTML(){const I=org.items.filter(i=>i.state!=='retired'),pcs=I.re
  return `<div class="kpis" style="margin-top:14px">${card(I.length,'items')}${card(pcs,'pieces in all')}${card(money(val),'replacement value')}${card(outs.length,'checked out now')}${card(late,'overdue',late?'bad':'')}${card(org.items.filter(i=>i.state==='repair').length,'need repair')}${card(org.items.filter(i=>i.state==='lost').length,'lost')}</div>
  ${can('manager')?`<div class="kpis">${card(money(billed),'invoiced in '+yr)}${card(money(got),'payments in '+yr)}${card(money(owed),'still owed',owed?'warn':'')}</div>`:''}
  <p class="tool"><button class="btn" id="prValue">Print the value report (for insurance)</button><button class="btn" id="prList">Print the full stock list</button><button class="btn" id="prOut2">Print what’s checked out</button><button class="btn" id="csvOut2">Download as a spreadsheet</button></p>
- ${maintHTML()}${usedHTML()}${can('manager')?incomeHTML():''}
+ ${maintHTML()}${countsHTML()}${usedHTML()}${can('manager')?incomeHTML():''}
  <h3>By department</h3>${tbl('Department',by(i=>DEPT[i.dept][1],(a,b)=>DEPTS.findIndex(d=>d[1]===a)-DEPTS.findIndex(d=>d[1]===b)))}
  <h3>By location</h3>${tbl('Location',by(i=>i.data.loc))}
  <h3>By condition</h3>${tbl('Condition',by(i=>i.data.cond,(a,b)=>CONDS.indexOf(a)-CONDS.indexOf(b)))}`}
+function countsHTML(){const C=Object.entries(org.settings.counts||{}).sort((a,b)=>b[1].date.localeCompare(a[1].date));return `<h3>Counts</h3>${C.length?`<div class="scroll"><table class="atable"><thead><tr><th>Where</th><th>Last counted</th><th class="r">Found</th><th class="r">Missing</th></tr></thead><tbody>${C.map(([k,c])=>`<tr><td>${esc(k==='*'?'Everywhere':k)}</td><td>${esc(fdate(c.date))}<small>${esc(c.by)}</small></td><td class="r">${c.found}</td><td class="r">${c.missing}${c.lost?` <small>${c.lost} marked lost</small>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}${can('editor')?`<p><button class="btn sm" id="countBtn">${C.length?'Count a location':'Count your stock'}</button></p>`:''}`}
 function maintHTML(){const soon=new Date();soon.setDate(soon.getDate()+30);const lim=soon.toISOString().slice(0,10),due=org.items.filter(i=>i.state!=='retired'&&i.data.svc&&i.data.svc<=lim).sort((a,b)=>a.data.svc.localeCompare(b.data.svc)),rep=org.items.filter(i=>i.state==='repair'),yr=String(new Date().getFullYear()),spent=org.items.flatMap(i=>i.data.maint||[]).filter(x=>(x.date||'').startsWith(yr)).reduce((t,x)=>t+(x.cost||0),0);
  const row=(i,c,late)=>`<li${late?' class="late"':''}><span><button class="tutlink" data-open="${i.id}"><b>${esc(i.name)}</b></button><small>${esc(i.tag)} · ${esc(DEPT[i.dept][1])}${i.data.loc?' · '+esc(i.data.loc):''}</small></span><small>${c||''}</small></li>`;
  return `<h3>Maintenance${spent?` <span class="note">${money(spent)} spent in ${yr}</span>`:''}</h3><div class="cols2"><div><p class="note" style="margin:0">Service or inspection due in the next 30 days</p>${due.length?`<ul class="outs">${due.map(i=>row(i,i.data.svc<today()?'Overdue since '+esc(fdate(i.data.svc)):'Due '+esc(fdate(i.data.svc)),i.data.svc<today())).join('')}</ul>`:'<p>Nothing due.</p>'}</div>
@@ -52,6 +53,7 @@ function settingsHTML(){const s=org.settings,c=s.contact||{},M=can('manager'),me
   ${org.pub?`<div class="panel linkbox"><span class="joinrow" style="width:100%"><input readonly value="${esc(linkOf('c',org.pub))}" style="flex:1" aria-label="Catalog link"><button class="btn" data-copy="${esc(linkOf('c',org.pub))}">Copy</button><a class="btn" href="${esc(linkOf('c',org.pub))}" target="_blank" rel="noopener">Open it</a><button class="btn" id="catOff">Turn it off</button></span><p class="note" style="margin:6px 0 0">${org.items.filter(i=>i.public).length} items showing. Select items on the Stock page, then “Public catalog…” to show or hide many at once.</p></div>
    <label class="ck"><input type="checkbox" data-sreq${s.reqOn!==false?' checked':''}> Let visitors ask to rent (you get an email, and the request waits for you under Rentals & loans)</label><label>Note at the top of the catalog<textarea data-sf="catNote" rows="2" maxlength="1000" placeholder="e.g. Rentals are for schools and community theatres. Pickup only.">${esc(s.catNote)}</textarea></label>`
   :`<p><button class="btn pri" id="catOn">Turn on the public catalog</button></p>`}</section>
+ <section><h3>Reminder emails</h3><label class="ck"><input type="checkbox" data-sremind${s.remind!==false?' checked':''}> Email renters and borrowers two days before items are due back, and once a week while they’re overdue</label><label class="ck"><input type="checkbox" data-sdigest${s.digest!==false?' checked':''}> Email managers a summary every Monday: overdue items, reservations to pull, unsigned agreements, requests, maintenance and unpaid invoices</label><p class="note">Emails to renters come from “${esc(org.name)}”, and replies go to the email under Your theatre${s.contact&&s.contact.email?'':' (add one so they can reply)'}.</p></section>
  ${team}
  <section><h3>Pictures</h3><p class="note">${org.photosInDb?`Pictures are stored with your inventory: ${(org.pbytes/1e6).toFixed(1)} MB of 40 MB used.`:'Pictures are stored in the labs’ photo storage.'}</p></section>
  ${org.owner?`<section><h3>Delete this inventory</h3><p class="note" style="margin-top:0">Deletes every item, picture, rental and invoice for everyone. Download a spreadsheet first if you want to keep a copy.</p><span class="joinrow"><input id="delName" placeholder="Type the inventory’s name" aria-label="Type the inventory’s name to delete it"><button class="btn dng" id="delOrg">Delete</button></span></section>`:''}`}
@@ -60,16 +62,24 @@ function sEdit(fn){fn(org.settings);clearTimeout(sTimer);sTimer=setTimeout(sSave
 async function sSave(){clearTimeout(sTimer);try{const r=await api('PUT',`/inv/${org.id}`,{name:org.name,settings:org.settings});org.name=r.name;org.settings=r.settings;const o=orgs.find(x=>x.id===org.id);if(o)o.name=r.name;status('Saved')}catch(e){status(e.message)}}
 
 // ----- labels (Avery 5160: 30 a sheet, or 5163: 10 a sheet) -----
-const LBL={'5160':{w:2.625,h:1,cols:3,rows:10,top:.5,left:.1875,gx:.125,gy:0,qr:.86},'5163':{w:4,h:2,cols:2,rows:5,top:.5,left:.156,gx:.188,gy:0,qr:1.6}};
-function openLabels(ids){const L=ids.map(item).filter(Boolean);if(!L.length)return;
- openDlg(`<h2>Print labels</h2><p class="note">${L.length} item${L.length===1?'':'s'}. Each label has a QR code that opens the item here when you scan it with a phone.</p>
- <div class="fgrid"><label>Label sheet<select id="lbFmt"><option value="5160">Avery 5160 / 8160 (30 a sheet, 1″ × 2⅝″)</option><option value="5163">Avery 5163 / 8163 (10 a sheet, 2″ × 4″)</option></select></label><label>Start at label number<input type="number" id="lbSkip" value="1" min="1" max="30"></label>
+const LBL={'5160':{n:'Avery 5160 / 8160 (30 a sheet, 1″ × 2⅝″)',w:2.625,h:1,cols:3,rows:10,top:.5,left:.1875,gx:.125,gy:0,qr:.86,bw:1.45,bh:.2},
+ '5163':{n:'Avery 5163 / 8163 (10 a sheet, 2″ × 4″)',w:4,h:2,cols:2,rows:5,top:.5,left:.156,gx:.188,gy:0,qr:1.6,bw:2.1,bh:.42},
+ '5167':{n:'Avery 5167 / 8167 small labels (80 a sheet, ½″ × 1¾″), for small props and jewelry boxes',w:1.75,h:.5,cols:4,rows:20,top:.5,left:.3,gx:.3,gy:0,qr:.42,mini:1,bw:1.3,bh:.2},
+ '8371':{n:'Hang tags: Avery 8371 / 5371 card stock (10 a sheet, 2″ × 3½″). Punch a hole and tie them on',w:3.5,h:2,cols:2,rows:5,top:.5,left:.75,gx:0,gy:0,qr:1.45,tag:1,bw:1.75,bh:.36},
+ 'fab':{n:'Costume labels: printable fabric or plain paper, cut apart (21 a sheet, 1½″ × 2¾″). Sew on or iron on',w:2.75,h:1.5,cols:3,rows:7,top:.25,left:.125,gx:0,gy:0,qr:1.15,cut:1,bw:1.35,bh:.28}};
+function openLabels(ids){const L=ids.map(item).filter(Boolean);if(!L.length)return;let last={};try{last=JSON.parse(localStorage.getItem('inv.lbl')||'{}')}catch(e){}
+ openDlg(`<h2>Print labels</h2><p class="note">${L.length} item${L.length===1?'':'s'}. Each label has a QR code that opens the item when you scan it with a phone.</p>
+ <div class="fgrid"><label style="grid-column:1/-1">Label sheet<select id="lbFmt">${Object.entries(LBL).map(([k,f])=>`<option value="${k}"${last.f===k?' selected':''}>${esc(f.n)}</option>`).join('')}</select></label><label>Start at label number<input type="number" id="lbSkip" value="1" min="1" max="80"></label>
+ <label class="ck" style="grid-column:1/-1"><input type="checkbox" id="lbBar"${last.bar?' checked':''}> Add a line barcode too, for basic (1D) barcode scanners</label>
  ${L.some(i=>i.qty>1)?`<label class="ck" style="grid-column:1/-1"><input type="checkbox" id="lbEach"> One label for each piece (items with a quantity get that many)</label>`:''}</div>
+ <p class="note">For fabric labels, use printable fabric sheets made for your kind of printer, and follow their directions for setting the ink. Print a test page on plain paper first and hold it behind the sheet against a window to check it lines up.</p>
  <div class="dfoot"><span style="flex:1"></span><button class="btn" data-x>Cancel</button><button class="btn pri" id="lbGo" data-ids="${esc(L.map(i=>i.id).join(','))}">Preview</button></div>`)}
-function printLabels(ids,fmt,skip,each){const F=LBL[fmt],per=F.cols*F.rows,list=[];ids.map(item).filter(Boolean).forEach(it=>{for(let i=0;i<(each?it.qty:1);i++)list.push(it)});
+function printLabels(ids,fmt,skip,each,bar){const F=LBL[fmt],per=F.cols*F.rows,list=[];try{localStorage.setItem('inv.lbl',JSON.stringify({f:fmt,bar}))}catch(e){}ids.map(item).filter(Boolean).forEach(it=>{for(let i=0;i<(each?it.qty:1);i++)list.push(it)});
  const slots=Array(Math.max(0,Math.min(per-1,skip-1))).fill(null).concat(list),pages=[];for(let i=0;i<slots.length;i+=per)pages.push(slots.slice(i,i+per));
- const docs=pages.map(p=>`<div class="lsheet">${p.map((it,i)=>{if(!it)return '';const c=i%F.cols,r=Math.floor(i/F.cols),x=F.left+c*(F.w+F.gx),y=F.top+r*(F.h+F.gy);
-  return `<div class="lb l${fmt}" style="left:${x}in;top:${y}in;width:${F.w}in;height:${F.h}in">${qrSVG(itemURL(it),96).replace(/width="96" height="96"/,`width="${F.qr*96}" height="${F.qr*96}" style="width:${F.qr}in;height:${F.qr}in"`)}<div><b>${esc(it.tag)}</b><span class="ln1">${esc(it.name)}</span><small>${esc([DEPT[it.dept][1],it.data.size&&'Size '+it.data.size,it.data.loc].filter(Boolean).join(' · '))}</small><small class="org">${esc(org.name)}</small></div></div>`}).join('')}</div>`);
+ const qr=it=>qrSVG(itemURL(it),96).replace(/width="96" height="96"/,`width="${F.qr*96}" height="${F.qr*96}" style="width:${F.qr}in;height:${F.qr}in"`);
+ const docs=pages.map(p=>`<div class="lsheet">${p.map((it,i)=>{if(!it)return '';const c=i%F.cols,r=Math.floor(i/F.cols),x=F.left+c*(F.w+F.gx),y=F.top+r*(F.h+F.gy),pos=`left:${x}in;top:${y}in;width:${F.w}in;height:${F.h}in`;
+  if(F.mini)return `<div class="lb lmini${F.cut?' cut':''}" style="${pos}">${bar?`<div class="mb">${c128SVG(it.tag,F.bw,F.bh)}<b>${esc(it.tag)}</b></div>`:`${qr(it)}<div><b>${esc(it.tag)}</b><span class="ln1">${esc(it.name)}</span></div>`}</div>`;
+  return `<div class="lb l${fmt}${F.cut?' cut':''}${F.tag?' htag':''}" style="${pos}">${F.tag?'<span class="hole"></span>':''}${qr(it)}<div><b>${esc(it.tag)}</b><span class="ln1">${esc(it.name)}</span><small>${esc([DEPT[it.dept][1],it.data.size&&'Size '+it.data.size,it.data.kit?'Kit or bin':'',it.data.loc].filter(Boolean).join(' · '))}</small>${bar?c128SVG(it.tag,F.bw,F.bh):''}<small class="org">${esc(org.name)}</small></div></div>`}).join('')}</div>`);
  printDocs(docs,'@page{size:letter;margin:0}','lbl')}
 
 // ----- spreadsheets in and out -----
@@ -150,9 +160,19 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a,[
  if(t.id==='joinOrgBtn'){try{const d=await api('POST','/inv/join',{code:$('#joinOrg').value});if(!orgs.some(o=>o.id===d.org.id))orgs.push({id:d.org.id,name:d.org.name,role:d.org.role});org=d.org;tab='stock';try{localStorage.setItem('inv.org',org.id)}catch(x){}render();status(d.already?'You were already on this team.':'You joined '+d.org.name)}catch(x){status(x.message)}return}
  if(t.id==='orgMore'){org=null;render();return}if(t.id==='backOrg'){loadOrgs();return}
  if(!org)return;
- if(t.dataset.tab){tab=t.dataset.tab;rCur=nCur=null;if(tab==='reports')st.stats=null;render();return}
+ if(t.dataset.tab){if(cntStop)cntStop();tab=t.dataset.tab;rCur=nCur=null;if(tab==='reports')st.stats=null;render();return}
  if(t.id==='addItem'||t.id==='addItem2'){openItem(null);return}
  if(t.id==='scanBtn'){openScan();return}
+ if(t.id==='quickAdd'){openQuick();return}if(t.id==='qaGo'){quickSave();return}if(t.id==='qaDone'){closeDlg();return}
+ if(t.id==='countBtn'){startCount();return}if(t.id==='cntCam'){cntCam();return}if(t.id==='cntDone'){finishCount();return}if(t.id==='cntSave'){saveCountNow();return}if(t.id==='cntPrint'){const h=missDoc();closeDlg();printDocs([h]);return}
+ if(t.id==='cntQuit'){if(st.count.found.length&&!(await ask('Stop counting? What you’ve scanned so far won’t be saved.','Stop',1)))return;if(cntStop)cntStop();st.count=null;try{localStorage.removeItem(cntKey())}catch(x){}renderTab();return}
+ if(t.dataset.cfound){cntHit(item(t.dataset.cfound).tag);return}
+ if(t.dataset.cunfound){const c=st.count;c.found=c.found.filter(x=>x!==t.dataset.cunfound);c.move=c.move.filter(x=>x!==t.dataset.cunfound);saveCount();paintCount();return}
+ if(t.id==='bKit'){openKit();return}
+ if(t.id==='kitNew'){const ids=[...st.sel],first=item(ids[0]);closeDlg();try{const k=(await api('POST',`/inv/${org.id}/items`,{item:{name:'New kit or bin',dept:first?first.dept:'other',data:{kit:true,loc:first?first.data.loc:'',rateU:'week'}}})).items[0];upsert(k);await api('PUT',`/inv/${org.id}/items/bulk`,{ids,set:{parent:k.id}});st.sel.clear();await reload();openItem(k.id);status('Name the new kit or bin, then save it.')}catch(x){status(x.message)}return}
+ if(t.dataset.kitto!=null){const k=t.dataset.kitto;closeDlg();await bulk({parent:k});st.sel.clear();renderTab();return}
+ if(t.dataset.rview){st.rview=t.dataset.rview;rCur=null;renderTab();return}
+ if(t.dataset.cal){st.cal=t.dataset.cal;renderTab();return}
  if(t.dataset.dept){st.dept=t.dataset.dept;st.more=120;renderTab();return}
  if(t.dataset.view){st.view=t.dataset.view;renderTab();return}
  if(t.id==='more'){st.more+=240;renderTab();return}
@@ -160,8 +180,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a,[
  if(t.id==='bClear'){st.sel.clear();renderTab();return}
  if(t.id==='bOut'){openCheckout([...st.sel]);return}
  if(t.id==='bLabels'){openLabels([...st.sel]);return}
- if(t.id==='bRent'){const open=(org.rentals||[]).filter(r=>['draft','request'].includes(r.status)&&r.kind!=='borrow');openDlg(`<h2>Add to a rental</h2><p class="note">${st.sel.size} item${st.sel.size===1?'':'s'}</p><div class="milist">${open.map(r=>`<button class="btn" data-addto="${r.id}">${esc(r.num)} · ${esc(r.data.who.org||r.data.who.name||'(no name yet)')}</button>`).join('')}<button class="btn pri" data-addto="rent">Start a new rental</button><button class="btn" data-addto="loan">Start a new loan</button></div><div class="dfoot"><span style="flex:1"></span><button class="btn" data-x>Cancel</button></div>`);return}
- if(t.dataset.addto){const ids=[...st.sel],v=t.dataset.addto;closeDlg();st.sel.clear();if(v==='rent'||v==='loan'){newRental(v,ids.map(item).filter(Boolean).map(it=>lineFor(it,v)));return}const r=rental(v);ids.map(item).filter(Boolean).forEach(it=>{if(!r.data.lines.some(l=>l.item===it.id))r.data.lines.push(lineFor(it,r.kind))});tab='rentals';rCur=r.id;rDirty=r;await rSave();render();return}
+ if(t.id==='bRent'){const open=(org.rentals||[]).filter(r=>['draft','request'].includes(r.status)&&r.kind!=='borrow'&&(can('manager')||r.kind==='hold'));openDlg(`<h2>${can('manager')?'Add to a rental or reservation':'Reserve for a show'}</h2><p class="note">${st.sel.size} item${st.sel.size===1?'':'s'}</p><div class="milist">${open.map(r=>`<button class="btn" data-addto="${r.id}">${esc(r.num)} · ${esc(r.kind==='hold'?(r.data.show||'Reservation'):r.data.who.org||r.data.who.name||'(no name yet)')}</button>`).join('')}<button class="btn pri" data-addto="hold">Reserve them for a show</button>${can('manager')?'<button class="btn" data-addto="rent">Start a new rental</button><button class="btn" data-addto="loan">Start a new loan</button>':''}</div><div class="dfoot"><span style="flex:1"></span><button class="btn" data-x>Cancel</button></div>`);return}
+ if(t.dataset.addto){const ids=[...st.sel],v=t.dataset.addto;closeDlg();st.sel.clear();if(v==='rent'||v==='loan'){newRental(v,ids.map(item).filter(Boolean).flatMap(it=>linesFor(it,v)).filter((l,i,a)=>a.findIndex(x=>x.item===l.item)===i));return}if(v==='hold'){newRental('hold',ids.map(item).filter(Boolean).flatMap(it=>linesFor(it,'hold')).filter((l,i,a)=>a.findIndex(x=>x.item===l.item)===i));return}const r=rental(v);ids.map(item).filter(Boolean).flatMap(it=>linesFor(it,r.kind)).forEach(l=>{if(!r.data.lines.some(x=>x.item===l.item))r.data.lines.push(l)});tab='rentals';rCur=r.id;rDirty=r;await rSave();render();return}
  if(t.id==='bMove'){const locs=[...new Set((org.settings.locs||[]).map(l=>l.name).concat(org.items.map(i=>i.data.loc).filter(Boolean)))];openDlg(`<h2>Move ${st.sel.size} item${st.sel.size===1?'':'s'}</h2><label>To<input id="mvTo" list="dl_mv" maxlength="200"></label><datalist id="dl_mv">${locs.map(l=>`<option value="${esc(l)}">`).join('')}</datalist><div class="dfoot"><span style="flex:1"></span><button class="btn" data-x>Cancel</button><button class="btn pri" id="mvGo">Move</button></div>`);return}
  if(t.id==='mvGo'){await bulk({loc:$('#mvTo').value.trim()});closeDlg();return}
  if(t.id==='bPub'){openDlg(`<h2>Public catalog</h2><p>${st.sel.size} item${st.sel.size===1?'':'s'}</p>${org.pub?'':'<p class="note">The catalog is off. Turn it on in Settings so people can see it.</p>'}<div class="dfoot"><span style="flex:1"></span><button class="btn" data-x>Cancel</button><button class="btn" data-bpub="0">Hide them</button><button class="btn pri" data-bpub="1">Show them</button></div>`);return}
@@ -180,7 +200,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a,[
  if(t.id==='prValue'){printDocs([stockDoc(true)]);return}if(t.id==='prList'){printDocs([stockDoc(false)]);return}if(t.id==='prOut'||t.id==='prOut2'){printDocs([outDoc()]);return}
  // dialogs
  if(t.id==='coGo'){doCheckout();return}if(t.id==='ciGo'){doCheckin();return}if(t.id==='rbGo'){doReturn();return}if(t.id==='lsGo'){doLSign();return}if(t.id==='miGo'){doMakeInv();return}
- if(t.id==='lbGo'){const ids=t.dataset.ids.split(','),f=$('#lbFmt').value,sk=parseInt($('#lbSkip').value)||1,each=$('#lbEach')&&$('#lbEach').checked;closeDlg();printLabels(ids,f,sk,each);return}
+ if(t.id==='lbGo'){const ids=t.dataset.ids.split(','),f=$('#lbFmt').value,sk=parseInt($('#lbSkip').value)||1,each=$('#lbEach')&&$('#lbEach').checked,bar=$('#lbBar').checked;closeDlg();printLabels(ids,f,sk,each,bar);return}
  // item editor
  if(t.dataset.cin){openCheckin(t.dataset.cit||ed.id,t.dataset.cin);return}
  if(t.id==='iX'||t.id==='iCancel'){$('#itemDlg').close();ed=null;return}
@@ -194,10 +214,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a,[
  // rentals
  if(t.dataset.rf&&t.tagName==='BUTTON'){st.rf=t.dataset.rf;renderTab();return}
  if(t.dataset.rnew){newRental(t.dataset.rnew);return}
- if(t.dataset.ropen){const r=rental(t.dataset.ropen);if(!r){status('Only managers can open rentals.');return}if($('#itemDlg').open){$('#itemDlg').close();ed=null}tab='rentals';rCur=r.id;st.rpq='';render();window.scrollTo(0,0);return}
+ if(t.dataset.ropen){const r=rental(t.dataset.ropen);if(!r){status('Only managers can open rentals.');return}if(r.kind==='hold')await loadProds();if($('#itemDlg').open){$('#itemDlg').close();ed=null}tab='rentals';rCur=r.id;st.rpq='';render();window.scrollTo(0,0);return}
  if(t.id==='rBack'){if(rDirty)await rSave();rCur=null;renderTab();return}
  if(t.dataset.ract){rAct(t.dataset.ract);return}
- if(t.dataset.radd){const it=item(t.dataset.radd);rEdit(d=>{const ex=d.lines.find(l=>l.item===it.id);if(ex)ex.qty++;else d.lines.push(lineFor(it,rental(rCur).kind))});st.rpq='';renderTab();const q=$('#rpQ');if(q)q.focus();return}
+ if(t.dataset.radd){const it=item(t.dataset.radd);rEdit(d=>{const ex=d.lines.find(l=>l.item===it.id);if(ex)ex.qty++;else linesFor(it,rental(rCur).kind).forEach(l=>{if(!d.lines.some(x=>x.item===l.item))d.lines.push(l)})});st.rpq='';renderTab();const q=$('#rpQ');if(q)q.focus();return}
  if(t.id==='rlAdd'){rEdit(d=>d.lines.push({id:rnd(8),item:'',name:'',tag:'',qty:1,rate:0,unit:'week',val:0,note:''}));renderTab();const ins=$$('[data-rl$="|name"]');if(ins.length)ins[ins.length-1].focus();return}
  if(t.dataset.rldel){rEdit(d=>{d.lines=d.lines.filter(l=>l.id!==t.dataset.rldel)});renderTab();return}
  if(t.id==='feeAdd'||t.dataset.feeq){rEdit(d=>{d.fees=d.fees||[];d.fees.push({name:t.dataset.feeq||'',amt:0})});renderTab();const f=$$('[data-rfee$="|amt"]');if(f.length)f[f.length-1].focus();return}
@@ -240,6 +260,10 @@ document.addEventListener('change',async e=>{const t=e.target;
  if(t.dataset.sdept){sEdit(s=>{const all=s.depts||DEPTS.map(d=>d[0]);s.depts=t.checked?[...new Set(all.concat(t.dataset.sdept))]:all.filter(d=>d!==t.dataset.sdept)});return}
  if(t.dataset.sloc!=null){sEdit(s=>{s.locs[+t.dataset.sloc].name=t.value});return}
  if(t.dataset.sreq!=null){sEdit(s=>{s.reqOn=t.checked});return}
+ if(t.dataset.sremind!=null){sEdit(s=>{s.remind=t.checked});return}if(t.dataset.sdigest!=null){sEdit(s=>{s.digest=t.checked});return}
+ if(t.id==='cntLoc'){if(st.count.found.length&&t.value!==st.count.loc&&!(await ask('Start over in a different place? What you’ve scanned here won’t be kept.','Start over',1))){t.value=st.count.loc;return}st.count={loc:t.value,found:[],move:[],at:Date.now()};saveCount();renderTab();const i=$('#cntIn');if(i)i.focus();return}
+ if(t.dataset.cmove){const c=st.count,id=t.dataset.cmove;c.move=c.move.filter(x=>x!==id);if(t.checked)c.move.push(id);saveCount();return}
+ if(t.id==='qaPhoto'&&t.files[0]){const keep={name:$('#qaName').value,qty:$('#qaQty').value,loc:$('#qaLoc').value,size:$('#qaSize').value,dept:$('#qaDept').value};$('#qaErr').textContent='Shrinking the picture…';try{st.qa.photo=await shrink(t.files[0]);st.qa.dept=keep.dept;st.qa.loc=keep.loc;paintQuick();$('#qaName').value=keep.name;$('#qaQty').value=keep.qty;$('#qaSize').value=keep.size;$('#qaName').focus()}catch(x){$('#qaErr').textContent=x.message}return}
  if(t.dataset.mrole){try{await api('PUT',`/inv/${org.id}/members/${t.dataset.mrole}`,{role:t.value});const m=org.members.find(x=>x.id===t.dataset.mrole);if(m)m.role=t.value;status('Saved')}catch(x){status(x.message);renderTab()}return}
  if(t.dataset.cq){const n=parseInt(t.value)||0;if(n>0)pub.cart.set(t.dataset.cq,n);else pub.cart.delete(t.dataset.cq);render();return}});
 let qTimer=null;
@@ -250,6 +274,8 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')return;
  if(t.id==='em')$('#emSend').click();if(t.id==='emCode')$('#emVerify').click();if(t.id==='newOrg')$('#newOrgBtn').click();if(t.id==='joinOrg')$('#joinOrgBtn').click();
  if(t.id==='scanTag'){scanFound(t.value.trim());return}
+ if(t.id==='cntIn'){e.preventDefault();const v=t.value.trim();t.value='';if(v)cntHit(v);return}
+ if(t.id==='qaName'){e.preventDefault();quickSave();return}
  // a barcode scanner types the tag and presses Enter: open the item if exactly one tag matches
  if(t.id==='q'&&org){const it=org.items.find(i=>low(i.tag)===low(t.value));if(it){e.preventDefault();openItem(it.id)}}});
 window.addEventListener('beforeunload',e=>{if(rDirty)rSave()});
@@ -264,5 +290,61 @@ render();
  try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}}catch(e){if(e.status!==401)status('Couldn’t reach your account right now');render();return}
  await loadOrgs(go.org);
  if(go.org&&org&&org.id===go.org){if(go.item)openItem(go.item);else if(go.r&&rental(go.r)){tab='rentals';rCur=go.r;render()}}})();
+
+// ----- counting stock: scan a shelf, see what's missing -----
+const cntKey=()=>'inv.count.'+org.id;
+function startCount(){let c=null;try{c=JSON.parse(localStorage.getItem(cntKey())||'null')}catch(e){}st.count=c&&c.found?c:{loc:'',found:[],move:[],at:Date.now()};tab='stock';render()}
+function saveCount(){try{localStorage.setItem(cntKey(),JSON.stringify(st.count))}catch(e){}}
+function cntExpected(){const c=st.count;return org.items.filter(i=>i.state!=='retired'&&(c.loc==='*'||(i.data.loc||'')===c.loc))}
+function countHTML(){const c=st.count,locs=[...new Set((org.settings.locs||[]).map(l=>l.name).concat(org.items.map(i=>i.data.loc).filter(Boolean)))].sort(),last=(org.settings.counts||{})[c.loc||'—'];
+ return `<div class="panel countp"><div class="shead" style="margin:0"><h3 style="margin:0">Counting${c.loc&&c.loc!=='*'?' '+esc(c.loc):c.loc==='*'?' everything':''}</h3><span class="tool" style="margin:0"><button class="btn pri" id="cntDone"${c.loc?'':' disabled'}>Finish the count</button><button class="btn" id="cntQuit">Stop without saving</button></span></div>
+ <div class="fgrid" style="margin-top:8px"><label>Where are you counting?<select id="cntLoc"><option value="">Pick a location…</option>${locs.map(l=>`<option${c.loc===l?' selected':''}>${esc(l)}</option>`).join('')}<option value="*"${c.loc==='*'?' selected':''}>Everywhere (the whole inventory)</option></select></label>
+ <label>Scan or type a tag<input id="cntIn" autocomplete="off" placeholder="e.g. C-0042, then Enter"${c.loc?'':' disabled'}></label></div>
+ ${'BarcodeDetector' in window?`<p class="tool" style="margin:6px 0 0"><button class="btn" id="cntCam"${c.loc?'':' disabled'}>${cntCamOn?'Stop the camera':'Scan with the camera'}</button></p><video id="cntV" playsinline muted ${cntCamOn?'':'hidden'}></video>`:`<p class="note" style="margin:6px 0 0">On a phone, scan labels with a USB or Bluetooth barcode scanner into the box above, or tap items below as you see them.</p>`}
+ <p class="cntmsg" id="cntMsg" aria-live="polite"></p>${last?`<p class="note" style="margin:0">Last counted ${esc(fdate(last.date))} by ${esc(last.by)}: ${last.found} found, ${last.missing} missing.</p>`:''}</div><div id="cntLists">${c.loc?cntListsHTML():'<p class="note">Pick the shelf, rack, room or bin you’re counting. Your progress is kept on this device if you stop halfway.</p>'}</div>`}
+function cntListsHTML(){const c=st.count,F=new Set(c.found),E=cntExpected(),out=E.filter(i=>outQty(i)>=i.qty),want=E.filter(i=>outQty(i)<i.qty),todo=want.filter(i=>!F.has(i.id)),done=want.filter(i=>F.has(i.id)),extra=c.found.map(item).filter(i=>i&&!E.includes(i));
+ const row=(i,btn)=>`<li><span><b>${esc(i.name)}</b><small>${esc(i.tag)}${i.qty>1?` · ${i.qty-outQty(i)} should be here`:''}${i.data.parent&&item(i.data.parent)?' · in '+esc(item(i.data.parent).name):''}${i.state==='lost'?' · marked lost':''}</small></span>${btn}</li>`;
+ return `<div class="cntbar"><span style="width:${want.length?Math.round(done.length/want.length*100):100}%"></span></div><p><b>${done.length} of ${want.length}</b> found${extra.length?` · ${extra.length} from somewhere else`:''}</p>
+ <div class="cols2"><div><h3>Still to find <span class="note">${todo.length}</span></h3>${todo.length?`<ul class="outs cntl">${todo.map(i=>row(i,`<button class="btn sm" data-cfound="${i.id}">Found it</button>`)).join('')}</ul>`:'<p>Everything here is accounted for.</p>'}</div>
+ <div><h3>Found <span class="note">${done.length}</span></h3>${done.length?`<ul class="outs cntl ok">${done.map(i=>row(i,`<button class="tutlink" data-cunfound="${i.id}">Undo</button>`)).join('')}</ul>`:'<p class="note">Nothing yet.</p>'}
+ ${extra.length?`<h3>Found here, but listed somewhere else</h3><ul class="outs cntl">${extra.map(i=>row(i,`${c.loc!=='*'?`<label class="ck" style="min-height:0"><input type="checkbox" data-cmove="${i.id}"${c.move.includes(i.id)?' checked':''}> Move here</label>`:''}<button class="tutlink" data-cunfound="${i.id}">Undo</button>`).replace('</small>',` · listed at ${esc(i.data.loc||'no location')}</small>`)).join('')}</ul>`:''}
+ ${out.length?`<h3>Checked out, so not expected</h3><ul class="outs cntl">${out.map(i=>row(i,`<small>${esc(outsOf(i).map(x=>x.to).join(', '))}</small>`)).join('')}</ul>`:''}</div></div>`}
+function paintCount(){const b=$('#cntLists');if(b)b.innerHTML=cntListsHTML()}
+function cntHit(v){const c=st.count,m=$('#cntMsg');let id=null;try{id=new URL(v).searchParams.get('item')}catch(e){}const it=id?item(id):org.items.find(i=>low(i.tag)===low(v));
+ if(!it){if(m){m.textContent=id?'That label is from another inventory.':`No item has the tag ${v}.`;m.className='cntmsg bad'}return}
+ const add=[it,...(it.data.kit?kidsOf(it.id):[])];let n=0;add.forEach(x=>{if(!c.found.includes(x.id)){c.found.push(x.id);n++;if(c.loc!=='*'&&(x.data.loc||'')!==c.loc&&!c.move.includes(x.id)&&x===it)c.move.push(x.id)}});
+ saveCount();try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}if(m){m.textContent=n?`✓ ${it.name} (${it.tag})${add.length>1?`, and the ${add.length-1} things inside it`:''}`:`Already counted ${it.name}`;m.className='cntmsg'+(n?' ok':'')}paintCount()}
+let cntCamOn=false,cntStop=null;
+async function cntCam(){if(cntCamOn){cntStop&&cntStop();return}const v=$('#cntV');try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=s;v.hidden=false;await v.play();cntCamOn=true;$('#cntCam').textContent='Stop the camera';
+ const bd=new BarcodeDetector({formats:['qr_code','code_128','code_39','ean_13','upc_a']}),seen=new Map();let on=true;cntStop=()=>{on=false;cntCamOn=false;s.getTracks().forEach(t=>t.stop());const vv=$('#cntV');if(vv)vv.hidden=true;const b=$('#cntCam');if(b)b.textContent='Scan with the camera'};
+ const tick=async()=>{if(!on)return;if(!$('#cntV')||!st.count){cntStop();return}try{for(const r of await bd.detect(v)){const k=r.rawValue,t=seen.get(k)||0;if(Date.now()-t>2500){seen.set(k,Date.now());cntHit(k)}}}catch(e){}setTimeout(tick,150)};tick()}
+ catch(e){const m=$('#cntMsg');if(m){m.textContent='The camera didn’t start. Allow camera access, or type tags in the box.';m.className='cntmsg bad'}}}
+function finishCount(){const c=st.count,F=new Set(c.found),want=cntExpected().filter(i=>outQty(i)<i.qty),miss=want.filter(i=>!F.has(i.id));
+ openDlg(`<h2>Finish the count</h2><p><b>${c.found.length}</b> found${c.move.length?`, <b>${c.move.length}</b> moved to ${esc(c.loc)}`:''}, <b>${miss.length}</b> missing.</p>
+ ${miss.length?`<details><summary>What’s missing</summary><ul>${miss.slice(0,200).map(i=>`<li>${esc(i.name)} <small>${esc(i.tag)}</small></li>`).join('')}</ul></details><label class="ck"><input type="checkbox" id="cntLost"> Mark the ${miss.length} missing item${miss.length===1?'':'s'} lost</label><p class="note">Leave this off if they might just be somewhere else. You can print the missing list from the preview.</p>`:'<p>Nothing is missing. 🎉</p>'}
+ <p class="err" id="cntErr"></p><div class="dfoot">${miss.length?'<button class="btn" id="cntPrint">Print what’s missing</button>':''}<span style="flex:1"></span><button class="btn" data-x>Keep counting</button><button class="btn pri" id="cntSave">Save the count</button></div>`)}
+async function saveCountNow(){const c=st.count,F=new Set(c.found),miss=cntExpected().filter(i=>outQty(i)<i.qty&&!F.has(i.id)),lost=$('#cntLost')&&$('#cntLost').checked?miss.map(i=>i.id):[];
+ try{const r=await api('POST',`/inv/${org.id}/count`,{loc:c.loc==='*'?'':c.loc,found:c.found,move:c.move,lost,missing:miss.length});org.settings.counts=r.counts;if(cntStop)cntStop();st.count=null;try{localStorage.removeItem(cntKey())}catch(e){}closeDlg();await reload();status(`Count saved: ${c.found.length} found, ${miss.length} missing`)}catch(e){$('#cntErr').textContent=e.message}}
+function missDoc(){const c=st.count,F=new Set(c.found),miss=cntExpected().filter(i=>outQty(i)<i.qty&&!F.has(i.id));
+ return `<article class="doc"><header class="dh">${contactHTML({},org.name)}<div class="dtitle"><h1>Missing after a count</h1><p>${esc(c.loc==='*'?'Everywhere':c.loc)} · ${esc(fdate(today()))}</p></div></header><table class="dtab"><thead><tr><th>Tag</th><th>Item</th><th>Department</th><th>Listed at</th><th>Found?</th></tr></thead><tbody>${miss.map(i=>`<tr><td>${esc(i.tag)}</td><td>${esc(i.name)}</td><td>${esc(DEPT[i.dept][1])}</td><td>${esc(i.data.loc||'')}</td><td>☐</td></tr>`).join('')}</tbody></table></article>`}
+
+// ----- quick add: picture, name, next -----
+function openQuick(){st.qa=st.qa||{dept:st.dept!=='all'?st.dept:'props',loc:st.loc||'',n:0};st.qa.photo=null;paintQuick()}
+function paintQuick(){const q=st.qa,locs=[...new Set((org.settings.locs||[]).map(l=>l.name).concat(org.items.map(i=>i.data.loc).filter(Boolean)))];
+ openDlg(`<h2>Quick add</h2><p class="note">${q.n?`Added ${q.n} so far. `:''}Picture, name, save, next. Fill in the details later.</p>
+ <label class="btn qphoto">${q.photo?`<img src="${q.photo.thumb}" alt="">Retake the picture`:'📷 Take or choose a picture'}<input type="file" id="qaPhoto" accept="image/*" capture="environment" hidden></label>
+ <div class="fgrid"><label style="grid-column:1/-1">Name<input id="qaName" maxlength="160" autocomplete="off"></label>
+ <label>Department<select id="qaDept">${deptsOn(q.dept).map(([k,l])=>`<option value="${k}"${q.dept===k?' selected':''}>${l}</option>`).join('')}</select></label><label>How many<input type="number" id="qaQty" value="1" min="1"></label>
+ <label>Location<input id="qaLoc" value="${esc(q.loc)}" list="dl_qloc" maxlength="200"></label><label>Size<input id="qaSize" maxlength="60" placeholder="Optional"></label></div><datalist id="dl_qloc">${locs.map(l=>`<option value="${esc(l)}">`).join('')}</datalist>
+ <p class="err" id="qaErr" aria-live="polite"></p><div class="dfoot"><span style="flex:1"></span><button class="btn" id="qaDone">Done</button><button class="btn pri" id="qaGo">Save and add another</button></div>`);setTimeout(()=>$('#qaName')&&$('#qaName').focus(),40)}
+async function quickSave(){const q=st.qa,name=$('#qaName').value.trim();if(!name){$('#qaErr').textContent='Name it first.';$('#qaName').focus();return}q.dept=$('#qaDept').value;q.loc=$('#qaLoc').value.trim();
+ $('#qaErr').textContent='Saving…';$('#qaGo').disabled=true;try{let it=(await api('POST',`/inv/${org.id}/items`,{item:{name,dept:q.dept,qty:parseInt($('#qaQty').value)||1,data:{loc:q.loc,size:$('#qaSize').value.trim(),rateU:'week'}}})).items[0];
+  if(q.photo){try{it=(await api('POST',`/inv/${org.id}/items/${it.id}/photos`,{img:q.photo.img,thumb:q.photo.thumb})).item}catch(e){status('The picture didn’t upload: '+e.message)}}
+  upsert(it);q.n++;q.photo=null;status(`Added ${it.tag}`);renderTab();paintQuick()}catch(e){$('#qaErr').textContent=e.message;$('#qaGo').disabled=false}}
+
+// ----- kits and bins -----
+function openKit(){const kits=org.items.filter(i=>i.data.kit&&!st.sel.has(i.id));
+ openDlg(`<h2>Put ${st.sel.size} item${st.sel.size===1?'':'s'} in a kit or bin</h2>${kits.length?`<div class="milist">${kits.map(k=>`<button class="btn" data-kitto="${k.id}">📦 ${esc(k.name)} <small>${esc(k.tag)}${k.data.loc?' · '+esc(k.data.loc):''} · ${kidsOf(k.id).length} inside</small></button>`).join('')}</div>`:'<p class="note">You don’t have any kits or bins yet.</p>'}
+ <p class="tool"><button class="btn" id="kitNew">Make a new kit or bin for them</button><button class="btn" data-kitto="">Take them out of their kit or bin</button></p><div class="dfoot"><span style="flex:1"></span><button class="btn" data-x>Cancel</button></div>`)}
 // for automated tests
-function invT(){return {org,rCur,nCur,availOf,rental,invoice,itemURL,reload,rTotals,sigInk,sigPadHTML}}
+function invT(){return {org,rCur,nCur,availOf,rental,invoice,itemURL,reload,rTotals,sigInk,sigPadHTML,st,cntHit}}

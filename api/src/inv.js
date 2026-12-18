@@ -7,8 +7,8 @@ const PREFIX = { costume: 'C', props: 'P', furniture: 'F', scenic: 'S', lighting
 const RANK = { viewer: 0, editor: 1, manager: 2 };
 const STATES = ['ok', 'repair', 'lost', 'retired'];
 const UNITS = ['day', 'week', 'run', 'flat'];
-const KINDS = ['rent', 'loan', 'borrow'];
-const RSTAT = ['request', 'draft', 'sent', 'signed', 'out', 'returned', 'closed', 'cancelled'];
+const KINDS = ['rent', 'loan', 'borrow', 'hold'];
+const RSTAT = ['request', 'draft', 'sent', 'signed', 'held', 'out', 'returned', 'closed', 'cancelled'];
 const STR = ['cat', 'tags', 'color', 'period', 'size', 'cut', 'fabric', 'mat', 'style', 'dims', 'mfr', 'model', 'serial', 'type', 'watt', 'lens', 'wll', 'insp', 'len', 'loc', 'cond', 'src', 'bought', 'care', 'svc'];
 const MEAS = ['chest', 'waist', 'hip', 'inseam', 'neck', 'sleeve', 'girth', 'length', 'head', 'shoe'];
 const MAX_ITEMS = 6000, MAX_PHOTOS = 4, MAX_IMG = 450_000, MAX_THUMB = 40_000, MAX_DB_PHOTO_BYTES = 40_000_000;
@@ -34,7 +34,8 @@ export function makeInv(H) {
       locs, terms: cleanML(v.terms, 12000), tax: num(v.tax, 0, 30), payTo: cleanML(v.payTo, 1000), payUrl: url(v.payUrl),
       invNote: cleanML(v.invNote, 1000), catNote: cleanML(v.catNote, 1000), credit: clean(v.credit, 200),
       rpre: clean(v.rpre, 8).replace(/[^A-Za-z0-9-]/g, '') || 'R', npre: clean(v.npre, 8).replace(/[^A-Za-z0-9-]/g, '') || 'INV',
-      reqOn: v.reqOn !== false,
+      reqOn: v.reqOn !== false, remind: v.remind !== false, digest: v.digest !== false,
+      counts: old.counts && typeof old.counts === 'object' ? old.counts : {},
     };
   }
   function cleanItemData(v, old) {
@@ -53,6 +54,8 @@ export function makeInv(H) {
     d.photos = Array.isArray(v.photos) ? v.photos.filter(p => keep.includes(p)).concat(keep.filter(p => !v.photos.includes(p))) : keep;
     d.outs = Array.isArray(old.outs) ? old.outs : [];
     if (Array.isArray(old.maint) && old.maint.length) d.maint = old.maint;
+    if (v.kit) d.kit = true; const par = clean(v.parent, 40); if (par) d.parent = par;
+    if (old.counted) d.counted = old.counted;
     return d;
   }
   function cleanRental(v, kind) {
@@ -69,7 +72,7 @@ export function makeInv(H) {
       show: clean(v.show, 160), out: isDate(v.out), due: isDate(v.due), lines,
       fees: (Array.isArray(v.fees) ? v.fees : []).slice(0, 20).map(f => ({ name: clean(f && f.name, 80), amt: num(f && f.amt, -1e6, 1e6) })).filter(f => f.name),
       dep: num(v.dep), tax: num(v.tax, 0, 30), late: num(v.late), terms: cleanML(v.terms, 12000), msg: cleanML(v.msg, 2000), notes: cleanML(v.notes, 3000),
-      reqNote: cleanML(v.reqNote, 2000),
+      reqNote: cleanML(v.reqNote, 2000), prod: clean(v.prod, 40), pname: clean(v.pname, 120),
     };
   }
   // What the renter agrees to. Changing any of it after they sign clears the signature.
@@ -109,10 +112,11 @@ export function makeInv(H) {
     bad('Couldn’t number this item. Give it a tag yourself.');
   }
   async function managers(env, o) { return (await env.DB.prepare("SELECT u.email FROM inv_members m JOIN users u ON u.id=m.user_id WHERE m.org_id=? AND m.role='manager'").bind(o.id).all()).results.map(r => r.email).filter(e => e && !/@lms\.invalid$/.test(e)); }
-  async function mail(env, to, subject, text) {
+  async function mail(env, to, subject, text, opt = {}) {
+    if (env.DEV_SHOW_CODE) console.log('MAIL', JSON.stringify({ to, subject, text: text.slice(0, 400), from: opt.from, reply: opt.reply }));
     if (!env.RESEND_API_KEY || !env.EMAIL_FROM || !to.length) return;
     const addr = (String(env.EMAIL_FROM).match(/<([^>]+)>/) || [, env.EMAIL_FROM])[1];
-    try { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: `"Theatre Inventory" <${addr}>`, to: to.slice(0, 10), subject, text }) }); if (!r.ok) console.error('inventory email failed', r.status); } catch (e) { console.error('inventory email failed', e); }
+    try { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ from: `"${String(opt.from || 'Theatre Inventory').replace(/["<>\r\n]/g, '').slice(0, 80)}" <${addr}>`, to: to.slice(0, 10), subject, text }, opt.reply ? { reply_to: opt.reply } : {})) }); if (!r.ok) console.error('inventory email failed', r.status); } catch (e) { console.error('inventory email failed', e); }
   }
   const hub = env => (env.HUB_URL || 'https://labs.mchstheatre.com').replace(/\/+$/, '');
   const pageUrl = (env, q) => `${hub(env)}/inventory.html?${q}`;
@@ -233,6 +237,52 @@ export function makeInv(H) {
 6. The deposit is returned after the items are checked in, less any charges.
 7. Please credit {org} in your program.`;
 
+  async function prodLink(env, u, d) {
+    if (!d.prod) { d.pname = ''; return; }
+    const pr = await env.DB.prepare('SELECT p.id,p.name FROM productions p JOIN production_members m ON m.production_id=p.id WHERE p.id=? AND m.user_id=?').bind(d.prod, u.id).first();
+    if (pr) { d.prod = pr.id; d.pname = clean(pr.name, 120); } else { d.prod = ''; d.pname = ''; }
+  }
+  // ----- reminder emails, once a day (Cloudflare cron) -----
+  async function cron(env, when = new Date()) {
+    const day = when.toISOString().slice(0, 10), dnum = s => Math.round((new Date(s + 'T12:00Z') - new Date(day + 'T12:00Z')) / 864e5), monday = when.getUTCDay() === 1, sent = { renter: 0, digest: 0 };
+    const fd = s => new Date(s + 'T12:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+    for (const o of (await env.DB.prepare('SELECT * FROM inv_orgs').all()).results) {
+      try {
+        const set = parseJ(o.settings, {}), c = set.contact || {}, from = `${o.name}`.slice(0, 70), reply = c.email || '';
+        const rentals = (await env.DB.prepare("SELECT * FROM inv_rentals WHERE org_id=? AND status IN ('out','sent','held','request')").bind(o.id).all()).results;
+        const sign = `\n\n${o.name}${c.phone ? '\n' + c.phone : ''}${c.email ? '\n' + c.email : ''}`;
+        for (const r of rentals) {
+          if (r.status !== 'out' || !['rent', 'loan'].includes(r.kind) || set.remind === false) continue;
+          const d = parseJ(r.data, {}), to = d.who && d.who.email; if (!to || !d.due) continue;
+          const left = dnum(d.due), rem = d.rem || {}; let subj = '', body = '';
+          const list = d.lines.map(l => `• ${l.qty > 1 ? l.qty + ' × ' : ''}${l.name}${l.tag ? ' (' + l.tag + ')' : ''}`).join('\n');
+          if (left >= 0 && left <= 2 && !rem.soon) { rem.soon = day; subj = `Reminder: ${r.num} is due back ${left === 0 ? 'today' : fd(d.due)}`; body = `Hi ${d.who.name || ''},\n\nThis is a reminder that the items you ${r.kind === 'loan' ? 'borrowed' : 'rented'} from ${o.name}${d.show ? ' for ' + d.show : ''} are due back ${left === 0 ? 'today' : 'on ' + fd(d.due)}:\n\n${list}\n\nThank you!${sign}`; }
+          else if (left < 0 && (!rem.late || dnum(rem.late) <= -7)) { rem.late = day; subj = `Overdue: ${r.num} was due back ${fd(d.due)}`; body = `Hi ${d.who.name || ''},\n\nThe items you ${r.kind === 'loan' ? 'borrowed' : 'rented'} from ${o.name}${d.show ? ' for ' + d.show : ''} were due back on ${fd(d.due)}, ${-left} day${left === -1 ? '' : 's'} ago:\n\n${list}\n\nPlease return them as soon as you can, or reply to arrange a time.${r.kind === 'rent' ? ' Late returns may be charged as your agreement says.' : ''}${sign}`; }
+          if (!subj) continue;
+          await mail(env, [to], subj, body, { from, reply }); sent.renter++; d.rem = rem;
+          await env.DB.prepare('UPDATE inv_rentals SET data=? WHERE id=?').bind(JSON.stringify(d), r.id).run();
+        }
+        if (!monday || set.digest === false) continue;
+        const items = (await env.DB.prepare("SELECT * FROM inv_items WHERE org_id=? AND state<>'retired'").bind(o.id).all()).results.map(r => Object.assign(r, { d: parseJ(r.data, {}) }));
+        const lines = [], sec = (t, L) => { if (L.length) lines.push(`${t} (${L.length})\n${L.slice(0, 25).join('\n')}${L.length > 25 ? '\n…and ' + (L.length - 25) + ' more' : ''}`); };
+        sec('Overdue checkouts', items.flatMap(i => (i.d.outs || []).filter(x => !x.r && x.due && x.due < day).map(x => `• ${i.name} (${i.tag}) with ${x.to}, due ${x.due}`)));
+        const R = rentals.map(r => Object.assign(r, { d: parseJ(r.data, {}) }));
+        sec('Rentals and loans overdue', R.filter(r => r.status === 'out' && ['rent', 'loan', 'hold'].includes(r.kind) && r.d.due && r.d.due < day).map(r => `• ${r.num} ${r.d.who.org || r.d.who.name || r.d.show || ''}, due ${r.d.due}`));
+        sec('Borrowed things to give back soon', R.filter(r => r.status === 'out' && r.kind === 'borrow' && r.d.due && dnum(r.d.due) <= 7).map(r => `• ${r.d.lines.map(l => l.name).join(', ')} to ${r.d.who.org || r.d.who.name}, due ${r.d.due}`));
+        sec('Reserved for shows this week (time to pull)', R.filter(r => r.status === 'held' && r.d.out && dnum(r.d.out) <= 7).map(r => `• ${r.num} ${r.d.show || r.d.who.name || ''}: ${r.d.lines.length} item${r.d.lines.length === 1 ? '' : 's'} from ${r.d.out}`));
+        sec('Agreements waiting for a signature', R.filter(r => r.status === 'sent' && now() - r.updated > 3 * 864e5).map(r => `• ${r.num} ${r.d.who.name || ''}`));
+        sec('Rental requests waiting', R.filter(r => r.status === 'request').map(r => `• ${r.num} ${r.d.who.name || ''}${r.d.who.org ? ' (' + r.d.who.org + ')' : ''}`));
+        sec('Maintenance due this week', items.filter(i => i.d.svc && dnum(i.d.svc) <= 7).map(i => `• ${i.name} (${i.tag}), ${i.d.svc < day ? 'overdue since' : 'due'} ${i.d.svc}`));
+        sec('Needs repair', items.filter(i => i.state === 'repair').map(i => `• ${i.name} (${i.tag})`));
+        const inv = (await env.DB.prepare("SELECT * FROM inv_invoices WHERE org_id=? AND status='sent'").bind(o.id).all()).results.map(n => { const d = parseJ(n.data, {}); return { n, d, t: totals(Object.assign({ lines: [], pays: [] }, d)) }; });
+        sec('Invoices past due', inv.filter(x => x.d.due && x.d.due < day && x.t.bal > 0).map(x => `• ${x.n.num} ${x.d.to && (x.d.to.org || x.d.to.name) || ''}: $${x.t.bal.toFixed(2)} due ${x.d.due}`));
+        if (!lines.length) continue;
+        await mail(env, await managers(env, o), `${o.name}: this week in the inventory`, `Here’s what needs attention in ${o.name}.\n\n${lines.join('\n\n')}\n\nOpen the inventory: ${pageUrl(env, 'org=' + o.id)}\n\nYou get this on Mondays as a manager. Turn it off in the inventory’s Settings.`); sent.digest++;
+      } catch (e) { console.error('inventory reminders failed for', o.id, e && e.stack || e); }
+    }
+    console.log('inventory reminders', day, JSON.stringify(sent));
+    return sent;
+  }
   const route = async function route(req, env, url, seg, m) {
     // seg[0] === 'inv'
     const pubRes = ['p', 'pub', 'a', 'i'].includes(seg[1]) ? await publicRoutes(req, env, seg, m) : null; if (pubRes) return pubRes;
@@ -292,6 +342,21 @@ export function makeInv(H) {
       }
     }
     const sub = seg[2];
+    if (sub === 'count' && m === 'POST') {
+      await orgOf(env, o.id, u, 'editor'); const b = await B(), loc = clean(b.loc, 200), day = new Date().toISOString().slice(0, 10);
+      const ids = k => (Array.isArray(b[k]) ? b[k] : []).slice(0, 3000).map(x => clean(x, 40));
+      const found = ids('found'), move = new Set(ids('move')), lost = ids('lost');
+      for (const id of found) { const r = await env.DB.prepare('SELECT * FROM inv_items WHERE id=? AND org_id=?').bind(id, o.id).first(); if (!r) continue; const d = parseJ(r.data, {}); d.counted = day; let what = 'Counted' + (loc ? ' at ' + loc : '');
+        if (move.has(id) && loc) { d.loc = loc; what = 'Found during a count and moved to ' + loc; }
+        const state = r.state === 'lost' ? 'ok' : r.state; if (state !== r.state) what += '. No longer lost';
+        await env.DB.prepare('UPDATE inv_items SET data=?,state=?,updated=? WHERE id=?').bind(JSON.stringify(d), state, now(), id).run(); await logIt(env, o, id, u, what); }
+      for (const id of lost) { const r = await env.DB.prepare('SELECT id FROM inv_items WHERE id=? AND org_id=?').bind(id, o.id).first(); if (!r) continue; await env.DB.prepare("UPDATE inv_items SET state='lost',updated=? WHERE id=?").bind(now(), id).run(); await logIt(env, o, id, u, `Not found during a count${loc ? ' of ' + loc : ''}. Marked lost`); }
+      const set2 = parseJ((await env.DB.prepare('SELECT settings FROM inv_orgs WHERE id=?').bind(o.id).first()).settings, {}); set2.counts = set2.counts || {};
+      set2.counts[loc || '*'] = { date: day, by: uname(u), found: found.length, missing: int(b.missing, 0, 99999), lost: lost.length };
+      const keys = Object.keys(set2.counts); if (keys.length > 300) delete set2.counts[keys[0]];
+      await env.DB.prepare('UPDATE inv_orgs SET settings=?,updated=? WHERE id=?').bind(JSON.stringify(set2), now(), o.id).run();
+      return json({ ok: true, counts: set2.counts });
+    }
     if (sub === 'stats' && m === 'GET') {
       const used = (await env.DB.prepare("SELECT item_id, COUNT(*) n FROM inv_log WHERE org_id=? AND (what LIKE 'Checked out%' OR what LIKE 'Rented out%' OR what LIKE 'Loaned out%') GROUP BY item_id ORDER BY n DESC LIMIT 25").bind(o.id).all()).results;
       return json({ used: used.map(r => ({ item: r.item_id, n: r.n })) });
@@ -349,6 +414,7 @@ export function makeInv(H) {
           if (ch.loc != null) { d.loc = clean(ch.loc, 200); what.push('Moved to ' + (d.loc || 'no location')); }
           if (ch.public != null) { pub = ch.public ? 1 : 0; what.push(pub ? 'Shown in the public catalog' : 'Hidden from the public catalog'); }
           if (ch.state && STATES.includes(ch.state)) { state = ch.state; what.push('Marked ' + state); }
+          if (ch.parent != null) { const par = clean(ch.parent, 40); if (par && par !== id) { const k = await env.DB.prepare('SELECT name FROM inv_items WHERE id=? AND org_id=?').bind(par, o.id).first(); if (k) { d.parent = par; what.push('Put in ' + k.name); } } else if (!par && d.parent) { delete d.parent; what.push('Taken out of its kit or bin'); } }
           await env.DB.prepare('UPDATE inv_items SET data=?,public=?,state=?,updated=? WHERE id=?').bind(JSON.stringify(d), pub, state, now(), id).run();
           if (what.length) await logIt(env, o, id, u, what.join('; ')); n++;
         }
@@ -444,20 +510,25 @@ export function makeInv(H) {
 
     // ----- rentals, loans and borrowing (managers) -----
     if (sub === 'rentals') {
-      await orgOf(env, o.id, u, 'manager');
+      await orgOf(env, o.id, u, 'editor');
       if (seg.length === 3 && m === 'POST') {
         const b = await B(), kind = KINDS.includes(b.kind) ? b.kind : 'rent';
-        const data = cleanRental(Object.assign({ terms: kind === 'borrow' ? '' : set.terms || '', tax: kind === 'rent' ? set.tax || 0 : 0 }, b.data || {}), kind);
-        const id = rid(14), num = (set.rpre || 'R') + '-' + pad(await bump(env, o, 'rseq'));
+        if (kind !== 'hold') await orgOf(env, o.id, u, 'manager');
+        const data = cleanRental(Object.assign({ terms: ['borrow', 'hold'].includes(kind) ? '' : set.terms || '', tax: kind === 'rent' ? set.tax || 0 : 0 }, b.data || {}), kind);
+        if (kind === 'hold') await prodLink(env, u, data);
+        const id = rid(14), num = (kind === 'hold' ? 'H' : (set.rpre || 'R')) + '-' + pad(await bump(env, o, 'rseq'));
         await env.DB.prepare('INSERT INTO inv_rentals (id,org_id,num,kind,status,data,created,updated) VALUES (?,?,?,?,?,?,?,?)').bind(id, o.id, num, kind, 'draft', JSON.stringify(data), now(), now()).run();
         return json({ rental: rentalOut(await env.DB.prepare('SELECT * FROM inv_rentals WHERE id=?').bind(id).first()) });
       }
       const r = await env.DB.prepare('SELECT * FROM inv_rentals WHERE id=? AND org_id=?').bind(clean(seg[3], 40), o.id).first(); if (!r) bad('That rental is gone.', 404);
+      if (r.kind !== 'hold') await orgOf(env, o.id, u, 'manager');
       const old = parseJ(r.data, {}), again = async () => json({ rental: rentalOut(await env.DB.prepare('SELECT * FROM inv_rentals WHERE id=?').bind(r.id).first()) });
       const save = (d, status, extra = '') => env.DB.prepare(`UPDATE inv_rentals SET data=?,status=?,updated=?${extra} WHERE id=?`).bind(JSON.stringify(d), status, now(), r.id).run();
       if (seg.length === 4 && m === 'PUT') {
-        const b = await B(), kind = KINDS.includes(b.kind) && ['request', 'draft'].includes(r.status) ? b.kind : r.kind;
+        const b = await B(), kind = KINDS.includes(b.kind) && ['request', 'draft'].includes(r.status) && (b.kind === 'hold') === (r.kind === 'hold') ? b.kind : r.kind;
         const d = cleanRental(b.data, kind);
+        for (const k of ['rem', 'outAt', 'backAt']) if (old[k] != null) d[k] = old[k];
+        if (kind === 'hold') await prodLink(env, u, d);
         // return details are kept from the server copy unless this is the return step
         if (!['out', 'returned', 'closed'].includes(r.status)) d.lines.forEach(l => { l.back = null; l.dmg = 0; l.cond = ''; l.dnote = ''; });
         const changed = agreed({ kind }, d) !== agreed(r, old);
@@ -474,7 +545,7 @@ export function makeInv(H) {
       }
       const act = seg[4];
       if (act === 'send' && m === 'POST') {
-        if (r.kind === 'borrow') bad('Borrowed items don’t need an agreement link.');
+        if (['borrow', 'hold'].includes(r.kind)) bad('Only rentals and loans have an agreement link.');
         if (!['draft', 'request', 'sent'].includes(r.status)) bad(r.sig ? 'This agreement is already signed.' : 'This can’t be sent now.', 409);
         if (!old.lines.length) bad('Add the items first.');
         if (!old.who.name) bad('Add who’s renting first.');
@@ -482,6 +553,11 @@ export function makeInv(H) {
         if (old.due < old.out) bad('The return date is before the pickup date.');
         const token = r.token || rid(32);
         await env.DB.prepare("UPDATE inv_rentals SET status='sent',token=?,updated=? WHERE id=?").bind(token, now(), r.id).run(); return again();
+      }
+      if (act === 'reserve' && m === 'POST') {
+        if (r.kind !== 'hold' || r.status !== 'draft') bad('This can’t be reserved now.', 409);
+        if (!old.lines.length) bad('Add the items first.'); if (!old.out || !old.due) bad('Add the dates first.'); if (old.due < old.out) bad('The end date is before the start date.');
+        await env.DB.prepare("UPDATE inv_rentals SET status='held',updated=? WHERE id=?").bind(now(), r.id).run(); return again();
       }
       if (act === 'unsend' && m === 'POST') { if (r.status !== 'sent') bad('Only a sent agreement can be taken back.', 409); await env.DB.prepare("UPDATE inv_rentals SET status='draft',updated=? WHERE id=?").bind(now(), r.id).run(); return again(); }
       if (act === 'countersign' && m === 'POST') {
@@ -493,12 +569,12 @@ export function makeInv(H) {
       if (act === 'out' && m === 'POST') {
         const b = await B();
         if (r.kind !== 'borrow') {
-          if (!['signed', 'sent', 'draft'].includes(r.status)) bad('This can’t be checked out now.', 409);
-          if (!r.sig && !b.unsigned) bad('The renter hasn’t signed yet. Check out anyway?', 428);
+          if (!['signed', 'sent', 'draft', 'held'].includes(r.status)) bad('This can’t be checked out now.', 409);
+          if (r.kind !== 'hold' && !r.sig && !b.unsigned) bad('The renter hasn’t signed yet. Check out anyway?', 428);
           const rows = []; for (const l of old.lines) if (l.item) { const it = await env.DB.prepare('SELECT * FROM inv_items WHERE id=? AND org_id=?').bind(l.item, o.id).first(); if (it) rows.push([it, l]); }
           if (!b.force) for (const [it, l] of rows) { const d = parseJ(it.data, {}), need = rows.filter(x => x[0].id === it.id).reduce((t, x) => t + x[1].qty, 0); if (it.state !== 'ok' || avail(it, d) < need) bad(it.state !== 'ok' ? `${it.name} (${it.tag}) is marked ${it.state === 'repair' ? 'needs repair' : it.state}.` : `Only ${Math.max(0, avail(it, d))} of ${it.name} (${it.tag}) ${avail(it, d) === 1 ? 'is' : 'are'} in.`, 409); }
-          const to = old.who.org || old.who.name;
-          for (const [it, l] of rows) { const fresh = await env.DB.prepare('SELECT * FROM inv_items WHERE id=?').bind(it.id).first(); await addOut(env, o, fresh, { id: 'r' + l.id, qty: l.qty, to: `${to} (${r.num})`, due: old.due, at: now(), by: uname(u), r: r.id }, true); await logIt(env, o, it.id, u, `${r.kind === 'loan' ? 'Loaned' : 'Rented'} out ${l.qty > 1 ? l.qty + ' ' : ''}to ${to} on ${r.num}${old.due ? ', due ' + old.due : ''}`); }
+          const hold = r.kind === 'hold', to = hold ? (old.show || old.who.name || 'Reserved') : old.who.org || old.who.name;
+          for (const [it, l] of rows) { const fresh = await env.DB.prepare('SELECT * FROM inv_items WHERE id=?').bind(it.id).first(); await addOut(env, o, fresh, Object.assign({ id: 'r' + l.id, qty: l.qty, to: `${to} (${r.num})`, due: old.due, at: now(), by: uname(u), r: r.id }, hold && old.prod ? { prod: old.prod, pname: old.pname } : {}), true); await logIt(env, o, it.id, u, `${hold ? 'Checked out' : r.kind === 'loan' ? 'Loaned out' : 'Rented out'} ${l.qty > 1 ? l.qty + ' ' : ''}to ${to} on ${r.num}${old.due ? ', due ' + old.due : ''}`); }
         } else if (!['draft', 'request'].includes(r.status)) bad('This is already marked received.', 409);
         old.lines.forEach(l => { l.back = null; }); old.outAt = now();
         await save(old, 'out'); return again();
@@ -522,7 +598,7 @@ export function makeInv(H) {
       }
       if (act === 'status' && m === 'POST') {
         const b = await B(), to = b.status;
-        const ok = { closed: ['returned', 'out'], cancelled: ['request', 'draft', 'sent', 'signed'], draft: ['cancelled', 'closed', 'request'], returned: ['closed'] };
+        const ok = { closed: ['returned', 'out'], cancelled: ['request', 'draft', 'sent', 'signed', 'held'], draft: ['cancelled', 'closed', 'request', 'held'], returned: ['closed'] };
         if (!ok[to] || !ok[to].includes(r.status)) bad('That change isn’t possible now.', 409);
         if (to === 'closed' && r.status === 'out' && r.kind !== 'borrow') bad('Check the items in first.', 409);
         await env.DB.prepare('UPDATE inv_rentals SET status=?,updated=? WHERE id=?').bind(to, now(), r.id).run(); return again();
@@ -559,6 +635,7 @@ export function makeInv(H) {
     if (env.INV_PHOTOS) for (let i = 0; i < ph.length; i += 500) { try { await env.INV_PHOTOS.delete(ph.slice(i, i + 500).flatMap(p => ['p/' + p, 't/' + p])); } catch (e) { console.error(e); } }
     await env.DB.batch(['inv_photos', 'inv_items', 'inv_rentals', 'inv_invoices', 'inv_log', 'inv_members'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE org_id=?`).bind(id)).concat([env.DB.prepare('DELETE FROM inv_orgs WHERE id=?').bind(id)]));
   }
+  route.cron = cron;
   route.deleteUser = async (env, uid) => {
     for (const r of (await env.DB.prepare('SELECT id FROM inv_orgs WHERE owner_id=?').bind(uid).all()).results) await removeOrg(env, r.id);
     await env.DB.prepare('DELETE FROM inv_members WHERE user_id=?').bind(uid).run();
