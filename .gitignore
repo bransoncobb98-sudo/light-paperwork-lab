@@ -7,3 +7,4 @@ node_modules/
 */public/fonts/
 */public/vendor/
 */public/_headers
+__pycache__/
