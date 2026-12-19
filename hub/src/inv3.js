@@ -346,5 +346,7 @@ async function quickSave(){const q=st.qa,name=$('#qaName').value.trim();if(!name
 function openKit(){const kits=org.items.filter(i=>i.data.kit&&!st.sel.has(i.id));
  openDlg(`<h2>Put ${st.sel.size} item${st.sel.size===1?'':'s'} in a kit or bin</h2>${kits.length?`<div class="milist">${kits.map(k=>`<button class="btn" data-kitto="${k.id}">📦 ${esc(k.name)} <small>${esc(k.tag)}${k.data.loc?' · '+esc(k.data.loc):''} · ${kidsOf(k.id).length} inside</small></button>`).join('')}</div>`:'<p class="note">You don’t have any kits or bins yet.</p>'}
  <p class="tool"><button class="btn" id="kitNew">Make a new kit or bin for them</button><button class="btn" data-kitto="">Take them out of their kit or bin</button></p><div class="dfoot"><span style="flex:1"></span><button class="btn" data-x>Cancel</button></div>`)}
+// accessibility: name the empty header cells over checkbox and button columns
+{let t=0;const f=()=>{t=0;document.querySelectorAll('th:empty').forEach(h=>{h.innerHTML=`<span class="vh">${h.cellIndex===0?'Select':h.cellIndex===1?'Picture':'Actions'}</span>`})};new MutationObserver(()=>{if(!t)t=requestAnimationFrame(f)}).observe(document.body,{childList:true,subtree:true})}
 // for automated tests
 function invT(){return {org,rCur,nCur,availOf,rental,invoice,itemURL,reload,rTotals,sigInk,sigPadHTML,st,cntHit}}

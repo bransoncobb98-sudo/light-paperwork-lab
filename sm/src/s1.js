@@ -129,7 +129,7 @@ let navSide=false;try{navSide=localStorage.getItem('lpw.nav')==='side'}catch(e){
 function header(){revUI();collabUI();viewUI();tutPill();
  $('#showName').textContent=show.name||'Untitled show';$('#meta').textContent=[show.sm&&'Stage manager: '+show.sm,show.venue,show.dates].filter(Boolean).join('  ·  ');
  $('#samp').hidden=!show.sample;$('#undo').disabled=!hist.length;const is=figs();
- $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${l}${k==='check'&&is.length?`<span class="badge">${is.length}</span>`:''}</button>`).join('')+`<button class="navmode" id="navMode">${navSide?'Show pages across the top':'Show pages as a side menu'}</button>`;$('#shell').classList.toggle('side',navSide);
+ $('#tabs').innerHTML='<div class="tablist" role="tablist" aria-label="Pages">'+TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${l}${k==='check'&&is.length?`<span class="badge">${is.length}</span>`:''}</button>`).join('')+'</div>'+`<button class="navmode" id="navMode">${navSide?'Show pages across the top':'Show pages as a side menu'}</button>`;$('#shell').classList.toggle('side',navSide);
  $('#lists').innerHTML=`<datalist id="dl-lx">${show.lx.map(c=>`<option value="${esc(c.n)}">${esc(c.desc)}</option>`).join('')}</datalist><datalist id="dl-sq">${show.sq.map(c=>`<option value="${esc(c.n)}">${esc(c.desc)}</option>`).join('')}</datalist><datalist id="dl-who">${show.rows.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist>`}
 // ---------- top band: the next daily call ----------
 const view=$('#view');

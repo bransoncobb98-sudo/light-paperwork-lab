@@ -36,14 +36,14 @@ css+='''
 .btop{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 12px;border-bottom:1px solid var(--rule);background:color-mix(in srgb,var(--blue) 5%,var(--bg))}
 .btop .grp{display:flex;gap:4px;align-items:center}.btop .grp span{color:var(--mut);font-size:12px;margin-right:2px}
 .brail{grid-area:rail;overflow-y:auto;padding:12px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:16px}
-.brail h4{font:600 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
+.brail h3{font:600 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
 .bstock{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.bstock button{font:13px var(--mono);padding:6px 4px}.bstock button.wide{grid-column:span 3;text-align:left}
 .bfields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bfields label,.bcut label,.bsel label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);margin:0}
 .bchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.bchips button{font:12px var(--mono);padding:3px 7px;min-height:28px}
 .bcut{display:grid;grid-template-columns:1.3fr 1fr auto;gap:6px;align-items:end;margin-bottom:6px}
 .btot{color:var(--mut);font-size:12px;margin:6px 0}
 #b-rotate{width:100%;display:flex;justify-content:space-between;gap:8px;text-align:left}
-.bench kbd{font:500 11px var(--mono);border:1px solid var(--rule);border-radius:3px;padding:0 4px}
+.bench kbd{font:500 12px var(--mono);border:1px solid var(--rule);border-radius:3px;padding:0 4px}
 #b-selBox{border:1.5px solid var(--blue);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}#b-selBox[hidden]{display:none}
 #b-selName{font:500 13px var(--mono)}.bbtns{display:flex;gap:4px;flex-wrap:wrap}.bbtns button{flex:1}
 .bstage{grid-area:stage;position:relative;min-height:0;background:#eef1f7;overflow:hidden}
@@ -74,15 +74,15 @@ bench='''<section class="plotband band" id="benchBand"><div class="wrap">
    <div class="grp" role="group" aria-label="View"><span>View</span><button data-bview="iso">Iso</button><button data-bview="top">Top</button><button data-bview="front">Front</button><button data-bview="back">Back</button><button data-bview="left">Left</button><button data-bview="side">Right</button><button data-bview="fit">Fit</button></div>
   </div>
   <aside class="brail"><p class="ronote">Read-only. Click a piece to see what it is, or use Measure.</p>
-   <section class="edit"><h4>Stock</h4><div class="bstock" id="b-stock"></div></section>
-   <section class="edit"><h4>Size</h4><div class="bfields"><label for="b-len">Length<input id="b-len" type="text" autocomplete="off" value='96"'></label><label for="b-wid" id="b-widLabel">Width<input id="b-wid" type="text" autocomplete="off" value='48"'></label></div><div class="bchips" id="b-presets"></div></section>
-   <section class="edit"><h4>Orientation</h4><button id="b-rotate"><span id="b-rotLabel">Flat, along X</span><kbd>R</kbd></button></section>
-   <section class="edit"><h4>End cuts</h4><p class="btot" id="b-cutTarget" style="margin-top:0">Applies to the next piece you place.</p>
+   <section class="edit"><h3>Stock</h3><div class="bstock" id="b-stock"></div></section>
+   <section class="edit"><h3>Size</h3><div class="bfields"><label for="b-len">Length<input id="b-len" type="text" autocomplete="off" value='96"'></label><label for="b-wid" id="b-widLabel">Width<input id="b-wid" type="text" autocomplete="off" value='48"'></label></div><div class="bchips" id="b-presets"></div></section>
+   <section class="edit"><h3>Orientation</h3><button id="b-rotate"><span id="b-rotLabel">Flat, along X</span><kbd>R</kbd></button></section>
+   <section class="edit"><h3>End cuts</h3><p class="btot" id="b-cutTarget" style="margin-top:0">Applies to the next piece you place.</p>
     <div class="bcut"><label for="b-cutType0">Start end<select id="b-cutType0"><option value="">Square</option><option value="m">Miter</option><option value="b">Bevel</option></select></label><label for="b-cutAng0">Degrees<input id="b-cutAng0" type="text" inputmode="decimal" autocomplete="off" value="45"></label><button id="b-cutFlip0" title="Put the long point on the other edge">Flip</button></div>
     <div class="bcut"><label for="b-cutType1">Far end<select id="b-cutType1"><option value="">Square</option><option value="m">Miter</option><option value="b">Bevel</option></select></label><label for="b-cutAng1">Degrees<input id="b-cutAng1" type="text" inputmode="decimal" autocomplete="off" value="45"></label><button id="b-cutFlip1" title="Put the long point on the other edge">Flip</button></div>
     <div class="bchips"><button id="b-cutFrame">45° miter both ends</button><button id="b-cutBrace">45° brace</button><button id="b-cutNone">Square both ends</button></div>
     <p class="btot">Miter angles across the wide face, bevel across the thin edge. Length stays the long-point length.</p></section>
-   <section id="b-selBox" hidden><h4>Selected</h4><div id="b-selName"></div>
+   <section id="b-selBox" hidden><h3>Selected</h3><div id="b-selName"></div>
     <label for="b-selLen" id="b-selLenLabel" style="display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)">Length<input id="b-selLen" type="text" autocomplete="off"></label>
     <div id="b-selEdit" style="display:flex;flex-direction:column;gap:6px"><button id="b-dOpen">Cut</button><div id="b-notchBox"><div class="bbtns"><button id="b-nClear">Remove cutouts</button></div></div>
     <div class="bbtns"><button id="b-selMove" title="Move (M)">Move</button><button id="b-selDup" title="Duplicate (C)">Duplicate</button><button id="b-selDel" title="Delete (Del)">Delete</button></div>

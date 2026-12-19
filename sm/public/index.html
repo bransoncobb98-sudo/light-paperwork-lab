@@ -168,7 +168,7 @@ h3{font:600 18px Barlow,sans-serif;margin:26px 0 4px;display:flex;flex-wrap:wrap
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr));gap:10px 14px;align-items:end}
 label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
 label.ck{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink)}
-label.ck input{min-height:0;width:20px;height:20px}
+label.ck input{min-height:0;width:22px;height:22px;flex:none}
 .issues{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .issues li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 14px;border-radius:8px;background:var(--paper);border-left:4px solid var(--warn)}
 .issues li.error{border-color:var(--acc)}
@@ -239,6 +239,15 @@ tr.sel td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
 .foot{text-align:center;font-size:13px;color:var(--mut);padding:28px 16px 36px}.foot a{color:var(--mut);margin-left:4px}.foot a:hover{color:var(--blue)}
 .app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}.csvmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.csvmap label{display:grid;gap:2px;font-size:13px;margin:0}.csvmap select{min-height:36px}.csvprev{border-collapse:collapse;font-size:12px}.csvprev td,.csvprev th{border:1px solid var(--rule);padding:3px 6px;white-space:nowrap;max-width:14em;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .app a.sib.home{margin:0 12px 0 0;border:1px solid currentColor;border-radius:999px;padding:1px 10px;opacity:.95;text-decoration:none}
+.ck>input,.ck input[type=checkbox],.ck input[type=radio]{flex:none}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;min-height:0;accent-color:var(--blue)}
+a:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
+.rowact button{min-width:32px}
+.vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.tabs{background:linear-gradient(90deg,var(--bg) 40%,transparent) left/36px 100% no-repeat local,linear-gradient(270deg,var(--bg) 40%,transparent) right/36px 100% no-repeat local,linear-gradient(90deg,color-mix(in srgb,var(--ink) 16%,transparent),transparent) left/14px 100% no-repeat scroll,linear-gradient(270deg,color-mix(in srgb,var(--ink) 16%,transparent),transparent) right/14px 100% no-repeat scroll,var(--bg)}
+@media(max-width:640px){.app a.sib:not(.home){display:none}}
+.tablist{display:contents}
+button.tutlink{padding-top:2px;padding-bottom:2px}
 
 .agrid .insall{display:block;margin:0 auto 4px;font-size:12px;min-height:26px;padding:2px 8px;white-space:nowrap}
 .rgroup{margin:14px 0}.rgroup.unplaced{border-left:4px solid var(--acc);padding-left:10px}.rgh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-bottom:6px}.rgh b{font-size:17px}.rgh .btn{margin-left:auto}.whos{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.who{display:inline-flex;align-items:center;gap:2px;background:color-mix(in srgb,var(--blue) 12%,transparent);border-radius:999px;padding:1px 4px 1px 9px;font-size:13px}.who button{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;min-height:24px;padding:0 4px}.whos select{flex:1;min-width:7em;font-size:13px}table.runs tr.dim td{opacity:.35}table.runs td{vertical-align:top}table.runs td select,table.runs td input{width:100%;min-width:0;max-width:100%}.whos select{width:100%}
@@ -478,7 +487,7 @@ let navSide=false;try{navSide=localStorage.getItem('lpw.nav')==='side'}catch(e){
 function header(){revUI();collabUI();viewUI();tutPill();
  $('#showName').textContent=show.name||'Untitled show';$('#meta').textContent=[show.sm&&'Stage manager: '+show.sm,show.venue,show.dates].filter(Boolean).join('  ·  ');
  $('#samp').hidden=!show.sample;$('#undo').disabled=!hist.length;const is=figs();
- $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${l}${k==='check'&&is.length?`<span class="badge">${is.length}</span>`:''}</button>`).join('')+`<button class="navmode" id="navMode">${navSide?'Show pages across the top':'Show pages as a side menu'}</button>`;$('#shell').classList.toggle('side',navSide);
+ $('#tabs').innerHTML='<div class="tablist" role="tablist" aria-label="Pages">'+TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${l}${k==='check'&&is.length?`<span class="badge">${is.length}</span>`:''}</button>`).join('')+'</div>'+`<button class="navmode" id="navMode">${navSide?'Show pages across the top':'Show pages as a side menu'}</button>`;$('#shell').classList.toggle('side',navSide);
  $('#lists').innerHTML=`<datalist id="dl-lx">${show.lx.map(c=>`<option value="${esc(c.n)}">${esc(c.desc)}</option>`).join('')}</datalist><datalist id="dl-sq">${show.sq.map(c=>`<option value="${esc(c.n)}">${esc(c.desc)}</option>`).join('')}</datalist><datalist id="dl-who">${show.rows.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist>`}
 // ---------- top band: the next daily call ----------
 const view=$('#view');
@@ -1310,6 +1319,9 @@ const csvBtn=(key,label)=>`<button class="btn" data-csv="${key}">${label||'Impor
 const csvMatch=(arr,key,v)=>arr.find(x=>low(x[key])===low(v));
 
 // ---------- saving ----------
+// Accessibility: name the empty header cells over button columns, and let the keyboard reach scrolling previews.
+{let a11yT=0;const a11y=()=>{a11yT=0;document.querySelectorAll('th:empty').forEach(t=>{t.innerHTML=`<span class="vh">${t.cellIndex===0?'Select':'Actions'}</span>`});document.querySelectorAll('.pscroll:not([tabindex])').forEach(e=>{e.tabIndex=0;e.setAttribute('role','region');e.setAttribute('aria-label','Plot preview (scrolls)')})};
+ new MutationObserver(()=>{if(!a11yT)a11yT=requestAnimationFrame(a11y)}).observe(document.body,{childList:true,subtree:true});a11y()}
 // Date fields. Browsers fire a change for every part of a date typed in (month, day, each digit of the year), and the
 // labs save and redraw on change, which threw the cursor back to the month. So a date is saved once, when you leave the
 // field or press Enter. Years need 4 digits, dates can't run more than 10 years ahead (a typo), and SM Lab keeps them

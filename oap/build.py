@@ -15,13 +15,13 @@ css=L0[L0.index('<style>')+7:L0.index('</style>')]
 css+='''
 /* OAP Lab */
 .bfields.three{grid-template-columns:1fr 1fr 1fr}.bench label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);margin:0}
-.ucat{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.ucat button{font:500 13px Barlow,sans-serif;padding:5px 4px;display:flex;flex-direction:column;align-items:center;line-height:1.15}.ucat button small{font-size:11px;color:var(--mut)}.ucat button[aria-pressed="true"] small{color:inherit}.ucat button.out{opacity:.45}.ucath{grid-column:1/-1;margin:6px 0 0;font:600 11px Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}.ucath:first-child{margin-top:0}.ucnew{grid-column:1/-1;margin-top:6px;font:600 13px Barlow,sans-serif;padding:7px;border:1.5px dashed var(--blue)!important;color:var(--blue);background:transparent}
+.ucat{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.ucat button{font:500 13px Barlow,sans-serif;padding:5px 4px;display:flex;flex-direction:column;align-items:center;line-height:1.15}.ucat button small{font-size:12px;color:var(--mut)}.ucat button[aria-pressed="true"] small{color:inherit}.ucat button.out{opacity:.45}.ucath{grid-column:1/-1;margin:6px 0 0;font:600 12px Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.ucath:first-child{margin-top:0}.ucnew{grid-column:1/-1;margin-top:6px;font:600 13px Barlow,sans-serif;padding:7px;border:1.5px dashed var(--blue)!important;color:var(--blue);background:transparent}
 #u-specName{font-weight:600;font-size:14px}#u-specOpts{display:flex;flex-direction:column;gap:8px}
 #u-selBox{border:1.5px solid var(--blue);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}#u-selBox[hidden]{display:none}#u-selName{font-size:13px;font-weight:600}#u-selEdit{display:flex;flex-direction:column;gap:8px}
 .bstage{grid-area:stage;position:relative;min-height:0;background:#eef1f7;overflow:hidden}#u-stage{position:absolute;inset:0;touch-action:none}#u-stage canvas{display:block;width:100%;height:100%}
 #u-readout{position:absolute;left:10px;top:10px;pointer-events:none;font:500 12px/1.5 Barlow,sans-serif;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:5px 9px;max-width:calc(100% - 20px)}#u-readout.bad{border-color:#c8005a;color:#c8005a}#u-readout:empty{display:none}
 #u-loadErr{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}#u-loadErr[hidden]{display:none}
-.bfoot b.err{color:#c8005a}#u-foot{display:flex;gap:14px}.aud{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font:600 11px Barlow,sans-serif;letter-spacing:.12em;color:var(--mut);pointer-events:none}
+.bfoot b.err{color:#c8005a}#u-foot{display:flex;gap:14px}.aud{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font:600 12px Barlow,sans-serif;letter-spacing:.1em;color:var(--mut);pointer-events:none}
 .planbox{border:1px solid var(--rule);border-radius:10px;background:#fff;padding:8px;margin:8px 0}svg.plan{width:100%;height:auto;max-height:70vh;display:block}svg.plan .pl{cursor:pointer}svg.plan .pl:hover rect,svg.plan .pl:hover circle{stroke:var(--blue);stroke-width:3}
 tr.late td{background:color-mix(in srgb,#c8005a 7%,transparent)}tr.done td{color:var(--mut)}input.cb{width:20px;height:20px;min-height:0}
 table input:not(.cb),table select{width:100%;min-width:5em}
@@ -43,7 +43,7 @@ button.x{border:0;background:none;font-size:20px;line-height:1;color:var(--mut);
 .btop{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 12px;border-bottom:1px solid var(--rule);background:color-mix(in srgb,var(--blue) 5%,var(--bg))}
 .btop .grp{display:flex;gap:4px;align-items:center}.btop .grp span{color:var(--mut);font-size:12px;margin-right:2px}
 .brail{grid-area:rail;overflow-y:auto;padding:12px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:16px}
-.brail h4{font:600 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
+.brail h3{font:600 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
 .bstock{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.bstock button{font:13px var(--mono);padding:6px 4px}.bstock button.wide{grid-column:span 3;text-align:left}
 .bfields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bfields label,.bcut label,.bsel label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);margin:0}
 .bchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.bchips button{font:12px var(--mono);padding:3px 7px;min-height:28px}
@@ -81,9 +81,9 @@ bench='''<section class="plotband band" id="benchBand"><div class="wrap">
    <div class="grp" role="group" aria-label="View"><span>View</span><button data-uview="iso">3D</button><button data-uview="top">Top</button><button data-uview="front">Front</button><button data-uview="left">Left</button><button data-uview="right">Right</button></div>
   </div>
   <aside class="brail"><p class="ronote">Read-only. Click a piece to see what it is.</p>
-   <section class="edit"><h4>Pieces</h4><div class="ucat" id="u-cat"></div></section>
-   <section class="edit"><h4>Next piece</h4><div id="u-specName"></div><div id="u-specOpts"></div></section>
-   <section id="u-selBox" hidden><h4>Selected</h4><div id="u-selName"></div><div id="u-selEdit"></div></section>
+   <section class="edit"><h3>Pieces</h3><div class="ucat" id="u-cat"></div></section>
+   <section class="edit"><h3>Next piece</h3><div id="u-specName"></div><div id="u-specOpts"></div></section>
+   <section id="u-selBox" hidden><h3>Selected</h3><div id="u-selName"></div><div id="u-selEdit"></div></section>
   </aside>
   <div class="bstage"><div id="u-stage"></div><div id="u-readout"></div><span class="aud">AUDIENCE ↓ (front)</span><div id="u-loadErr" hidden>The 3D library didn’t load. Check your connection and reload the page. The ground plan and every other page still work.</div></div>
   <div class="bfoot"><span class="hint" id="u-hint"></span><span id="u-foot"></span></div>

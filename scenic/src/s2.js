@@ -47,7 +47,7 @@ let navSide=false;try{navSide=localStorage.getItem('lpw.nav')==='side'}catch(e){
 function header(){revUI();collabUI();viewUI();tutPill();
  $('#showName').textContent=show.name||'Untitled build';$('#meta').textContent=[show.item,show.designer&&'Design: '+show.designer,show.td&&'TD: '+show.td,show.venue,show.dates].filter(Boolean).join('  ·  ');
  $('#samp').hidden=!show.sample;$('#undo').disabled=!hist.length;const is=figs();
- $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${l}${k==='check'&&is.length?`<span class="badge">${is.length}</span>`:''}</button>`).join('')+`<button class="navmode" id="navMode">${navSide?'Show pages across the top':'Show pages down the side'}</button>`;
+ $('#tabs').innerHTML='<div class="tablist" role="tablist" aria-label="Pages">'+TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${l}${k==='check'&&is.length?`<span class="badge">${is.length}</span>`:''}</button>`).join('')+'</div>'+`<button class="navmode" id="navMode">${navSide?'Show pages across the top':'Show pages down the side'}</button>`;
  document.body.classList.toggle('navside',navSide)}
 // ---------- the bench band ----------
 function readOnly(){return !!(viewLink||rev||(typeof turnBlocked==='function'&&turnBlocked()))}

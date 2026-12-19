@@ -17,7 +17,7 @@ let navSide=false;try{navSide=localStorage.getItem('lpw.nav')==='side'}catch(e){
 function header(){revUI();collabUI();viewUI();tutPill();
  $('#showName').textContent=show.name||'Untitled play';$('#meta').textContent=[show.playwright&&'by '+show.playwright,show.school,show.conference&&show.conference+' One-Act Play',show.director&&'Director: '+show.director].filter(Boolean).join('  ·  ');
  $('#samp').hidden=!show.sample;$('#undo').disabled=!hist.length;const is=figs();
- $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${l}${k==='check'&&is.length?`<span class="badge">${is.length}</span>`:''}</button>`).join('')+`<button class="navmode" id="navMode">${navSide?'Show pages across the top':'Show pages down the side'}</button>`;
+ $('#tabs').innerHTML='<div class="tablist" role="tablist" aria-label="Pages">'+TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${l}${k==='check'&&is.length?`<span class="badge">${is.length}</span>`:''}</button>`).join('')+'</div>'+`<button class="navmode" id="navMode">${navSide?'Show pages across the top':'Show pages down the side'}</button>`;
  document.body.classList.toggle('navside',navSide)}
 function readOnly(){return !!(viewLink||rev||(typeof turnBlocked==='function'&&turnBlocked()))}
 function drawPlot(){if(!STAGE.ok)return;STAGE.setRO(readOnly());STAGE.sync()}
@@ -88,7 +88,7 @@ function customHTML(){const L=show.custom,ro=readOnly(),used=id=>show.rows.filte
  if(ro)return h;
  if(!cEd)return h+`<p class="tool"><button class="btn" id="cedNew">Draw or upload a piece</button></p>`;
  const c=cEd,C=CATS[c.cat],F=(id,l,v)=>`<label>${l}<input id="${id}" value="${esc(v)}"></label>`;
- return h+`<div class="panel" id="cedBox"><h4 style="margin:0 0 8px">${c.isNew?'New piece':'Edit '+esc(c.name)}</h4>
+ return h+`<div class="panel" id="cedBox"><h3 style="margin:0 0 8px">${c.isNew?'New piece':'Edit '+esc(c.name)}</h3>
  <div class="fgrid">${F('cedName','Name',c.name)}<label>Counts as<select id="cedCat">${CUSTOM_CATS.map(k=>`<option value="${k}"${c.cat===k?' selected':''}>${esc(CATS[k].name)}</option>`).join('')}</select></label>${F('cedW','Width',fmtFt(c.w))}${F('cedH','Height',fmtFt(c.h))}${F('cedD','Depth (thickness)',fmtFt(c.d))}<label>Color<input type="color" id="cedColor" value="${c.color}"></label></div>
  <p class="note" style="margin:6px 0">${esc(C.note)}</p>
  <div class="seg" role="group" aria-label="How to make the shape"><button data-cmode="draw" aria-pressed="${c.mode==='draw'}">Draw the shape</button><button data-cmode="img" aria-pressed="${c.mode==='img'}">Upload a picture</button></div>
