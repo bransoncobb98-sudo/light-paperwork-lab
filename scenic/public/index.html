@@ -1,7 +1,11 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Scenic Construction Lab</title>
 <meta property="og:type" content="website"><meta name="description" content="Scenic Lab: build platforms, flats and set pieces in 3D, then print cut lists, purchase lists and build drawings for the scene shop.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
+<style>@font-face{font-family:'Architects Daughter';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/architects-daughter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format('woff2')}
+
 /* VOICE everyday classroom tool, exact like a real electrics shop
    IDEA a hand-drafted light plot on diazo whiteprint, with its paperwork stacked behind it
    PICTURE the live light plot: each pipe with its instruments drawn in their gel colour, channel circles above
@@ -349,7 +353,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:color-mix(in srgb,var(--blu
 </div></section>
 <div class="shell" id="shell"><nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
 <main class="band"><div class="wrap" id="view"></div></main></div>
-<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
+<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#terms">Terms</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
 <div id="lists" hidden></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <dialog id="delDlg"><div class="dlg">
@@ -380,7 +384,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:color-mix(in srgb,var(--blu
  <p class="err" id="sinErr" aria-live="polite"></p>
  <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn" id="sinClose">Not now</button></div>
 </div></dialog>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -1038,7 +1042,7 @@ function renderDraw(){const one=v=>BENCH.ok?BENCH.snapshot(v,900,600):'';
  view.innerHTML=H2('Build drawings','Four views of the build for the shop: an overview and three straight-on views. Print them with the cut list for whoever is building it.')+
  `<div class="tool"><button class="btn pri" data-x="drawings">Print build drawings</button><button class="btn" data-x="cut">Print cut list</button></div>`+
  (!show.rows.length?'<p class="empty">Build something first.</p>':!BENCH.ok?'<p class="err">This browser can’t draw in 3D, so there are no pictures to show.</p>':
-  `<p><b>Overall size:</b> ${esc(overallText())} (width × depth × height)</p><div class="dviews">${[['iso','Overview'],['front','Front'],['top','Top'],['side','Side']].map(([v,l])=>`<figure><img src="${one(v)}" alt="${l} view"><figcaption>${l}</figcaption></figure>`).join('')}</div>`)}
+  `<p><b>Overall size:</b> ${esc(overallText())} (width × depth × height)</p><div class="dviews">${[['iso','Overview'],['front','Front'],['top','Top'],['side','Side']].map(([v,l])=>`<figure><img src="${esc(one(v))}" alt="${l} view"><figcaption>${l}</figcaption></figure>`).join('')}</div>`)}
 // saved parts: reusable assemblies kept in this browser
 const PARTKEY='lps.parts';
 let parts=[];try{const d=JSON.parse(localStorage.getItem(PARTKEY)||'[]');if(Array.isArray(d))parts=d.filter(x=>x&&typeof x.id==='string'&&Array.isArray(x.pieces)).map(x=>({id:x.id,name:S1(x.name,80),pieces:cleanPieces(x.pieces),t:+x.t||0}))}catch(e){}
@@ -1081,7 +1085,7 @@ function printHTML(x){
  if(x==='cut')return page('cut list','portrait',headP('Cut list')+cutTable()+(show.notes?`<h2>Build notes</h2><div class="box">${esc(show.notes).replace(/\n/g,'<br>')}</div>`:''));
  if(x==='buy')return page('purchase list','portrait',headP('Purchase list')+buyTable());
  if(x==='drawings'){const im=v=>BENCH.ok?BENCH.snapshot(v,1200,800):'';
-  return page('build drawings','landscape',headP('Build drawings')+`<p><b>Overall:</b> ${esc(overallText())} (width × depth × height) · ${show.rows.length} pieces</p><div class="views">${[['iso','Overview'],['front','Front'],['top','Top'],['side','Side']].map(([v,l])=>`<figure><img src="${im(v)}" alt=""><figcaption>${l}</figcaption></figure>`).join('')}</div>`+
+  return page('build drawings','landscape',headP('Build drawings')+`<p><b>Overall:</b> ${esc(overallText())} (width × depth × height) · ${show.rows.length} pieces</p><div class="views">${[['iso','Overview'],['front','Front'],['top','Top'],['side','Side']].map(([v,l])=>`<figure><img src="${esc(im(v))}" alt=""><figcaption>${l}</figcaption></figure>`).join('')}</div>`+
    `<div class="pb">${headP('Cut list')}${cutTable()}${show.notes?`<h2>Build notes</h2><div class="box">${esc(show.notes).replace(/\n/g,'<br>')}</div>`:''}</div>`)}
  if(x==='cutsheets')return page('cut sheets','portrait',coPrint());
  return ''}
@@ -1122,7 +1126,7 @@ document.addEventListener('click',async e=>{
  if(t.id==='acctDel'){$('#acctMenu').open=false;$('#delConfirm').value='';$('#delErr').textContent='';try{$('#delDlg').showModal()}catch(x){$('#delDlg').setAttribute('open','')}$('#delConfirm').focus();return}
  if(t.id==='delCancel'){$('#delDlg').close();return}
  if(t.id==='delGo'){t.disabled=true;try{await api('DELETE','/me',{confirm:$('#delConfirm').value});$('#delDlg').close();signedOut('Your account was deleted, along with everything saved to it.')}catch(err){$('#delErr').textContent=err.message}t.disabled=false;return}
- if(t.id==='signoutBtn'){$('#acctMenu').open=false;await push();try{await api('POST','/auth/logout')}catch(err){}signedOut();return}
+ if(t.id==='signoutBtn'||t.id==='signoutAll'){$('#acctMenu').open=false;await push();try{await api('POST',t.id==='signoutAll'?'/auth/logout-all':'/auth/logout')}catch(err){}signedOut();if(t.id==='signoutAll')status('Signed out on every device');return}
  if(t.id==='undo')return undo();
  if(t.dataset.open){openShow(lib[t.dataset.open]);status('Opened');return}
  if(t.id==='newShow'){const s=blankShow();if(acct.user)s.owner=acct.user.id;lib[s.id]=s;openShow(s);tab='show';save();renderAll();$('#s-name').focus();$('#s-name').select();return}
@@ -1818,8 +1822,8 @@ show=newest()||sample();if(!newest()){try{if(!localStorage.getItem('lpw.tut'))ta
 renderAll();
 status(mine().length?'Opened your last build':'Sample build loaded');
 if(API){(async()=>{
- const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code');
- if(pe||pc)history.replaceState(null,'',location.pathname+location.hash);
+ const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code'),pt=sp.get('t');
+ if(pe||pc||pt)history.replaceState(null,'',location.pathname+location.hash);
  const vt=sp.get('view');if(vt)openViewLink(vt);
  const op=sp.get('open'),nw=sp.get('new'),tb=sp.get('tab');if(op||nw||tb){try{const u=new URL(location.href);['open','new','tab'].forEach(k=>u.searchParams.delete(k));history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
  const land=()=>{if(op){if(lib[op]){if(lib[op]!==show)openShow(lib[op])}else status('That show isn’t in your account on this site')}if(nw){const s=blankShow();if(acct.user)s.owner=acct.user.id;lib[s.id]=s;openShow(s);tab='show';save();renderAll();const n=$('#s-name');if(n){n.focus();n.select()}}if(tb==='class'&&acct.user){tab='class';header();renderTab()}};
@@ -1830,7 +1834,7 @@ if(API){(async()=>{
  if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}acctUI();await syncAll();if(rvp)openReviewParam(rvp);else land()}catch(e){if(e.status!==401){acctUI();status('Couldn’t reach your account; working on this device')}}}
  else{acctUI();if(cfg&&(cfg.google_client_id||cfg.email))status(mine().length?'Saved on this device · sign in to save to an account':'Sign in to save shows to your account');land()}
  if(rvp&&!acct.user){try{sessionStorage.setItem('lpw.rv',rvp)}catch(e){}openSignin();status('Sign in to open that turn-in')}
- if(pe&&pc&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',{email:pe,code:pc}))}
+ if(pe&&(pc||pt)&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;if(pc)$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',pt?{email:pe,token:pt}:{email:pe,code:pc}))}
 })()}
 else if(!inClaude)status(mine().length?'Saved on this device':'Your work saves on this device');
 if(inClaude)(async()=>{

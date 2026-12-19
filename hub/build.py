@@ -45,14 +45,13 @@ label.pck2{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:1
 '''
 html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Design &amp; Paperwork Labs</title>
 <meta name="description" content="Free theatre design and paperwork tools for students and teachers: Light Lab, Sound Lab, Props Lab, SM Lab and Costume Lab, with your recent projects and classes in one place.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>{css}</style></head><body>
 <header class="top band"><div class="wrap">
  <div class="tbar">
   <div><p class="app">Free for any teacher or theatre student</p><h1>Theatre Design &amp; Paperwork Labs</h1><p class="lead2">Seven free labs for lighting, sound, props, stage management, costumes, scenic construction and UIL One-Act Play, plus a shared inventory for your whole theatre. One account works in all of them.</p></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
-   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button></div></details>
+   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button><button id="signoutAll">Sign out on every device</button></div></details>
   </div>
  </div>
 </div></header>
@@ -153,7 +152,6 @@ IMPORT='<div class="callout"><b>Every cue sheet comes in with one click.</b> SM 
 LABURL=lambda k:'https://'+[f[3] for f in FEAT if f[0]==k][0]+'/'
 feat=f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Features · Theatre Design &amp; Paperwork Labs</title>
 <meta name="description" content="Everything Light Lab, Sound Lab, Props Lab, SM Lab and Costume Lab can do: free theatre design and stage management paperwork for students and teachers.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>{css}
 .fnav{{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 6px}}.fnav a{{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--lc);color:var(--lc);border-radius:999px;padding:4px 12px 4px 8px;font-weight:600;text-decoration:none;background:var(--bg)}}
 .flab{{border:1px solid var(--rule);border-top:6px solid var(--lc);border-radius:16px;background:var(--bg);padding:18px 20px;margin:20px 0;scroll-margin-top:12px}}
@@ -249,7 +247,6 @@ import re as _re, json as _json
 faqld=_json.dumps({'@context':'https://schema.org','@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':_re.sub('<[^>]+>','',a)}} for _,_,qs in FAQ for q,a in qs]},ensure_ascii=False)
 faqp=f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FAQ · Theatre Design &amp; Paperwork Labs</title>
 <meta name="description" content="Answers to common questions about the free theatre labs: accounts, saving, classes and grading, LMS connections, OAP Lab, privacy and help.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script type="application/ld+json">{faqld}</script>
 <style>{css}
 .app a{{color:inherit}}.fqnav{{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 4px}}.fqnav a{{border:1.5px solid var(--blue);color:var(--blue);border-radius:999px;padding:4px 12px;font-weight:600;text-decoration:none;background:var(--bg)}}
@@ -333,6 +330,7 @@ table.totals{width:auto;min-width:300px;margin:12px 0 0 auto}table.totals td{pad
 .kitl{color:var(--blue)!important}
 .lmini{gap:.04in;padding:.03in .06in}.lmini b{font-size:9pt}.lmini .ln1{font-size:6.5pt;font-weight:500}.lb .mb{display:grid;justify-items:center;width:100%}.lb .mb b{font-size:8pt}.lb svg+small,.lb div>svg{margin:1px 0}
 .lb.cut{outline:1px dashed #999;outline-offset:-1px}.htag{padding-left:.5in}.htag .hole{position:absolute;left:.18in;top:50%;width:.18in;height:.18in;margin-top:-.09in;border:1px solid #888;border-radius:50%}
+.linkbtn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:0}.linkbtn:hover{text-decoration:underline}.sigtyped{font-size:14px;margin-top:-4px}
 .empty{margin-top:14px}@media(max-width:640px){.dchips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.dchip{flex:none}.orgbar .tool{width:100%}}.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .lead3{max-width:50em;margin:16px 0 0}.dorg.pubc{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--mut);font-size:14px;margin-top:8px}.dorg.pubc b{display:none}.rate{color:var(--ink)}
 .pdoc.onscreen{margin:10px 0 0;max-width:100%;box-shadow:0 2px 10px #0002;border:1px solid var(--rule)}.signbox{margin-top:14px;max-width:8.5in}.signbox .ck{align-items:flex-start;min-height:0;margin:6px 0}.signbox .ck input{margin-top:3px}
@@ -352,13 +350,12 @@ table.totals{width:auto;min-width:300px;margin:12px 0 0 auto}table.totals td{pad
 invjs=open(os.path.join(ROOT,'hub','src','qr.js')).read()+'\n'+open(os.path.join(ROOT,'hub','src','c128.js')).read()+'\n'+open(os.path.join(ROOT,'shared','invfit.js')).read()+'\n'+open(os.path.join(ROOT,'shared','csv.js')).read()+'\n'+dguard+'\n'+''.join(open(os.path.join(ROOT,'hub','src',f)).read()+'\n' for f in ['inv1.js','inv2.js','inv3.js'])
 invhtml=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Inventory · Theatre Design &amp; Paperwork Labs</title>
 <meta name="description" content="A free inventory for school and community theatres: costumes, props, furniture, scenic stock, lighting, sound, rigging, wigs and tools, with QR labels, checkouts, rentals with signed online agreements, borrowing and invoices.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>{invcss}</style><style id="pvPages"></style></head><body>
 <header class="top band"><div class="wrap"><div class="tbar">
   <div><p class="app" id="hApp"><a href="./" style="color:inherit">← All labs</a></p><h1 id="hTitle">Theatre Inventory</h1></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
-   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button></div></details>
+   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button><button id="signoutAll">Sign out on every device</button></div></details>
   </div></div></div></header>
 <main class="band"><div class="wrap" id="main"></div></main>
 {foot}
@@ -374,3 +371,6 @@ invhtml=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta nam
 </body></html>'''
 open(os.path.join(ROOT,'hub','public','inventory.html'),'w').write(invhtml)
 print('built inventory',len(invhtml))
+
+import sys; sys.path.insert(0,os.path.join(ROOT,'shared')); import sitekit
+print('csp hashes',sitekit.finish(os.path.join(ROOT,'hub','public')))

@@ -136,8 +136,10 @@ evs=(open(D+'c3.js').read()+'\n'+open(os.path.join(ROOT,'shared','forms.js')).re
 js=pro+open(D+'c1.js').read()+'\n'+state+open(D+'c2.js').read()+'\n'+evs+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+psvc+'\n'+boot
 html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Costume Design &amp; Paperwork Lab</title>
 <meta property="og:type" content="website"><meta name="description" content="Costume Lab: characters and looks, costume plots and color stories, piece lists, measurements, fittings, quick-change plots, budgets with receipts, and a Thespy costume design packet for theatre students.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>'''+css+'</style></head><body>\n'+body+'\n<script>\n{\n'+js+'\n}\n</script>\n</body></html>\n'
 os.makedirs(os.path.join(ROOT,'costume','public'),exist_ok=True)
 open(os.path.join(ROOT,'costume','public','index.html'),'w').write(html)
 print('built',len(html))
+
+import sys; sys.path.insert(0,os.path.join(ROOT,'shared')); import sitekit
+print('csp hashes',sitekit.finish(os.path.join(ROOT,'costume','public')))

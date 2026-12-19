@@ -70,7 +70,7 @@ function renderDraw(){const one=v=>BENCH.ok?BENCH.snapshot(v,900,600):'';
  view.innerHTML=H2('Build drawings','Four views of the build for the shop: an overview and three straight-on views. Print them with the cut list for whoever is building it.')+
  `<div class="tool"><button class="btn pri" data-x="drawings">Print build drawings</button><button class="btn" data-x="cut">Print cut list</button></div>`+
  (!show.rows.length?'<p class="empty">Build something first.</p>':!BENCH.ok?'<p class="err">This browser can’t draw in 3D, so there are no pictures to show.</p>':
-  `<p><b>Overall size:</b> ${esc(overallText())} (width × depth × height)</p><div class="dviews">${[['iso','Overview'],['front','Front'],['top','Top'],['side','Side']].map(([v,l])=>`<figure><img src="${one(v)}" alt="${l} view"><figcaption>${l}</figcaption></figure>`).join('')}</div>`)}
+  `<p><b>Overall size:</b> ${esc(overallText())} (width × depth × height)</p><div class="dviews">${[['iso','Overview'],['front','Front'],['top','Top'],['side','Side']].map(([v,l])=>`<figure><img src="${esc(one(v))}" alt="${l} view"><figcaption>${l}</figcaption></figure>`).join('')}</div>`)}
 // saved parts: reusable assemblies kept in this browser
 const PARTKEY='lps.parts';
 let parts=[];try{const d=JSON.parse(localStorage.getItem(PARTKEY)||'[]');if(Array.isArray(d))parts=d.filter(x=>x&&typeof x.id==='string'&&Array.isArray(x.pieces)).map(x=>({id:x.id,name:S1(x.name,80),pieces:cleanPieces(x.pieces),t:+x.t||0}))}catch(e){}
@@ -113,7 +113,7 @@ function printHTML(x){
  if(x==='cut')return page('cut list','portrait',headP('Cut list')+cutTable()+(show.notes?`<h2>Build notes</h2><div class="box">${esc(show.notes).replace(/\n/g,'<br>')}</div>`:''));
  if(x==='buy')return page('purchase list','portrait',headP('Purchase list')+buyTable());
  if(x==='drawings'){const im=v=>BENCH.ok?BENCH.snapshot(v,1200,800):'';
-  return page('build drawings','landscape',headP('Build drawings')+`<p><b>Overall:</b> ${esc(overallText())} (width × depth × height) · ${show.rows.length} pieces</p><div class="views">${[['iso','Overview'],['front','Front'],['top','Top'],['side','Side']].map(([v,l])=>`<figure><img src="${im(v)}" alt=""><figcaption>${l}</figcaption></figure>`).join('')}</div>`+
+  return page('build drawings','landscape',headP('Build drawings')+`<p><b>Overall:</b> ${esc(overallText())} (width × depth × height) · ${show.rows.length} pieces</p><div class="views">${[['iso','Overview'],['front','Front'],['top','Top'],['side','Side']].map(([v,l])=>`<figure><img src="${esc(im(v))}" alt=""><figcaption>${l}</figcaption></figure>`).join('')}</div>`+
    `<div class="pb">${headP('Cut list')}${cutTable()}${show.notes?`<h2>Build notes</h2><div class="box">${esc(show.notes).replace(/\n/g,'<br>')}</div>`:''}</div>`)}
  if(x==='cutsheets')return page('cut sheets','portrait',coPrint());
  return ''}

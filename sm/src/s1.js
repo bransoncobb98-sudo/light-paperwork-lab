@@ -5,7 +5,7 @@ const S1=(v,n)=>String(v??'').slice(0,n||200);
 // costume measurements an SM can collect on the conflict or contact form, for the costume team (same as Costume Lab)
 const SM_MEAS=[['height','Height'],['chest','Chest / bust'],['under','Under bust'],['waist','Waist'],['hips','Hips'],['neck','Neck'],['shoulder','Shoulder width'],['sleeve','Sleeve (center back to wrist)'],['nape','Nape to waist'],['inseam','Inseam'],['outseam','Outseam'],['girth','Girth'],['head','Head'],['shoe','Shoe size'],['shirt','Shirt size'],['pants','Pants size'],['dress','Dress / suit size'],['notes','Allergies, needs, notes']];
 const arr=(a,f,n)=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object').slice(0,n||800).map(f);
-const IMG=v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(v)?v:'';
+const IMG=v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:'';
 const isoD=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
 const today=()=>isoD(new Date());
 const fmtDay=d=>{if(!d)return '';const x=new Date(d+'T12:00');return isNaN(x)?d:x.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})};

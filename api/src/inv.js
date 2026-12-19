@@ -14,7 +14,7 @@ const MEAS = ['chest', 'waist', 'hip', 'inseam', 'neck', 'sleeve', 'girth', 'len
 const MAX_ITEMS = 6000, MAX_PHOTOS = 4, MAX_IMG = 450_000, MAX_THUMB = 40_000, MAX_DB_PHOTO_BYTES = 40_000_000;
 
 export function makeInv(H) {
-  const { json, bad, need, clean, cleanML, rid, parseJ, body, newCode, ipLimit } = H;
+  const { json, bad, need, clean, cleanML, rid, parseJ, body, newCode, ipLimit, guessCheck } = H;
   const now = () => Date.now();
   const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
   const num = (v, lo = 0, hi = 1e7) => { const n = Math.round(Number(String(v ?? '').replace(/[$,]/g, '')) * 100) / 100; return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : 0; };
@@ -101,7 +101,7 @@ export function makeInv(H) {
   }
   const itemOut = (r, role) => { const d = parseJ(r.data, {}); if (RANK[role] < 1) { delete d.priv; delete d.cost; } return { id: r.id, tag: r.tag, dept: r.dept, name: r.name, qty: r.qty, state: r.state, public: !!r.public, data: d, updated: r.updated }; };
   const rentalOut = r => ({ id: r.id, num: r.num, kind: r.kind, status: r.status, token: r.token, data: parseJ(r.data, {}), sig: sigOut(parseJ(r.sig, null), true), lsig: sigOut(parseJ(r.lsig, null), true), created: r.created, updated: r.updated });
-  const sigOut = (s, full) => s ? Object.assign({ name: s.name, at: s.at, img: s.img, hash: s.hash }, s.email ? { email: s.email } : {}, full ? { ip: s.ip, ua: s.ua, by: s.by } : {}) : null;
+  const sigOut = (s, full) => s ? Object.assign({ name: s.name, at: s.at, img: s.img, hash: s.hash, typed: !!s.typed }, s.email ? { email: s.email } : {}, full ? { ip: s.ip, ua: s.ua, by: s.by } : {}) : null;
   const invoiceOut = r => { const d = parseJ(r.data, {}); return { id: r.id, num: r.num, rental_id: r.rental_id, status: r.status, token: r.token, data: d, totals: totals(Object.assign({ lines: [], pays: [] }, d)), created: r.created, updated: r.updated }; };
   async function getItem(env, o, id) { const r = await env.DB.prepare('SELECT * FROM inv_items WHERE id=? AND org_id=?').bind(clean(id, 40), o.id).first(); if (!r) bad('That item isn’t in this inventory any more.', 404); return r; }
   async function logIt(env, o, item, u, what) { await env.DB.prepare('INSERT INTO inv_log (org_id,item_id,at,who,what) VALUES (?,?,?,?,?)').bind(o.id, item, now(), clean(u && (u.name || String(u.email || '').split('@')[0]) || u, 80), clean(what, 400)).run(); }
@@ -160,7 +160,7 @@ export function makeInv(H) {
     if (seg[1] === 'p' && seg[2] && m === 'GET') { const t = /\.t$/.test(seg[2]); return servePhoto(env, seg[2].replace(/\.t$/, ''), t); }
     if (seg[1] === 'pub' && seg[2]) {
       const o = await env.DB.prepare('SELECT * FROM inv_orgs WHERE pub=?').bind(clean(seg[2], 12).toUpperCase()).first();
-      if (!o) bad('This catalog isn’t open. Check the link with the theatre.', 404);
+      if (!o) { await (await guessCheck(env, req, 'catalog', 60))(); bad('This catalog isn’t open. Check the link with the theatre.', 404); }
       const set = parseJ(o.settings, {});
       if (seg.length === 3 && m === 'GET') {
         const rows = (await env.DB.prepare("SELECT * FROM inv_items WHERE org_id=? AND public=1 AND state='ok' ORDER BY dept,name LIMIT 6000").bind(o.id).all()).results;
@@ -202,7 +202,7 @@ export function makeInv(H) {
         if (!b.agree) bad('Tick the box to agree to the terms.');
         if (name.length < 2) bad('Type your full name.');
         const img = b.img ? dataUrl(b.img, 120_000) : null; if (!img || img.type !== 'image/png') bad('Sign in the box with your finger or mouse.');
-        const sig = { name, email: email(b.email), img: `data:image/png;base64,${img.b64}`, at: now(), ip: clean(req.headers.get('CF-Connecting-IP') || '', 60), ua: clean(req.headers.get('User-Agent') || '', 300), hash: await hash(agreed(r, d)) };
+        const sig = { name, email: email(b.email), img: `data:image/png;base64,${img.b64}`, typed: !!b.typed, at: now(), ip: clean(req.headers.get('CF-Connecting-IP') || '', 60), ua: clean(req.headers.get('User-Agent') || '', 300), hash: await hash(agreed(r, d)) };
         const ok = await env.DB.prepare("UPDATE inv_rentals SET sig=?,status='signed',updated=? WHERE id=? AND status='sent'").bind(JSON.stringify(sig), now(), r.id).run();
         if (!ok.meta.changes) bad('This agreement changed while you were signing. Reload the page.', 409);
         const ro = await env.DB.prepare('SELECT * FROM inv_orgs WHERE id=?').bind(r.org_id).first();
@@ -304,7 +304,8 @@ export function makeInv(H) {
     }
     if (seg[1] === 'join' && m === 'POST') {
       const b = await body(req), code = clean(b.code, 12).toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const o = await env.DB.prepare('SELECT * FROM inv_orgs WHERE code=?').bind(code).first(); if (!o) bad('No inventory has that code. Check it with your teacher or manager.', 404);
+      const miss = await guessCheck(env, req, 'join', 30);
+      const o = await env.DB.prepare('SELECT * FROM inv_orgs WHERE code=?').bind(code).first(); if (!o) { await miss(); bad('No inventory has that code. Check it with your teacher or manager.', 404); }
       const had = await env.DB.prepare('SELECT role FROM inv_members WHERE org_id=? AND user_id=?').bind(o.id, u.id).first();
       if (!had) { const n = (await env.DB.prepare('SELECT COUNT(*) n FROM inv_members WHERE org_id=?').bind(o.id).first()).n; if (n >= 300) bad('This inventory’s team is full.'); await env.DB.prepare('INSERT INTO inv_members (org_id,user_id,role,joined) VALUES (?,?,?,?)').bind(o.id, u.id, 'viewer', now()).run(); }
       return json({ org: await detail(env, o, had ? had.role : 'viewer', u), already: !!had });
@@ -321,7 +322,8 @@ export function makeInv(H) {
       sql += ' ORDER BY name LIMIT 400';
       const rows = (await env.DB.prepare(sql).bind(...args).all()).results;
       const role = Object.fromEntries(ms.map(x => [x.id, x.role]));
-      const items = rows.map(r => { const d = parseJ(r.data, {}), pick = {}; for (const k of ['cat', 'size', 'cut', 'period', 'color', 'fabric', 'loc', 'cond', 'dims', 'mat', 'style', 'desc', 'val', 'm', 'mfr', 'model']) if (d[k] != null) pick[k] = d[k];
+      const pubText = r => { const d = parseJ(r.data, {}); delete d.priv; delete d.cost; delete d.outs; delete d.maint; return (r.name + ' ' + r.tag + ' ' + JSON.stringify(d)).toLowerCase(); };
+      const items = rows.filter(r => words.every(w => pubText(r).includes(w))).map(r => { const d = parseJ(r.data, {}), pick = {}; for (const k of ['cat', 'size', 'cut', 'period', 'color', 'fabric', 'loc', 'cond', 'dims', 'mat', 'style', 'desc', 'val', 'm', 'mfr', 'model']) if (d[k] != null) pick[k] = d[k];
         return { id: r.id, org: r.org_id, tag: r.tag, dept: r.dept, name: r.name, qty: r.qty, avail: Math.max(0, avail(r, d)), data: pick, photo: (d.photos || [])[0] || '', out: (d.outs || []).map(x => ({ to: x.to, due: x.due, qty: x.qty })) }; });
       return json({ orgs: ms.map(x => ({ id: x.id, name: x.name, role: x.role })), items });
     }
@@ -563,7 +565,7 @@ export function makeInv(H) {
       if (act === 'countersign' && m === 'POST') {
         const b = await B(), name = clean(b.name, 120); if (name.length < 2) bad('Type your full name.');
         const img = b.img ? dataUrl(b.img, 120_000) : null; if (!img || img.type !== 'image/png') bad('Sign in the box first.');
-        const s = { name, img: `data:image/png;base64,${img.b64}`, at: now(), by: u.id, ip: clean(req.headers.get('CF-Connecting-IP') || '', 60), hash: await hash(agreed(r, old)) };
+        const s = { name, img: `data:image/png;base64,${img.b64}`, typed: !!b.typed, at: now(), by: u.id, ip: clean(req.headers.get('CF-Connecting-IP') || '', 60), hash: await hash(agreed(r, old)) };
         await env.DB.prepare('UPDATE inv_rentals SET lsig=?,updated=? WHERE id=?').bind(JSON.stringify(s), now(), r.id).run(); return again();
       }
       if (act === 'out' && m === 'POST') {

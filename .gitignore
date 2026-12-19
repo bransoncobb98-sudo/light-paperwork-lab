@@ -2,3 +2,8 @@ node_modules/
 .wrangler/
 .dev.vars
 .DS_Store
+
+# built by */build.py
+*/public/fonts/
+*/public/vendor/
+*/public/_headers

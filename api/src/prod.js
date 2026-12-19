@@ -54,7 +54,14 @@ export function makeProd(H) {
       const r = (await env.DB.prepare(`SELECT DISTINCT s.id,s.app,s.name,s.data,s.updated,s.user_id,u.name uname,u.email uemail,p.name pname FROM production_members pm JOIN production_shows ps ON ps.production_id=pm.production_id
         JOIN shows s ON s.id=ps.show_id JOIN productions p ON p.id=pm.production_id JOIN users u ON u.id=s.user_id WHERE pm.user_id=? AND s.app=? AND s.user_id<>?`).bind(u.id, app, u.id).all()).results;
       const seen = new Set();
-      return json({ shows: r.filter(x => !seen.has(x.id) && seen.add(x.id)).map(x => Object.assign(parseJ(x.data, {}), { id: x.id, app: appOf(x.app), name: clean(x.name, 200), updated: x.updated, _prod: { production: x.pname, owner: x.uname || String(x.uemail || '').split('@')[0] } })) });
+      // the team sees the show's work, not the private details of the people in it
+      const scrub = (app, sh) => {
+        if (app !== 'sm') return sh;
+        const priv = new Set((Array.isArray(sh.ccols) ? sh.ccols : []).filter(k => k && k.priv !== 0).map(k => k.id));
+        if (Array.isArray(sh.rows)) sh.rows = sh.rows.map(c => ({ ...c, email: '', phone: '', ec: '', ecp: '', cx: Object.fromEntries(Object.entries(c && c.cx && typeof c.cx === 'object' ? c.cx : {}).filter(([k]) => !priv.has(k))) }));
+        sh.dist = []; sh.sent = []; sh.cans = {}; return sh;
+      };
+      return json({ shows: r.filter(x => !seen.has(x.id) && seen.add(x.id)).map(x => Object.assign(scrub(appOf(x.app), parseJ(x.data, {})), { id: x.id, app: appOf(x.app), name: clean(x.name, 200), updated: x.updated, _prod: { production: x.pname, owner: x.uname || String(x.uemail || '').split('@')[0] } })) });
     }
     // the production a show is linked to, and its department budget (the labs show it next to their budget)
     if (seg[1] === 'for-show' && m === 'GET') {
@@ -67,7 +74,8 @@ export function makeProd(H) {
     if (seg[1] === 'join' && m === 'POST') {
       const b = await body(req), code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (code.length !== 6) bad('Production codes are 6 letters and numbers.');
-      const p = await env.DB.prepare('SELECT * FROM productions WHERE code=?').bind(code).first(); if (!p) bad('No production has that code. Check it with your technical director.', 404);
+      const miss = await H.guessCheck(env, req, 'join', 30);
+      const p = await env.DB.prepare('SELECT * FROM productions WHERE code=?').bind(code).first(); if (!p) { await miss(); bad('No production has that code. Check it with your technical director.', 404); }
       const k = await env.DB.prepare('SELECT COUNT(*) n FROM production_members WHERE production_id=?').bind(p.id).first(); if (k.n >= 150) bad('This production’s team is full.', 409);
       const had = await memberOf(env, p.id, u);
       if (!had) await env.DB.prepare("INSERT INTO production_members (production_id,user_id,role,dept,joined) VALUES (?,?,'member',?,?)").bind(p.id, u.id, DEPTS.includes(b.dept) ? b.dept : '', Date.now()).run();

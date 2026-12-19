@@ -180,7 +180,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(t.id==='sinClose'){$('#signin').close();return}
  if(t.id==='emSend'){const em=$('#em').value.trim();$('#sinErr').textContent='Sending…';t.disabled=true;try{const d=await api('POST','/auth/email/start',{email:em,app:APP});$('#codeRow').hidden=false;$('#sinErr').textContent=d.dev_code?'Test mode code: '+d.dev_code:'Check your email for a 6-digit code (look in spam too).';$('#emCode').focus()}catch(err){$('#sinErr').textContent=err.message}setTimeout(()=>{t.disabled=false},2000);return}
  if(t.id==='emVerify'){finishSignin(api('POST','/auth/email/verify',{email:$('#em').value.trim(),code:$('#emCode').value.trim()}));return}
- if(t.id==='signoutBtn'){$('#acctMenu').open=false;try{await api('POST','/auth/logout')}catch(x){}signedOut('Signed out');return}
+ if(t.id==='signoutBtn'||t.id==='signoutAll'){$('#acctMenu').open=false;try{await api('POST',t.id==='signoutAll'?'/auth/logout-all':'/auth/logout')}catch(x){}signedOut(t.id==='signoutAll'?'Signed out on every device':'Signed out');return}
  if(await gcAct(t))return;
  if(await ltiAct(t))return;
  if(await prodAct(t))return;
@@ -222,7 +222,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.psel){t.che
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')return;if(t.id==='em')$('#emSend').click();if(t.id==='emCode')$('#emVerify').click();if(t.id==='joinCode')$('#joinBtn').click();if(t.id==='newCls')$('#newClsBtn').click();if(t.id==='fcode')$('#fcodeGo').click()});
 // ---------- boot ----------
 render();
-(async()=>{if(!API){status('');return}const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code'),fk=sp.get('f');if(pe||pc)history.replaceState(null,'',location.pathname);if(fk)openForm(fk);
+(async()=>{if(!API){status('');return}const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code'),pt=sp.get('t'),fk=sp.get('f');if(pe||pc||pt)history.replaceState(null,'',location.pathname);if(fk)openForm(fk);
  const pc0=sp.get('prod');if(pc0){try{sessionStorage.setItem('lpw.prod',pc0)}catch(e){}history.replaceState(null,'',location.pathname)}
  const jc=sp.get('join'),ja=sp.get('a');if(jc){try{sessionStorage.setItem('lpw.join',JSON.stringify({code:jc,a:ja||''}))}catch(e){}history.replaceState(null,'',location.pathname)}
  try{cfg=await (await fetch(API+'/config')).json()}catch(e){cfg=null}
@@ -230,7 +230,7 @@ render();
  if(!acct.token&&!sp.get('sso')&&(()=>{try{return sessionStorage.getItem('lpw.join')}catch(e){return null}})()){status('Sign in to join your class');setTimeout(openSignin,300)}
  const so=sp.get('sso');if(so){history.replaceState(null,'',location.pathname);await ltiSso(so)}
  if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}await loadAll();await ltiGo()}catch(e){if(e.status!==401)status('Couldn’t reach your account right now')}}
- if(pe&&pc&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',{email:pe,code:pc}))}})();
+ if(pe&&(pc||pt)&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;if(pc)$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',pt?{email:pe,token:pt}:{email:pe,code:pc}))}})();
 
 // ---------- print paperwork from many shows at once ----------
 function printPanelHTML(){if(!recent||!recent.length)return '';

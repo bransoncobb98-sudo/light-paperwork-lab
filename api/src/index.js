@@ -2,7 +2,7 @@
 // Runs as a Cloudflare Worker with a D1 database bound as DB.
 
 const DAY = 86400000;
-const SESSION_DAYS = 60;
+const SESSION_DAYS = 30; // sliding: each day of use pushes it back
 const CODE_MINUTES = 15;
 const MAX_SHOW_BYTES = 1_900_000;
 const MAX_VENUE_BYTES = 400_000;
@@ -13,7 +13,7 @@ import { makeProd } from './prod.js';
 import { makeInv } from './inv.js';
 let prodRoute;
 let invRoute;
-const inv = () => invRoute = invRoute || makeInv({ json, bad, need, clean, cleanML, rid, parseJ, body, newCode, ipLimit });
+const inv = () => invRoute = invRoute || makeInv({ json, bad, need, clean, cleanML, rid, parseJ, body, newCode, ipLimit, guessCheck });
 let ltiRoute;
 export default {
   async scheduled(event, env, ctx) {
@@ -68,10 +68,14 @@ async function route(req, env) {
     const t = bearer(req); if (t) await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha(t)).run();
     return json({ ok: true });
   }
+  if (p === '/auth/logout-all' && m === 'POST') {
+    const u = await need(req, env); await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(u.id).run();
+    return json({ ok: true });
+  }
   if (p === '/feedback' && m === 'POST') return feedback(req, env);
   if (seg[0] === 'f' && seg.length === 2) return publicForm(req, env, seg[1], m);
   if (seg[0] === 'forms') return formRoutes(req, env, url, seg, m);
-  if (seg[0] === 'productions') { prodRoute = prodRoute || makeProd({ json, bad, need, clean, cleanML, rid, parseJ, body, newCode, showAccess, appOf }); return prodRoute(req, env, url, seg, m); }
+  if (seg[0] === 'productions') { prodRoute = prodRoute || makeProd({ json, bad, need, clean, cleanML, rid, parseJ, body, newCode, showAccess, appOf, guessCheck }); return prodRoute(req, env, url, seg, m); }
   // Theatre Inventory reminder emails: the "Inventory reminders" GitHub workflow calls this every morning.
   if (seg[0] === 'inv-cron' && m === 'POST') {
     const k = req.headers.get('x-cron-key') || '', want = env.CRON_KEY || '';
@@ -166,7 +170,7 @@ async function route(req, env) {
       const v = await venueBody(req);
       const id = rid(12), now = Date.now(), status = admin ? 'approved' : 'pending';
       await env.DB.prepare('INSERT INTO venues (id,name,city,state,search,data,status,submitted_by,submitted_email,created,updated) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-        .bind(id, v.name, v.city, v.state, searchText(v), JSON.stringify(v), status, u.id, u.email, now, now).run();
+        .bind(id, v.name, v.city, v.state, searchText(v), JSON.stringify(v), status, u.id, '', now, now).run();
       return json({ ok: true, id, status });
     }
     const id = seg[1]; if (!id || !/^[A-Za-z0-9_-]{4,40}$/.test(id)) bad('Bad venue id.');
@@ -208,6 +212,7 @@ async function who(req, env) {
   const r = await env.DB.prepare('SELECT u.*, s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?').bind(await sha(t)).first();
   if (!r || r.expires < Date.now()) return null;
   if (Date.now() - r.last_seen > DAY) await env.DB.prepare('UPDATE users SET last_seen=? WHERE id=?').bind(Date.now(), r.id).run();
+  if (r.expires - Date.now() < (SESSION_DAYS - 1) * DAY) await env.DB.prepare('UPDATE sessions SET expires=? WHERE token_hash=?').bind(Date.now() + SESSION_DAYS * DAY, await sha(t)).run();
   return r;
 }
 async function need(req, env) { const u = await who(req, env); if (!u) bad('Please sign in again.', 401); return u; }
@@ -268,7 +273,7 @@ async function emailStart(req, env) {
   const email = String(b.email || '').trim().toLowerCase();
   if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email)) bad('Enter a full email address.');
   if (!domainOk(email, env)) bad('This site only accepts school email addresses.', 403);
-  await ipLimit(env, req, 'code', 200);
+  await ipLimit(env, req, 'code', 120); // a whole school can share one network address
   const now = Date.now();
   const prev = await env.DB.prepare('SELECT * FROM login_codes WHERE email=?').bind(email).first();
   let sendsHour = 1, hourStart = now;
@@ -277,12 +282,13 @@ async function emailStart(req, env) {
     if (now - prev.hour_start < 3600000) { sendsHour = prev.sends_hour + 1; hourStart = prev.hour_start; }
     if (sendsHour > 6) bad('Too many codes requested for this address. Try again in an hour.', 429);
   }
-  const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
-  await env.DB.prepare('INSERT INTO login_codes (email,code_hash,expires,attempts,sent_at,sends_hour,hour_start) VALUES (?,?,?,0,?,?,?) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,expires=excluded.expires,attempts=0,sent_at=excluded.sent_at,sends_hour=excluded.sends_hour,hour_start=excluded.hour_start')
-    .bind(email, await sha(email + ':' + code), now + CODE_MINUTES * 60000, now, sendsHour, hourStart).run();
-  if (env.DEV_SHOW_CODE === '1') return json({ ok: true, dev_code: code });
+  const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)), linkTok = rid(32);
+  await env.DB.prepare('INSERT INTO login_codes (email,code_hash,link_hash,expires,attempts,sent_at,sends_hour,hour_start) VALUES (?,?,?,?,0,?,?,?) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,link_hash=excluded.link_hash,expires=excluded.expires,attempts=0,sent_at=excluded.sent_at,sends_hour=excluded.sends_hour,hour_start=excluded.hour_start')
+    .bind(email, await sha(email + ':' + code), await sha(email + ':link:' + linkTok), now + CODE_MINUTES * 60000, now, sendsHour, hourStart).run();
+  if (env.DEV_SHOW_CODE === '1') return json({ ok: true, dev_code: code, dev_link: linkTok });
   const app = appOf(b.app), sound = app !== 'light', site = app === 'sound' ? (env.SOUND_URL || 'https://soundlab.mchstheatre.com') : app === 'props' ? (env.PROPS_URL || 'https://propslab.mchstheatre.com') : app === 'sm' ? (env.SM_URL || 'https://smlab.mchstheatre.com') : app === 'costume' ? (env.COSTUME_URL || 'https://costumelab.mchstheatre.com') : app === 'scenic' ? (env.SCENIC_URL || 'https://sceniclab.mchstheatre.com') : app === 'oap' ? (env.OAP_URL || 'https://oaplab.mchstheatre.com') : (env.SITE_URL || 'https://lightlab.mchstheatre.com');
-  const link = `${site}/?email=${encodeURIComponent(email)}&code=${code}`;
+  // the link carries its own long one-time token, so the short code never sits in browser history
+  const link = `${site}/?email=${encodeURIComponent(email)}&t=${linkTok}`;
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -292,7 +298,7 @@ async function emailStart(req, env) {
       html: `<div style="font:16px/1.5 Arial,sans-serif;color:#111733"><p>Your ${APPN[app].replace('&', '&amp;')} sign-in code is</p><p style="font-size:32px;font-weight:700;letter-spacing:4px;color:#2236a8;margin:8px 0">${code}</p><p>Type it on the sign-in screen, or <a href="${link}">open the Lab signed in</a> on the same device.</p><p style="color:#4b547a;font-size:14px">The code works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.</p></div>`,
     }),
   });
-  if (!r.ok) { console.error('email send failed', r.status, await r.text()); bad('The sign-in email could not be sent. Try again, or use Google sign-in.', 502); }
+  if (!r.ok) { console.error('sign-in email failed with status', r.status); bad('The sign-in email could not be sent. Try again, or use Google sign-in.', 502); }
   return json({ ok: true });
 }
 
@@ -344,7 +350,8 @@ async function findForm(env, key) {
   return null;
 }
 async function publicForm(req, env, key, m) {
-  const f = await findForm(env, key); if (!f) bad('No form has that code. Check it with whoever sent it.', 404);
+  const miss = await guessCheck(env, req, 'form', 40);
+  const f = await findForm(env, key); if (!f) { await miss(); bad('No form has that code. Check it with whoever sent it.', 404); }
   const sh = await env.DB.prepare('SELECT data FROM shows WHERE id=?').bind(f.show_id).first(); if (!sh) bad('This form’s show was deleted.', 404);
   const showName = clean(parseJ(sh.data, {}).name, 200);
   if (m === 'GET') return json({ form: formPublic(f, showName) });
@@ -414,12 +421,21 @@ async function formRoutes(req, env, url, seg, m) {
 
 // ---------- public use: limits, account deletion, export, contact ----------
 async function ipLimit(env, req, kind, max) {
-  const ip = req.headers.get('CF-Connecting-IP') || 'local', key = kind + ':' + ip, now = Date.now();
+  const ip = req.headers.get('CF-Connecting-IP') || 'local', key = kind + ':' + (await sha('ip:' + ip)).slice(0, 32), now = Date.now();
+  if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM ip_limits WHERE start<?').bind(now - 2 * 3600000).run();
   const r = await env.DB.prepare('SELECT n,start FROM ip_limits WHERE k=?').bind(key).first();
   if (r && now - r.start < 3600000) {
     if (r.n >= max) bad('Too many requests from this network right now. Try again in an hour.', 429);
     await env.DB.prepare('UPDATE ip_limits SET n=n+1 WHERE k=?').bind(key).run();
   } else await env.DB.prepare('INSERT INTO ip_limits (k,n,start) VALUES (?,1,?) ON CONFLICT(k) DO UPDATE SET n=1,start=excluded.start').bind(key, now).run();
+}
+// For codes people type (joining a class, show, production or inventory, opening a form): only wrong guesses count,
+// so a whole school behind one network can still join at once.
+async function guessCheck(env, req, kind, max) {
+  const key = kind + ':' + (await sha('ip:' + (req.headers.get('CF-Connecting-IP') || 'local'))).slice(0, 32);
+  const r = await env.DB.prepare('SELECT n,start FROM ip_limits WHERE k=?').bind(key).first();
+  if (r && Date.now() - r.start < 3600000 && r.n >= max) bad('Too many wrong codes from this network. Try again in an hour.', 429);
+  return async () => { const now = Date.now(); if (r && now - r.start < 3600000) await env.DB.prepare('UPDATE ip_limits SET n=n+1 WHERE k=?').bind(key).run(); else await env.DB.prepare('INSERT INTO ip_limits (k,n,start) VALUES (?,1,?) ON CONFLICT(k) DO UPDATE SET n=1,start=excluded.start').bind(key, now).run(); };
 }
 async function deleteUser(env, uid) {
   const q = (sql, ...a) => env.DB.prepare(sql).bind(...a).run();
@@ -442,7 +458,7 @@ async function deleteUser(env, uid) {
   await q('DELETE FROM forms WHERE user_id=?', uid);
   await q('DELETE FROM enrollments WHERE user_id=?', uid);
   await q('DELETE FROM stock WHERE user_id=?', uid);
-  await q('UPDATE venues SET submitted_by=NULL WHERE submitted_by=?', uid);
+  await q("UPDATE venues SET submitted_by=NULL, submitted_email='' WHERE submitted_by=?", uid);
   await q('DELETE FROM sessions WHERE user_id=?', uid);
   const u = await env.DB.prepare('SELECT email FROM users WHERE id=?').bind(uid).first();
   if (u) await q('DELETE FROM login_codes WHERE email=?', u.email);
@@ -455,7 +471,20 @@ async function exportUser(env, u) {
   const enrolled = (await env.DB.prepare('SELECT c.name,e.joined FROM enrollments e JOIN classes c ON c.id=e.class_id WHERE e.user_id=?').bind(u.id).all()).results;
   const subs = (await env.DB.prepare('SELECT title,submitted,grade,feedback,notes,scores,returned FROM submissions WHERE user_id=?').bind(u.id).all()).results.map(r => r.returned ? r : { title: r.title, submitted: r.submitted });
   const stock = await env.DB.prepare('SELECT data FROM stock WHERE user_id=?').bind(u.id).first();
-  return { exported: new Date().toISOString(), account: { email: u.email, name: u.name }, shows, classes_teaching: teaching, classes_joined: enrolled, turn_ins: subs, props_storage: stock ? parseJ(stock.data, []) : [] };
+  const all = async (sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results;
+  const turnIns = (await all('SELECT title,submitted,versions,data,grade,feedback,notes,scores,returned FROM submissions WHERE user_id=?', u.id)).map(r => Object.assign({ title: r.title, submitted: r.submitted, versions: r.versions, show: parseJ(r.data, null) }, r.returned ? { grade: r.grade, feedback: r.feedback, notes: parseJ(r.notes, []), scores: parseJ(r.scores, []) } : {}));
+  const forms = [];
+  for (const f of await all('SELECT id,code,kind,title,people,extra,open,created FROM forms WHERE user_id=?', u.id)) forms.push({ code: f.code, kind: f.kind, title: f.title, open: !!f.open, created: f.created, people: parseJ(f.people, []), settings: parseJ(f.extra, {}), responses: (await all('SELECT person_name,data,created FROM form_responses WHERE form_id=?', f.id)).map(r => ({ name: r.person_name, answers: parseJ(r.data, {}), created: r.created })) });
+  const productions = (await all('SELECT p.name,p.code,p.data,p.owner_id,m.role,m.dept FROM production_members m JOIN productions p ON p.id=m.production_id WHERE m.user_id=?', u.id)).map(p => ({ name: p.name, role: p.role, dept: p.dept, started_by_you: p.owner_id === u.id, details: p.owner_id === u.id || p.role === 'td' ? parseJ(p.data, {}) : undefined }));
+  const inventories = [];
+  for (const o of await all('SELECT o.id,o.name,o.settings,m.role FROM inv_members m JOIN inv_orgs o ON o.id=m.org_id WHERE m.user_id=?', u.id)) {
+    const items = (await all('SELECT tag,dept,name,qty,state,data FROM inv_items WHERE org_id=?', o.id)).map(i => Object.assign({ tag: i.tag, dept: i.dept, name: i.name, qty: i.qty, state: i.state }, parseJ(i.data, {})));
+    inventories.push(Object.assign({ name: o.name, role: o.role, items }, o.role === 'manager' ? { settings: parseJ(o.settings, {}), rentals: (await all('SELECT num,kind,status,data,created FROM inv_rentals WHERE org_id=?', o.id)).map(r => ({ num: r.num, kind: r.kind, status: r.status, created: r.created, details: parseJ(r.data, {}) })), invoices: (await all('SELECT num,status,data,created FROM inv_invoices WHERE org_id=?', o.id)).map(r => ({ num: r.num, status: r.status, created: r.created, details: parseJ(r.data, {}) })) } : {}));
+  }
+  const lms = await all('SELECT p.name lms,l.sub FROM lti_users l LEFT JOIN lti_platforms p ON p.id=l.platform_id WHERE l.user_id=?', u.id).catch(() => []);
+  const sent_feedback = await all('SELECT created,page,message FROM feedback WHERE user_id=?', u.id);
+  const venues = (await all('SELECT name,city,state,status,created FROM venues WHERE submitted_by=?', u.id));
+  return { exported: new Date().toISOString(), account: { email: u.email, name: u.name, created: u.created }, shows, classes_teaching: teaching, classes_joined: enrolled, turn_ins: turnIns, props_storage: stock ? parseJ(stock.data, []) : [], forms, productions, inventories, lms_accounts: lms, venues_submitted: venues, feedback: sent_feedback };
 }
 async function feedback(req, env) {
   await ipLimit(env, req, 'fb', 10);
@@ -463,6 +492,7 @@ async function feedback(req, env) {
   if (msg.length < 3) bad('Type a message first.');
   if (email && !/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email)) bad('That email address doesn’t look right. Leave it blank if you don’t want a reply.');
   const u = await who(req, env);
+  await env.DB.prepare('DELETE FROM feedback WHERE created<?').bind(Date.now() - 730 * DAY).run();
   await env.DB.prepare('INSERT INTO feedback (id,created,user_id,email,page,message) VALUES (?,?,?,?,?,?)').bind(rid(14), Date.now(), u ? u.id : '', email || (u ? u.email : ''), page, msg).run();
   const to = String(env.ADMIN_EMAILS || '').split(',').map(x => x.trim()).filter(Boolean);
   if (emailEnabled(env) && to.length && env.DEV_SHOW_CODE !== '1') {
@@ -477,11 +507,12 @@ async function feedback(req, env) {
 
 async function emailVerify(req, env) {
   const b = await body(req);
-  const email = String(b.email || '').trim().toLowerCase(), code = String(b.code || '').replace(/\D/g, '');
+  const email = String(b.email || '').trim().toLowerCase(), code = String(b.code || '').replace(/\D/g, ''), tok = typeof b.token === 'string' ? b.token.slice(0, 64) : '';
   const row = await env.DB.prepare('SELECT * FROM login_codes WHERE email=?').bind(email).first();
-  if (!row || row.expires < Date.now()) bad('That code has expired. Ask for a new one.');
+  if (!row || row.expires < Date.now()) bad(tok ? 'That sign-in link has expired. Ask for a new code.' : 'That code has expired. Ask for a new one.');
   if (row.attempts >= 5) bad('Too many wrong tries. Ask for a new code.', 429);
-  if ((await sha(email + ':' + code)) !== row.code_hash) {
+  const ok = tok ? (row.link_hash && (await sha(email + ':link:' + tok)) === row.link_hash) : (await sha(email + ':' + code)) === row.code_hash;
+  if (!ok) {
     await env.DB.prepare('UPDATE login_codes SET attempts=attempts+1 WHERE email=?').bind(email).run();
     bad("That code doesn't match. Check the newest email.");
   }
@@ -518,7 +549,7 @@ function summary(v, admin) {
     id: v.id, name: v.name, city: v.city, state: v.state, status: v.status, updated: v.updated, note: v.note,
     positions: d.hang.length, circuits: d.hang.reduce((n, p) => n + p.circuits.length, 0), console: d.console || '',
   };
-  if (admin) s.submitted_email = v.submitted_email;
+  if (admin) s.submitted_email = v.submitted_email || '';
   return s;
 }
 
@@ -605,8 +636,9 @@ async function classRoutes(req, env, url, seg, m) {
   if (seg.length === 2 && seg[1] === 'join' && m === 'POST') {
     const b = await body(req); const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length !== 6) bad('Class codes are 6 letters and numbers.');
+    const miss = await guessCheck(env, req, 'join', 30);
     const c = await env.DB.prepare('SELECT * FROM classes WHERE code=?').bind(code).first();
-    if (!c || c.archived) bad('No open class has that code. Check it with your teacher.', 404);
+    if (!c || c.archived) { await miss(); bad('No open class has that code. Check it with your teacher.', 404); }
     if (c.teacher_id === u.id) bad('That’s your own class. Students use this code to join it.');
     const k = await env.DB.prepare('SELECT COUNT(*) n FROM enrollments WHERE class_id=?').bind(c.id).first(); if (k.n >= 400) bad('This class is full.', 409);
     await env.DB.prepare('INSERT OR IGNORE INTO enrollments (class_id,user_id,joined) VALUES (?,?,?)').bind(c.id, u.id, Date.now()).run();
@@ -638,6 +670,7 @@ async function classRoutes(req, env, url, seg, m) {
     await env.DB.prepare('DELETE FROM submissions WHERE class_id=?').bind(cls.id).run();
     await env.DB.prepare('DELETE FROM assignments WHERE class_id=?').bind(cls.id).run();
     await env.DB.prepare('DELETE FROM enrollments WHERE class_id=?').bind(cls.id).run();
+    for (const t of ['lti_contexts', 'lti_links']) await env.DB.prepare(`DELETE FROM ${t} WHERE class_id=?`).bind(cls.id).run();
     await env.DB.prepare('DELETE FROM classes WHERE id=?').bind(cls.id).run();
     return json({ ok: true });
   }
@@ -761,8 +794,9 @@ async function showRoutes(req, env, url, seg, m) {
   if (seg.length === 2 && seg[1] === 'join' && m === 'POST') {
     const b = await body(req); const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length !== 6) bad('Share codes are 6 letters and numbers.');
+    const miss = await guessCheck(env, req, 'join', 30);
     const sh = await env.DB.prepare('SELECT show_id FROM show_shares WHERE code=?').bind(code).first();
-    if (!sh) bad('No shared show has that code. Check it with your partner.', 404);
+    if (!sh) { await miss(); bad('No shared show has that code. Check it with your partner.', 404); }
     const n = await env.DB.prepare('SELECT COUNT(*) n FROM show_members WHERE show_id=?').bind(sh.show_id).first(); if (n.n >= 12) bad('This show already has the most collaborators allowed (12).', 409);
     await env.DB.prepare('INSERT OR IGNORE INTO show_members (show_id,user_id,joined,seen) VALUES (?,?,?,?)').bind(sh.show_id, u.id, Date.now(), Date.now()).run();
     const r = await env.DB.prepare('SELECT data,rev,app FROM shows WHERE id=?').bind(sh.show_id).first();

@@ -129,8 +129,10 @@ evs=(open(D+'ev.js').read()+'\n'+open(os.path.join(ROOT,'shared','csv.js')).read
 js=pro+open(D+'dom1.js').read()+'\n'+state+open(D+'dom2.js').read()+'\n'+open(D+'dom3.js').read()+'\n'+open(D+'dom4.js').read()+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+open(D+'tut.js').read()+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+evs+'\n'+psvc+'\n'+boot
 html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Sound Design &amp; Paperwork Lab</title>
 <meta property="og:type" content="website"><meta name="description" content="Sound Lab: cue sheets, speaker plots with coverage and delay times, mic plots, signal flow and design packets for theatre students.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>'''+css+'</style></head><body>\n'+body+'\n<script>\n{\n'+js+'\n}\n</script>\n</body></html>\n'
 os.makedirs(os.path.join(ROOT,'sound','public'),exist_ok=True)
 open(os.path.join(ROOT,'sound','public','index.html'),'w').write(html)
 print('built',len(html))
+
+import sys; sys.path.insert(0,os.path.join(ROOT,'shared')); import sitekit
+print('csp hashes',sitekit.finish(os.path.join(ROOT,'sound','public'), pdfjs=True))

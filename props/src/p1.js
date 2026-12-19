@@ -4,7 +4,7 @@ const low=s=>String(s||'').trim().toLowerCase();
 const money=v=>'$'+(Math.round((+v||0)*100)/100).toFixed(2);
 const S1=(v,n)=>String(v??'').slice(0,n||120);
 const arr=(a,f,n)=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object').slice(0,n||500).map(f);
-const IMG=v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(v)?v:'';
+const IMG=v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:'';
 // ---------- props data ----------
 const SRCS=['Stock','Borrow','Buy','Build','Rent','Actor’s own','Costume shop'];
 const STATS=['Needed','Rehearsal sub','Sourced','Ready'];

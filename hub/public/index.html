@@ -1,7 +1,11 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Design &amp; Paperwork Labs</title>
 <meta name="description" content="Free theatre design and paperwork tools for students and teachers: Light Lab, Sound Lab, Props Lab, SM Lab and Costume Lab, with your recent projects and classes in one place.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
+<style>@font-face{font-family:'Architects Daughter';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/architects-daughter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format('woff2')}
+
 /* VOICE everyday classroom tool, exact like a real electrics shop
    IDEA a hand-drafted light plot on diazo whiteprint, with its paperwork stacked behind it
    PICTURE the live light plot: each pipe with its instruments drawn in their gel colour, channel circles above
@@ -285,7 +289,7 @@ label.pck2{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:1
   <div><p class="app">Free for any teacher or theatre student</p><h1>Theatre Design &amp; Paperwork Labs</h1><p class="lead2">Seven free labs for lighting, sound, props, stage management, costumes, scenic construction and UIL One-Act Play, plus a shared inventory for your whole theatre. One account works in all of them.</p></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
-   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button></div></details>
+   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button><button id="signoutAll">Sign out on every device</button></div></details>
   </div>
  </div>
 </div></header>
@@ -295,7 +299,7 @@ label.pck2{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:1
  <div class="labs" id="labs"></div>
  <div id="main"></div>
 </div></main>
-<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
+<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#terms">Terms</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
 <dialog id="signin"><div class="dlg">
  <h2>Sign in to the theatre labs</h2>
  <p class="note" style="margin:0 0 14px">Your shows save to your account, so they're there on any computer. It’s the same account in every lab.</p>
@@ -495,7 +499,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(t.id==='sinClose'){$('#signin').close();return}
  if(t.id==='emSend'){const em=$('#em').value.trim();$('#sinErr').textContent='Sending…';t.disabled=true;try{const d=await api('POST','/auth/email/start',{email:em,app:APP});$('#codeRow').hidden=false;$('#sinErr').textContent=d.dev_code?'Test mode code: '+d.dev_code:'Check your email for a 6-digit code (look in spam too).';$('#emCode').focus()}catch(err){$('#sinErr').textContent=err.message}setTimeout(()=>{t.disabled=false},2000);return}
  if(t.id==='emVerify'){finishSignin(api('POST','/auth/email/verify',{email:$('#em').value.trim(),code:$('#emCode').value.trim()}));return}
- if(t.id==='signoutBtn'){$('#acctMenu').open=false;try{await api('POST','/auth/logout')}catch(x){}signedOut('Signed out');return}
+ if(t.id==='signoutBtn'||t.id==='signoutAll'){$('#acctMenu').open=false;try{await api('POST',t.id==='signoutAll'?'/auth/logout-all':'/auth/logout')}catch(x){}signedOut(t.id==='signoutAll'?'Signed out on every device':'Signed out');return}
  if(await gcAct(t))return;
  if(await ltiAct(t))return;
  if(await prodAct(t))return;
@@ -537,7 +541,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.psel){t.che
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')return;if(t.id==='em')$('#emSend').click();if(t.id==='emCode')$('#emVerify').click();if(t.id==='joinCode')$('#joinBtn').click();if(t.id==='newCls')$('#newClsBtn').click();if(t.id==='fcode')$('#fcodeGo').click()});
 // ---------- boot ----------
 render();
-(async()=>{if(!API){status('');return}const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code'),fk=sp.get('f');if(pe||pc)history.replaceState(null,'',location.pathname);if(fk)openForm(fk);
+(async()=>{if(!API){status('');return}const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code'),pt=sp.get('t'),fk=sp.get('f');if(pe||pc||pt)history.replaceState(null,'',location.pathname);if(fk)openForm(fk);
  const pc0=sp.get('prod');if(pc0){try{sessionStorage.setItem('lpw.prod',pc0)}catch(e){}history.replaceState(null,'',location.pathname)}
  const jc=sp.get('join'),ja=sp.get('a');if(jc){try{sessionStorage.setItem('lpw.join',JSON.stringify({code:jc,a:ja||''}))}catch(e){}history.replaceState(null,'',location.pathname)}
  try{cfg=await (await fetch(API+'/config')).json()}catch(e){cfg=null}
@@ -545,7 +549,7 @@ render();
  if(!acct.token&&!sp.get('sso')&&(()=>{try{return sessionStorage.getItem('lpw.join')}catch(e){return null}})()){status('Sign in to join your class');setTimeout(openSignin,300)}
  const so=sp.get('sso');if(so){history.replaceState(null,'',location.pathname);await ltiSso(so)}
  if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}await loadAll();await ltiGo()}catch(e){if(e.status!==401)status('Couldn’t reach your account right now')}}
- if(pe&&pc&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',{email:pe,code:pc}))}})();
+ if(pe&&(pc||pt)&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;if(pc)$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',pt?{email:pe,token:pt}:{email:pe,code:pc}))}})();
 
 // ---------- print paperwork from many shows at once ----------
 function printPanelHTML(){if(!recent||!recent.length)return '';

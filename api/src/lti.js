@@ -167,7 +167,7 @@ export function makeLti(H) {
     const now = Math.floor(Date.now() / 1000);
     const assertion = await signJwt(env, { iss: p.client_id, sub: p.client_id, aud: p.token_aud || p.token_url, iat: now, exp: now + 300, jti: rid(24) });
     const r = await fetch(p.token_url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'client_credentials', client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer', client_assertion: assertion, scope: SCORE_SCOPE }) });
-    const d = await r.json().catch(() => ({})); if (!r.ok || !d.access_token) { console.error('ags token', r.status, JSON.stringify(d)); bad('The LMS didn’t let us send grades (' + (d.error || r.status) + ').', 502); }
+    const d = await r.json().catch(() => ({})); if (!r.ok || !d.access_token) { console.error('ags token failed with status', r.status); bad('The LMS didn’t let us send grades (' + (d.error || r.status) + ').', 502); }
     return d.access_token;
   }
   const scoresUrl = li => { const u = new URL(li); u.pathname = u.pathname.replace(/\/+$/, '') + '/scores'; return u.toString(); };
@@ -192,7 +192,7 @@ export function makeLti(H) {
         if (!lu) { skipped.push(`${who} (hasn’t opened it from the LMS)`); continue; }
         const r = await fetch(scoresUrl(L.lineitem), { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/vnd.ims.lis.v1.score+json' },
           body: JSON.stringify({ userId: lu.sub, scoreGiven: v, scoreMaximum: max, activityProgress: 'Completed', gradingProgress: 'FullyGraded', timestamp: new Date().toISOString(), ...(s.returned && s.feedback ? { comment: String(s.feedback).slice(0, 1000) } : {}) }) });
-        if (r.ok) sent++; else { console.error('ags score', r.status, await r.text()); skipped.push(`${who} (the LMS said ${r.status})`); }
+        if (r.ok) sent++; else { console.error('ags score failed with status', r.status); skipped.push(`${who} (the LMS said ${r.status})`); }
       }
     }
     return json({ sent, skipped });

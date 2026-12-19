@@ -15,7 +15,7 @@ const TABS=[['cues','Cue sheet'],['spk','Speakers'],['mics','Mic plot'],['flow',
 const RD={stageW:44,stageD:28,proW:34,proH:18,apron:4,row1:10,rowN:50,houseW:48,ear:4,rake:6};
 const FONTS={default:{n:'Default',f:''}};const fontOf=()=>FONTS.default;const fontHead=()=>'';
 function normRoom(r){r=r&&typeof r==='object'?r:{};const o={};for(const k in RD){const v=+r[k];o[k]=r[k]!==''&&r[k]!=null&&isFinite(v)?Math.min(400,Math.max(k==='rake'?0:0.5,v)):RD[k]}if(o.rowN<=o.row1+2)o.rowN=o.row1+10;return o}
-function normPlan(p){p=p&&typeof p==='object'?p:{};return {img:typeof p.img==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(p.img)?p.img:'',iw:+p.iw||0,ih:+p.ih||0,op:Math.min(1,Math.max(.15,isFinite(+p.op)&&p.op!==''?+p.op:.55)),wft:+p.wft>0?+p.wft:0,x0:isFinite(+p.x0)?+p.x0:0,y0:isFinite(+p.y0)?+p.y0:0,gen:p.gen!==false}}
+function normPlan(p){p=p&&typeof p==='object'?p:{};return {img:typeof p.img==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(p.img)?p.img:'',iw:+p.iw||0,ih:+p.ih||0,op:Math.min(1,Math.max(.15,isFinite(+p.op)&&p.op!==''?+p.op:.55)),wft:+p.wft>0?+p.wft:0,x0:isFinite(+p.x0)?+p.x0:0,y0:isFinite(+p.y0)?+p.y0:0,gen:p.gen!==false}}
 const S1=(v,n)=>String(v??'').slice(0,n||120);
 const arr=(a,f,n)=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object').slice(0,n||500).map(f);
 function blankCue(o){return Object.assign({id:rid(),n:'',act:'',page:'',call:'',desc:'',kind:'SFX',dur:'',fx:'',level:'',spk:'',file:'',notes:''},o)}

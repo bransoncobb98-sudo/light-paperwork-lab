@@ -6,9 +6,12 @@
 <meta property="og:title" content="Light Lab · Theatre Lighting Design &amp; Paperwork"><meta property="og:description" content="Free lighting paperwork for theatre students and teachers."><meta property="og:url" content="https://lightlab.mchstheatre.com/"><meta property="og:type" content="website">
 <meta name="claude:search" content="A lighting paperwork program for theatre students. Set up hang positions with circuits and dimmer numbers, enter each lighting instrument once in a worksheet, and the page builds a light plot preview, instrument schedule, channel hookup, patch, gel cut list, equipment list and an error check. Students can sign in to save shows and pick venues from a shared library. Styled like a hand-drafted blueprint light plot; similar in purpose to professional lighting paperwork software.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232236a8'/%3E%3Crect x='11' y='5' width='10' height='12' rx='2' fill='%23fbd0a1'/%3E%3Cpath d='M12 17h8l3 9H9z' fill='%23fbd0a1'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
+<style>@font-face{font-family:'Architects Daughter';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/architects-daughter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format('woff2')}
+
 /* VOICE everyday classroom tool, exact like a real electrics shop
    IDEA a hand-drafted light plot on diazo whiteprint, with its paperwork stacked behind it
    PICTURE the live light plot: each pipe with its instruments drawn in their gel colour, channel circles above
@@ -286,7 +289,7 @@ button.tutlink{padding-top:2px;padding-bottom:2px}
     <button data-x="open">Open a show file or import a CSV…</button>
    </div></details>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
-   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="acctClasses"><b>My classes &amp; grading</b></button><button id="acctExport">Download my data</button><button id="acctDel">Delete my account…</button><label style="padding:4px 12px;font-size:13px">Your name (teachers see this)<span style="display:flex;gap:6px;margin-top:4px"><input id="myName" maxlength="80" autocomplete="name" style="flex:1;min-height:38px"><button class="btn sm" id="myNameSave" style="all:revert;min-height:38px;padding:0 10px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--bg);font:600 14px Barlow,sans-serif;cursor:pointer">Save</button></span></label><button id="signoutBtn">Sign out</button></div></details>
+   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="acctClasses"><b>My classes &amp; grading</b></button><button id="acctExport">Download my data</button><button id="acctDel">Delete my account…</button><label style="padding:4px 12px;font-size:13px">Your name (teachers see this)<span style="display:flex;gap:6px;margin-top:4px"><input id="myName" maxlength="80" autocomplete="name" style="flex:1;min-height:38px"><button class="btn sm" id="myNameSave" style="all:revert;min-height:38px;padding:0 10px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--bg);font:600 14px Barlow,sans-serif;cursor:pointer">Save</button></span></label><button id="signoutBtn">Sign out</button><button id="signoutAll">Sign out on every device</button></div></details>
   </div>
  </div>
  <div class="revbar" id="revBar" hidden></div>
@@ -310,7 +313,7 @@ button.tutlink{padding-top:2px;padding-bottom:2px}
 </div></section>
 <div class="shell" id="shell"><nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
 <main class="band"><div class="wrap" id="view"></div></main></div>
-<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
+<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#terms">Terms</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
 <div id="lists" hidden></div>
 <input type="file" id="fileIn" accept=".json,.csv,application/json,text/csv" hidden>
 <dialog id="plotDlg"><div class="dlg">
@@ -405,7 +408,7 @@ function normMagic(m){m=m&&typeof m==='object'?m:{};const pos={},cfg={};
  return {pos,cfg,notes:String(m.notes||'').slice(0,2000),by:m.by==='group'?'group':'system'}}
 function normPlan(pl){pl=pl&&typeof pl==='object'?pl:{};const num=(v,d)=>isFinite(+v)?+v:d;
  const pos={};if(pl.pos&&typeof pl.pos==='object')for(const k in pl.pos){const c=pl.pos[k];if(c&&typeof c==='object')pos[String(k)]={x1:num(c.x1,180),y1:num(c.y1,100),x2:num(c.x2,1150),y2:num(c.y2,100)}}
- return {on:!!pl.on,img:typeof pl.img==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(pl.img)?pl.img:'',iw:+pl.iw||0,ih:+pl.ih||0,op:Math.min(1,Math.max(.15,num(pl.op,.55))),H:Math.min(2400,Math.max(300,num(pl.H,800))),
+ return {on:!!pl.on,img:typeof pl.img==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(pl.img)?pl.img:'',iw:+pl.iw||0,ih:+pl.ih||0,op:Math.min(1,Math.max(.15,num(pl.op,.55))),H:Math.min(2400,Math.max(300,num(pl.H,800))),
   shapes:Array.isArray(pl.shapes)?pl.shapes.filter(h=>h&&['line','rect','circle','free','text'].includes(h.t)).slice(0,3000):[],pos}}
 function normalize(s){
  s.types=Array.isArray(s.types)&&s.types.length?s.types.filter(t=>t&&t.n).map(t=>{const o={n:String(t.n),w:+t.w||0,fp:+t.fp||1,f:+t.f||0,k:KINDS[t.k]?t.k:'other'};o.b=+t.b>0?Math.min(170,+t.b):spreadGuess(o);return o}):clone(DEFTYPES).map(t=>Object.assign(t,{b:spreadGuess(t)}));
@@ -938,7 +941,7 @@ const fmtFt=x=>{if(!isFinite(x))return '—';const neg=x<0;x=Math.abs(x);let f=M
 const spreadOf=r=>{const t=T(r);return +t.b>0?+t.b:spreadGuess(t)};
 const FOCUSF=['pt','hot','edge','size','t','b','l','r','notes'];
 const FOCUSL={pt:'Focus point',hot:'Hot spot',edge:'Edge',size:'Size / zoom',t:'Top cut',b:'Bottom cut',l:'Stage left cut',r:'Stage right cut',notes:'Notes'};
-function normFocus(f,rows){const o={},ids=new Set((rows||[]).map(r=>r.id));if(f&&typeof f==='object')for(const k in f){if(!ids.has(k))continue;const v=f[k];if(!v||typeof v!=='object')continue;const e={};FOCUSF.forEach(x=>{if(v[x]!=null&&String(v[x]).trim()!=='')e[x]=String(v[x]).slice(0,x==='notes'?600:120)});if(typeof v.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(v.photo))e.photo=v.photo;if(Object.keys(e).length)o[k]=e}return o}
+function normFocus(f,rows){const o={},ids=new Set((rows||[]).map(r=>r.id));if(f&&typeof f==='object')for(const k in f){if(!ids.has(k))continue;const v=f[k];if(!v||typeof v!=='object')continue;const e={};FOCUSF.forEach(x=>{if(v[x]!=null&&String(v[x]).trim()!=='')e[x]=String(v[x]).slice(0,x==='notes'?600:120)});if(typeof v.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v.photo))e.photo=v.photo;if(Object.keys(e).length)o[k]=e}return o}
 function normCues(c){return (Array.isArray(c)?c:[]).filter(x=>x&&typeof x==='object').slice(0,600).map(x=>{const lv={};if(x.lv&&typeof x.lv==='object')for(const k in x.lv){const v=+x.lv[k];if(x.lv[k]!==''&&x.lv[k]!=null&&isFinite(v))lv[String(k)]=Math.min(100,Math.max(0,Math.round(v)))}
  return {id:String(x.id||rid()),n:String(x.n??'').slice(0,10),label:String(x.label||'').slice(0,120),page:String(x.page||'').slice(0,20),call:String(x.call||'').slice(0,300),up:String(x.up??'').slice(0,10),down:String(x.down??'').slice(0,10),follow:String(x.follow??'').slice(0,10),notes:String(x.notes||'').slice(0,600),lv}})}
 function normGeo(g){g=g&&typeof g==='object'?g:{};const n=(k,d,lo,hi)=>{const v=+g[k];return g[k]!==''&&g[k]!=null&&isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
@@ -969,7 +972,7 @@ function shutterSVG(f,sz){const S=sz||120,c=S/2,R=S*.36,o=[],cut=.48*R,hatch=(d)
 function focusEditor(){const r=show.rows.find(x=>x.id===fSel);if(!r)return '';const f=show.focus[r.id]||{},b=beam(r),list=fList(),i=list.findIndex(x=>x.id===r.id);
  const inp=(k,ph)=>`<label>${FOCUSL[k]}<input id="fc-${k}" data-fc="${k}" value="${esc(f[k]||'')}" placeholder="${esc(ph||'')}"></label>`;
  return `<div class="panel fed" id="fed"><div class="fedh"><h3 style="margin:0">Focus chart: ${esc(lab(r))}<span>${esc([r.type,r.ch&&'ch '+r.ch,r.color,r.gobo,r.purpose].filter(Boolean).join(' · '))}</span></h3><span class="tool" style="margin:0"><button class="btn sm" id="fPrev"${i>0?'':' disabled'}>← Previous</button><button class="btn sm" id="fNext"${i<list.length-1?'':' disabled'}>Next →</button><button class="btn sm" id="fDone">Done</button></span></div>
- <div class="fedg"><div class="fedd">${shutterSVG(f,150)}<p class="note" style="margin:4px 0 0">Shutter cuts, seen from the house. Pink lines show which shutters are in.</p>${f.photo?`<img class="fph" src="${f.photo}" alt="Focus photo for ${esc(lab(r))}"><button class="btn sm dng" id="fPhotoRm">Remove photo</button>`:`<button class="btn sm" id="fPhotoBtn">Add a photo of the focus…</button>`}</div>
+ <div class="fedg"><div class="fedd">${shutterSVG(f,150)}<p class="note" style="margin:4px 0 0">Shutter cuts, seen from the house. Pink lines show which shutters are in.</p>${f.photo?`<img class="fph" src="${esc(f.photo)}" alt="Focus photo for ${esc(lab(r))}"><button class="btn sm dng" id="fPhotoRm">Remove photo</button>`:`<button class="btn sm" id="fPhotoBtn">Add a photo of the focus…</button>`}</div>
  <div><div class="fgrid">${inp('pt','e.g. DSL, 6′ left of CL, 4′ up of PL')}${inp('hot','e.g. actor’s face at the bench')}<label>Edge<select id="fc-edge" data-fc="edge"><option value="">—</option>${['Hard','Medium','Soft'].map(v=>`<option${f.edge===v?' selected':''}>${v}</option>`).join('')}</select></label>${inp('size','e.g. flood, iris to 6′')}${inp('t','e.g. off the border')}${inp('b','e.g. off the lip of the stage')}${inp('l','e.g. off the SL wall')}${inp('r','e.g. on the proscenium')}</div>
  <label style="margin-top:8px">Notes<textarea id="fc-notes" data-fc="notes" rows="2" style="width:100%;padding:8px">${esc(f.notes||'')}</textarea></label>
  <p class="note" style="margin:6px 0 0">${b.why?esc(WHY[b.why]):`Throw ${fmtFt(b.th)} · pool about ${fmtFt(b.dia)} across${isFinite(b.far)?` and ${fmtFt(b.len)} long`:' (it runs long; the far edge carries past the stage)'} at ${fmtFt(show.geo.fh)} high · ${Math.round(b.elev)}° up from the stage`}</p></div></div></div>`}
@@ -992,7 +995,7 @@ function renderFocus(){const g=show.geo,fh=g.fh,list=fList(),pos=positions();
 function focusPrintHTML(){const list=fList(),pages=[];for(let i=0;i<list.length;i+=4)pages.push(list.slice(i,i+4));
  const line=(k,v)=>`<div class="fl"><b>${FOCUSL[k]}</b><span>${esc(v||'')}</span></div>`;
  const card=r=>{if(!r)return '<div class="fc"></div>';const f=show.focus[r.id]||{},b=beam(r);return `<div class="fc"><div class="fch"><span class="ch">${esc(r.ch||'')}</span><div><b>${esc(P(r))} #${esc(r.unit)}</b><small>${esc([r.type,r.color&&'Color '+r.color,r.gobo&&'Gobo '+r.gobo].filter(Boolean).join(' · '))}</small></div></div><div class="pu">${esc(r.purpose||'')}</div>
-  <div class="fcb"><div class="fsv">${shutterSVG(f,130)}${f.photo?`<img src="${f.photo}" alt="">`:''}</div><div class="ff">${['pt','hot','edge','size','t','b','l','r'].map(k=>line(k,f[k])).join('')}</div></div>${line('notes',f.notes)}<div class="fm">${b.why?'':`Throw ${fmtFt(b.th)} · pool ${fmtFt(b.dia)} across at ${fmtFt(show.geo.fh)} · ${spreadOf(r)}° spread`}</div></div>`};
+  <div class="fcb"><div class="fsv">${shutterSVG(f,130)}${f.photo?`<img src="${esc(f.photo)}" alt="">`:''}</div><div class="ff">${['pt','hot','edge','size','t','b','l','r'].map(k=>line(k,f[k])).join('')}</div></div>${line('notes',f.notes)}<div class="fm">${b.why?'':`Throw ${fmtFt(b.th)} · pool ${fmtFt(b.dia)} across at ${fmtFt(show.geo.fh)} · ${spreadOf(r)}° spread`}</div></div>`};
  const css=`@page{size:letter portrait;margin:.35in}body{margin:0;font:9.5pt/1.3 Helvetica,Arial,sans-serif;color:#111}.pg{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:.18in;height:10.2in;break-after:page}.pg:last-child{break-after:auto}.fc{border:1.5px solid #111733;border-radius:6px;padding:.1in;display:flex;flex-direction:column;overflow:hidden}.fch{display:flex;gap:8px;align-items:center;border-bottom:1.5px solid #111733;padding-bottom:4px}.fch b{font-size:13pt;display:block}.fch small{color:#4b547a}.ch{min-width:30px;height:30px;border:1.5px solid #2236a8;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#2236a8;padding:0 4px}.pu{font-weight:700;margin:4px 0}.fcb{display:flex;gap:8px}.fsv{width:1.5in;flex:none}.fsv svg{width:1.45in;height:1.45in}.fsv img{width:1.45in;margin-top:4px;border-radius:4px}.ff{flex:1}.fl{display:flex;gap:6px;border-bottom:1px solid #b9bfd6;min-height:20px;align-items:flex-end;padding-top:2px}.fl b{font-size:7.5pt;color:#4b547a;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}.fm{margin-top:auto;padding-top:4px;color:#4b547a;font-size:8pt}.hd{font-size:8pt;color:#4b547a;margin:0 0 .08in}@media screen{body{margin:20px}.pg{max-width:7.8in;margin-bottom:30px}}`;
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.name)} focus charts</title><style>${css}</style>${fontHead()}</head><body>${pages.map(pg=>`<div class="pg">${[0,1,2,3].map(i=>card(pg[i])).join('')}</div>`).join('')||'<p>No instruments.</p>'}</body></html>`}
 async function focusPhoto(file){const r=show.rows.find(x=>x.id===fSel);if(!file||!r)return;try{const url=URL.createObjectURL(file),im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=url});
@@ -1666,7 +1669,7 @@ document.addEventListener('click',async e=>{
  if(t.id==='acctDel'){$('#acctMenu').open=false;$('#delConfirm').value='';$('#delErr').textContent='';try{$('#delDlg').showModal()}catch(x){$('#delDlg').setAttribute('open','')}$('#delConfirm').focus();return}
  if(t.id==='delCancel'){$('#delDlg').close();return}
  if(t.id==='delGo'){t.disabled=true;try{await api('DELETE','/me',{confirm:$('#delConfirm').value});$('#delDlg').close();signedOut('Your account was deleted, along with everything saved to it.')}catch(err){$('#delErr').textContent=err.message}t.disabled=false;return}
- if(t.id==='signoutBtn'){$('#acctMenu').open=false;await push();try{await api('POST','/auth/logout')}catch(err){}signedOut();return}
+ if(t.id==='signoutBtn'||t.id==='signoutAll'){$('#acctMenu').open=false;await push();try{await api('POST',t.id==='signoutAll'?'/auth/logout-all':'/auth/logout')}catch(err){}signedOut();if(t.id==='signoutAll')status('Signed out on every device');return}
  if(t.id==='undo')return undo();
  if(t.dataset.act){const id=t.closest('tr').dataset.id,i=show.rows.findIndex(r=>r.id===id),r=show.rows[i];
   if(t.dataset.act==='del')commit(()=>show.rows.splice(i,1));
@@ -1898,10 +1901,10 @@ setPM(plotMode);
 svg.addEventListener('pointerup',e=>{if(!planEnd(e))aimEnd(e)});svg.addEventListener('pointercancel',e=>{if(!planEnd(e))aimEnd(e)});
 
 // ---------- ground plan upload ----------
-const PDFJS=(()=>{try{return localStorage.getItem('lpw.pdfjs')||''}catch(e){return ''}})()||'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-const loadScript=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Couldn’t load the PDF reader. Try saving the plan as a PNG or JPG instead.'));document.head.appendChild(s)});
+const PDFJS='vendor/pdfjs/'; // pdf.js 3.11.174, kept with the site (Apache-2.0; see vendor/pdfjs/LICENSE.txt)
+const loadScript=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${esc(src)}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Couldn’t load the PDF reader. Try saving the plan as a PNG or JPG instead.'));document.head.appendChild(s)});
 async function pdfCanvas(file){await loadScript(PDFJS+'pdf.min.js');await loadScript(PDFJS+'pdf.worker.min.js');const lib=window.pdfjsLib;if(!lib)throw new Error('The PDF reader didn’t start.');lib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
- const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,pg=await doc.getPage(1),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:2000/Math.max(v1.width,v1.height)});
+ const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise,pg=await doc.getPage(1),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:2000/Math.max(v1.width,v1.height)});
  const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:x,viewport:vp}).promise;return cv}
 async function imgCanvas(file){const url=URL.createObjectURL(file),im=new Image();try{await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('That image couldn’t be read. Use a PNG, JPG or PDF.'));im.src=url})}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}
  const sc=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*sc);cv.height=Math.round(im.naturalHeight*sc);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);return cv}
@@ -2126,8 +2129,8 @@ if(PRINTER){addEventListener('message',e=>{if(!HUB_ORIGINS.includes(e.origin))re
 renderAll();
 status(mine().length?'Opened your last show':'Sample show loaded');
 if(API){(async()=>{
- const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code');
- if(pe||pc)history.replaceState(null,'',location.pathname+location.hash);
+ const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code'),pt=sp.get('t');
+ if(pe||pc||pt)history.replaceState(null,'',location.pathname+location.hash);
  const vt=sp.get('view');if(vt)openViewLink(vt);
  const op=sp.get('open'),nw=sp.get('new'),tb=sp.get('tab');if(op||nw||tb){try{const u=new URL(location.href);['open','new','tab'].forEach(k=>u.searchParams.delete(k));history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
  const land=()=>{if(op){if(lib[op]){if(lib[op]!==show)openShow(lib[op])}else status('That show isn’t in your account on this site')}if(nw){const s=blankShow();if(acct.user)s.owner=acct.user.id;lib[s.id]=s;openShow(s);tab='show';save();renderAll();const n=$('#s-name');if(n){n.focus();n.select()}}if(tb==='class'&&acct.user){tab='class';header();renderTab()}};
@@ -2138,7 +2141,7 @@ if(API){(async()=>{
  if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}acctUI();await syncAll();if(rvp)openReviewParam(rvp);else land()}catch(e){if(e.status!==401){acctUI();status('Couldn’t reach your account; working on this device')}}}
  else{acctUI();if(cfg&&(cfg.google_client_id||cfg.email))status(mine().length?'Saved on this device · sign in to save to an account':'Sign in to save shows to your account');land()}
  if(rvp&&!acct.user){try{sessionStorage.setItem('lpw.rv',rvp)}catch(e){}openSignin();status('Sign in to open that turn-in')}
- if(pe&&pc&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',{email:pe,code:pc}))}
+ if(pe&&(pc||pt)&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;if(pc)$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',pt?{email:pe,token:pt}:{email:pe,code:pc}))}
 })()}
 else if(!inClaude)status(mine().length?'Saved on this device':'Your work saves on this device');
 if(inClaude)(async()=>{

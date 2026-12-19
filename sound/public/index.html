@@ -1,7 +1,11 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Sound Design &amp; Paperwork Lab</title>
 <meta property="og:type" content="website"><meta name="description" content="Sound Lab: cue sheets, speaker plots with coverage and delay times, mic plots, signal flow and design packets for theatre students.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
+<style>@font-face{font-family:'Architects Daughter';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/architects-daughter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format('woff2')}
+
 /* VOICE everyday classroom tool, exact like a real electrics shop
    IDEA a hand-drafted light plot on diazo whiteprint, with its paperwork stacked behind it
    PICTURE the live light plot: each pipe with its instruments drawn in their gel colour, channel circles above
@@ -288,7 +292,7 @@ tr.flash td{animation:fl 1.6s}@keyframes fl{0%{background:color-mix(in srgb,var(
 </div></section>
 <div class="shell" id="shell"><nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
 <main class="band"><div class="wrap" id="view"></div></main></div>
-<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
+<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#terms">Terms</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
 <div id="lists" hidden></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <dialog id="delDlg"><div class="dlg">
@@ -342,7 +346,7 @@ const TABS=[['cues','Cue sheet'],['spk','Speakers'],['mics','Mic plot'],['flow',
 const RD={stageW:44,stageD:28,proW:34,proH:18,apron:4,row1:10,rowN:50,houseW:48,ear:4,rake:6};
 const FONTS={default:{n:'Default',f:''}};const fontOf=()=>FONTS.default;const fontHead=()=>'';
 function normRoom(r){r=r&&typeof r==='object'?r:{};const o={};for(const k in RD){const v=+r[k];o[k]=r[k]!==''&&r[k]!=null&&isFinite(v)?Math.min(400,Math.max(k==='rake'?0:0.5,v)):RD[k]}if(o.rowN<=o.row1+2)o.rowN=o.row1+10;return o}
-function normPlan(p){p=p&&typeof p==='object'?p:{};return {img:typeof p.img==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(p.img)?p.img:'',iw:+p.iw||0,ih:+p.ih||0,op:Math.min(1,Math.max(.15,isFinite(+p.op)&&p.op!==''?+p.op:.55)),wft:+p.wft>0?+p.wft:0,x0:isFinite(+p.x0)?+p.x0:0,y0:isFinite(+p.y0)?+p.y0:0,gen:p.gen!==false}}
+function normPlan(p){p=p&&typeof p==='object'?p:{};return {img:typeof p.img==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(p.img)?p.img:'',iw:+p.iw||0,ih:+p.ih||0,op:Math.min(1,Math.max(.15,isFinite(+p.op)&&p.op!==''?+p.op:.55)),wft:+p.wft>0?+p.wft:0,x0:isFinite(+p.x0)?+p.x0:0,y0:isFinite(+p.y0)?+p.y0:0,gen:p.gen!==false}}
 const S1=(v,n)=>String(v??'').slice(0,n||120);
 const arr=(a,f,n)=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object').slice(0,n||500).map(f);
 function blankCue(o){return Object.assign({id:rid(),n:'',act:'',page:'',call:'',desc:'',kind:'SFX',dur:'',fx:'',level:'',spk:'',file:'',notes:''},o)}
@@ -618,10 +622,10 @@ function doX(x){
  if(x==='open'){$('#fileIn').value='';$('#fileIn').click()}}
 function readFile(file){if(!file)return;const rd=new FileReader();rd.onload=()=>{try{const s=JSON.parse(String(rd.result||''));if(!s||!Array.isArray(s.rows)||s.app!=='sound'&&s.format!=='sound-lab')throw 0;const ns=normalize(Object.assign(clone(s),{id:rid(),owner:acct.user?acct.user.id:undefined,sample:false,updated:Date.now()}));lib[ns.id]=ns;openShow(ns);save();status('Opened '+file.name)}catch(e){status('That file isn’t a Sound Lab show file')}};rd.readAsText(file)}
 // ---------- ground plan upload ----------
-const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-const loadScript=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Couldn’t load the PDF reader. Try saving the plan as a PNG or JPG instead.'));document.head.appendChild(s)});
+const PDFJS='vendor/pdfjs/';
+const loadScript=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${esc(src)}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Couldn’t load the PDF reader. Try saving the plan as a PNG or JPG instead.'));document.head.appendChild(s)});
 async function pdfCanvas(file){await loadScript(PDFJS+'pdf.min.js');await loadScript(PDFJS+'pdf.worker.min.js');const lib=window.pdfjsLib;if(!lib)throw new Error('The PDF reader didn’t start.');lib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
- const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,pg=await doc.getPage(1),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:2000/Math.max(v1.width,v1.height)});
+ const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise,pg=await doc.getPage(1),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:2000/Math.max(v1.width,v1.height)});
  const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:x,viewport:vp}).promise;return cv}
 async function imgCanvas(file){const url=URL.createObjectURL(file),im=new Image();try{await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('That image couldn’t be read. Use a PNG, JPG or PDF.'));im.src=url})}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}
  const sc=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*sc);cv.height=Math.round(im.naturalHeight*sc);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);return cv}
@@ -1108,7 +1112,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,[da
  if(t.id==='acctDel'){$('#acctMenu').open=false;$('#delConfirm').value='';$('#delErr').textContent='';try{$('#delDlg').showModal()}catch(x){$('#delDlg').setAttribute('open','')}$('#delConfirm').focus();return}
  if(t.id==='delCancel'){$('#delDlg').close();return}
  if(t.id==='delGo'){t.disabled=true;try{await api('DELETE','/me',{confirm:$('#delConfirm').value});$('#delDlg').close();signedOut('Your account was deleted, along with everything saved to it.')}catch(err){$('#delErr').textContent=err.message}t.disabled=false;return}
- if(t.id==='signoutBtn'){$('#acctMenu').open=false;await push();try{await api('POST','/auth/logout')}catch(err){}signedOut();return}
+ if(t.id==='signoutBtn'||t.id==='signoutAll'){$('#acctMenu').open=false;await push();try{await api('POST',t.id==='signoutAll'?'/auth/logout-all':'/auth/logout')}catch(err){}signedOut();if(t.id==='signoutAll')status('Signed out on every device');return}
  if(t.id==='undo')return undo();
  if(t.dataset.open){openShow(lib[t.dataset.open]);status('Opened');return}
  if(t.id==='newShow'){const s=blankShow();if(acct.user)s.owner=acct.user.id;lib[s.id]=s;openShow(s);tab='show';save();renderAll();$('#s-name').focus();$('#s-name').select();return}
@@ -1256,8 +1260,8 @@ show=newest()||sample();if(!newest()){try{if(!localStorage.getItem('lpw.tut'))ta
 renderAll();
 status(mine().length?'Opened your last show':'Sample show loaded');
 if(API){(async()=>{
- const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code');
- if(pe||pc)history.replaceState(null,'',location.pathname+location.hash);
+ const sp=new URLSearchParams(location.search),pe=sp.get('email'),pc=sp.get('code'),pt=sp.get('t');
+ if(pe||pc||pt)history.replaceState(null,'',location.pathname+location.hash);
  const vt=sp.get('view');if(vt)openViewLink(vt);
  const op=sp.get('open'),nw=sp.get('new'),tb=sp.get('tab');if(op||nw||tb){try{const u=new URL(location.href);['open','new','tab'].forEach(k=>u.searchParams.delete(k));history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}
  const land=()=>{if(op){if(lib[op]){if(lib[op]!==show)openShow(lib[op])}else status('That show isn’t in your account on this site')}if(nw){const s=blankShow();if(acct.user)s.owner=acct.user.id;lib[s.id]=s;openShow(s);tab='show';save();renderAll();const n=$('#s-name');if(n){n.focus();n.select()}}if(tb==='class'&&acct.user){tab='class';header();renderTab()}};
@@ -1268,7 +1272,7 @@ if(API){(async()=>{
  if(acct.token){try{const d=await api('GET','/me');acct.user=d.user;try{localStorage.setItem('lpw.acct',JSON.stringify(acct))}catch(e){}acctUI();await syncAll();if(rvp)openReviewParam(rvp);else land()}catch(e){if(e.status!==401){acctUI();status('Couldn’t reach your account; working on this device')}}}
  else{acctUI();if(cfg&&(cfg.google_client_id||cfg.email))status(mine().length?'Saved on this device · sign in to save to an account':'Sign in to save shows to your account');land()}
  if(rvp&&!acct.user){try{sessionStorage.setItem('lpw.rv',rvp)}catch(e){}openSignin();status('Sign in to open that turn-in')}
- if(pe&&pc&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',{email:pe,code:pc}))}
+ if(pe&&(pc||pt)&&!acct.user){openSignin();$('#em').value=pe;$('#codeRow').hidden=false;if(pc)$('#emCode').value=pc;finishSignin(api('POST','/auth/email/verify',pt?{email:pe,token:pt}:{email:pe,code:pc}))}
 })()}
 else if(!inClaude)status(mine().length?'Saved on this device':'Your work saves on this device');
 if(inClaude)(async()=>{
