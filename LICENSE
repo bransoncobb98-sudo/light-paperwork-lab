@@ -1,0 +1,15 @@
+Copyright (c) 2026 Branson Cobb. All rights reserved.
+
+This repository and the websites built from it (Light Lab, Sound Lab, Props Lab, SM Lab,
+Costume Lab, Scenic Lab, OAP Lab, Theatre Inventory and labs.mchstheatre.com), including
+their code, designs, text and artwork, are not open source.
+
+No license is granted. You may not copy, modify, distribute, host, sell, or make derivative
+works from any part of this repository without written permission from the copyright holder.
+Using the public websites as a teacher, student or theatre, as described in their Terms of
+use, is welcome and needs no permission.
+
+Third-party components keep their own licenses:
+- three.js (vendor/three.min.js): MIT License, see vendor/LICENSE-three.txt
+- pdf.js (vendor/pdfjs/): Apache License 2.0, see vendor/pdfjs/LICENSE.txt
+- Architects Daughter and Barlow fonts (fonts/): SIL Open Font License 1.1, see the files in fonts/

@@ -1,0 +1,10 @@
+# Light Lab is a static page served by Cloudflare at lightlab.mchstheatre.com.
+# Before the first deploy, delete the old "lightlab" DNS record that points to GitHub Pages:
+# Cloudflare creates the new one on deploy.
+name = "lightlab-site"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [{ pattern = "lightlab.mchstheatre.com", custom_domain = true }]
+
+[assets]
+directory = "./public"

@@ -1,0 +1,25 @@
+name: Deploy Light Lab
+
+# Runs by hand until Light Lab has moved from GitHub Pages to Cloudflare (see light/wrangler.toml).
+# After the move, add a push trigger like the other labs' workflows.
+on:
+  workflow_dispatch:
+
+concurrency: deploy-light
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build Light Lab
+        run: python3 light/build.py
+      - name: Deploy to lightlab.mchstheatre.com
+        working-directory: light
+        run: npx --yes wrangler@4.168.0 deploy
