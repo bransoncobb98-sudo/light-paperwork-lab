@@ -184,4 +184,4 @@ open(os.path.join(ROOT,'oap','public','index.html'),'w').write(html)
 print('built',len(html))
 
 import sys; sys.path.insert(0,os.path.join(ROOT,'shared')); import sitekit
-print('csp hashes',sitekit.finish(os.path.join(ROOT,'oap','public'), three=True))
+print('csp hashes',sitekit.finish(os.path.join(ROOT,'oap','public'), three=True, app='oap'))

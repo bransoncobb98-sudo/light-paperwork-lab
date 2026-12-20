@@ -10,7 +10,72 @@ EXTRA_SCRIPTS = ['addEventListener("load",()=>setTimeout(()=>print(),600))', 'ad
 def _h(js):
     return "'sha256-" + base64.b64encode(hashlib.sha256(js.encode('utf-8')).digest()).decode() + "'"
 
-def finish(pub, three=False, pdfjs=False):
+APPS = {
+    'light': ('Light Lab', 'Light Lab', '#8c6100', 'Light plots, channel hookups, cue sheets, focus charts and console export.'),
+    'sound': ('Sound Lab', 'Sound Lab', '#1f7a8c', 'Cue sheets, mic plots, signal flow and sound paperwork.'),
+    'props': ('Props Lab', 'Props Lab', '#8a4f2a', 'Props lists, preset sheets, running lists and storage.'),
+    'sm': ('SM Lab', 'SM Lab', '#2236a8', 'Stage management: calls, reports, contacts, conflicts and the prompt book.'),
+    'costume': ('Costume Lab', 'Costume Lab', '#a0306e', 'Costume plots, piece lists, measurements, quick changes and the shop.'),
+    'scenic': ('Scenic Lab', 'Scenic Lab', '#4f6b2a', 'Build drawings, cut lists, purchase lists and the drafting bench.'),
+    'oap': ('OAP Lab', 'OAP Lab', '#6a3ea8', 'UIL One-Act Play: unit set, timing, lights, sound and the rules check.'),
+    'hub': ('Theatre Labs', 'Theatre Labs', '#2236a8', 'Free theatre design and paperwork labs, classes and productions.'),
+    'inv': ('Theatre Inventory', 'Inventory', '#7a5a10', 'Your theatre’s stock: labels, checkouts, rentals, reservations and invoices.'),
+}
+
+def _sw(version, shell):
+    import json
+    return '''// Lets the site open without signal: pages come from the network first, everything else from the cache first.
+const V=%s,SHELL=%s;
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.allSettled(SHELL.map(u=>c.add(u)))).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||u.pathname.endsWith('/sw.js'))return;
+ if(r.mode==='navigate'){e.respondWith(fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(u.pathname,c))}return res}).catch(()=>caches.match(u.pathname).then(m=>m||caches.match('./'))));return}
+ e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok&&res.type==='basic'){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res})))});
+''' % (json.dumps(version), json.dumps(shell))
+
+def _manifest(key, start):
+    import json
+    n, sn, col, desc = APPS[key]
+    ic = 'icons/' + ('inv/' if key == 'inv' and start != './' else '')
+    return json.dumps({'id': start, 'name': n, 'short_name': sn, 'description': desc, 'start_url': start, 'scope': start if start != './' else './', 'display': 'standalone',
+        'background_color': '#ffffff', 'theme_color': col, 'lang': 'en',
+        'icons': [{'src': ic + 'icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'}, {'src': ic + 'icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+                  {'src': ic + 'icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}, indent=1, ensure_ascii=False)
+
+def pwa_head(key, man='manifest.webmanifest', ic='icons/'):
+    n, sn, col, _ = APPS[key]
+    return (f'<link rel="manifest" href="{man}"><meta name="theme-color" content="{col}"><meta name="application-name" content="{n}">'
+            f'<link rel="apple-touch-icon" href="{ic}apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="{sn}"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">')
+
+def pwa_files(pub, key, pages=None, shell_extra=()):
+    """Writes the manifest(s), icons and service worker for an installable site."""
+    pages = pages or {}
+    idir = os.path.join(pub, 'icons'); os.makedirs(idir, exist_ok=True)
+    for f in glob.glob(os.path.join(ROOT, 'shared', 'icons', key, '*.png')): shutil.copy(f, idir)
+    open(os.path.join(pub, 'manifest.webmanifest'), 'w').write(_manifest(key, './'))
+    for page, k in pages.items():
+        d = os.path.join(idir, k); os.makedirs(d, exist_ok=True)
+        for f in glob.glob(os.path.join(ROOT, 'shared', 'icons', k, '*.png')): shutil.copy(f, d)
+        open(os.path.join(pub, k + '.webmanifest'), 'w').write(_manifest(k, './' + page))
+    htmls = sorted(glob.glob(os.path.join(pub, '*.html')))
+    shell = ['./'] + [os.path.basename(p) for p in htmls if not p.endswith('index.html')] + \
+        ['fonts/' + os.path.basename(f) for f in sorted(glob.glob(os.path.join(ROOT, 'fonts', '*.woff2')))] + list(shell_extra)
+    ver = hashlib.sha256(''.join(open(p, encoding='utf-8').read() for p in htmls).encode()).hexdigest()[:12]
+    open(os.path.join(pub, 'sw.js'), 'w').write(_sw(key + '-' + ver, shell))
+
+def pwa(pub, key, pages=None):
+    # pages: {'inventory.html': 'inv'} for pages that install as a different app on the same site
+    pages = pages or {}
+    for page in glob.glob(os.path.join(pub, '*.html')):
+        html = open(page, encoding='utf-8').read()
+        if 'rel="manifest"' in html: continue
+        k = pages.get(os.path.basename(page))
+        head = pwa_head(k, k + '.webmanifest', 'icons/' + k + '/') if k else pwa_head(key)
+        html = html.replace('</head>', head + '</head>', 1); open(page, 'w', encoding='utf-8').write(html)
+    pwa_files(pub, key, pages)
+
+def finish(pub, three=False, pdfjs=False, app=None, pages=None):
+    if app: pwa(pub, app, pages)
     fd = os.path.join(pub, 'fonts'); os.makedirs(fd, exist_ok=True)
     for f in glob.glob(os.path.join(ROOT, 'fonts', '*')): shutil.copy(f, fd)
     if three or pdfjs:

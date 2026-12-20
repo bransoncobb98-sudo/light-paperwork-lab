@@ -291,7 +291,7 @@ label.pck2{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:1
 details.fq{border:1px solid var(--rule);border-radius:12px;background:var(--bg);margin:8px 0}details.fq summary{cursor:pointer;list-style:none;padding:13px 44px 13px 16px;font-weight:600;font-size:17px;position:relative}details.fq summary::-webkit-details-marker{display:none}
 details.fq summary::after{content:'+';position:absolute;right:16px;top:9px;font-size:24px;font-weight:400;color:var(--blue)}details.fq[open] summary::after{content:'–'}details.fq>div{padding:0 16px 14px;font-size:16px;line-height:1.55;max-width:75ch}
 details.fq summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:12px}#fqNone{margin:16px 0}
-</style></head><body>
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2236a8"><meta name="application-name" content="Theatre Labs"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Theatre Labs"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
 <header class="top band"><div class="wrap"><div class="tbar"><div><p class="app"><a href="./">← All labs</a></p><h1>Questions &amp; answers</h1><p class="lead2">How the free theatre labs work, for students, teachers and schools.</p></div></div></div></header>
 <main class="band"><div class="wrap">
 <div class="fqsearch"><input id="fqQ" type="search" placeholder="Search the questions" aria-label="Search the questions"></div>
@@ -300,10 +300,39 @@ details.fq summary:focus-visible{outline:3px solid var(--blue);outline-offset:2p
 <p id="fqNone" hidden>No questions match. <a href="https://lightlab.mchstheatre.com/about.html#contact">Ask yours</a>.</p>
 <p style="margin:26px 0"><a class="btn pri" href="./">Go to the labs</a> <a class="btn" href="features.html">What each lab does</a> <a class="btn" href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a></p>
 </div></main>
-<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher. © 2026 Branson Cobb.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#terms">Terms</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
+<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher. © 2026 Branson Cobb.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#terms">Terms</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="#install" id="installApp" hidden>Install as an app</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
 <script>
 const q=document.getElementById('fqQ'),all=[...document.querySelectorAll('details.fq')];
 q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();let n=0;all.forEach(d=>{const hit=!v||d.textContent.toLowerCase().includes(v);d.hidden=!hit;if(hit)n++;d.open=!!v&&hit});document.querySelectorAll('.fqsec').forEach(s=>{s.hidden=![...s.querySelectorAll('details.fq')].some(d=>!d.hidden)});document.getElementById('fqNone').hidden=n>0});
 const openHash=()=>{const d=location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(d&&d.tagName==='DETAILS'){d.open=true;d.scrollIntoView({block:'start'})}};openHash();addEventListener('hashchange',openHash);
 </script>
+<script>{const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ---- app install
+// Installing: the labs work as apps on a phone, tablet or computer. The service worker keeps a copy of the page so it opens
+// without signal; it runs only on the real sites (not inside an LMS frame or a preview).
+{const host=location.hostname,real=/(^|\.)mchstheatre\.com$/.test(host)||host==='localhost'||host==='127.0.0.1',
+ framed=(()=>{try{return self!==top}catch(e){return true}})(),installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
+ name=(document.querySelector('meta[name="application-name"]')||{}).content||'this lab',
+ ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
+ android=/Android/.test(ua),safariMac=!ios&&/Safari\//.test(ua)&&!/Chrome|Chromium|Edg\//.test(ua),firefox=/Firefox\//.test(ua);
+ let ask=null;const link=document.getElementById('installApp');
+ if(real&&!framed&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+ const show=()=>{if(link)link.hidden=!(real&&!framed&&!installed())};show();
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show()});
+ addEventListener('appinstalled',()=>{ask=null;show();const d=document.getElementById('appDlg');if(d&&d.open)d.close()});
+ const steps=()=>ios?`<ol><li>Open this page in <b>Safari</b>${/CriOS|FxiOS|EdgiOS/.test(ua)?' (on newer iPhones Chrome works too)':''}.</li><li>Tap the <b>Share</b> button <span aria-hidden="true">(the square with an arrow)</span>.</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>`
+  :android?`<ol><li>Tap the browser menu <span aria-hidden="true">(⋮)</span>.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>`
+  :safariMac?`<ol><li>In Safari’s menu bar choose <b>File → Add to Dock</b>.</li></ol>`
+  :firefox?`<p>Firefox on a computer can’t install sites as apps. Open this page in Chrome or Edge, or on your phone, to install it. You can still bookmark it.</p>`
+  :`<ol><li>Click the install icon at the right end of the address bar, or open the browser menu and choose <b>Install</b> (Chrome: <b>Cast, save and share → Install page as app</b>).</li></ol>`;
+ link?.addEventListener('click',e=>{e.preventDefault();let d=document.getElementById('appDlg');
+  if(!d){d=document.createElement('dialog');d.id='appDlg';d.setAttribute('aria-labelledby','appDlgH');document.body.append(d)}
+  d.innerHTML=`<div class="dlg"><h2 id="appDlgH">Install ${esc(name)}</h2><p>It gets its own icon on your home screen or dock and opens in its own window, without the browser bars.</p>
+   ${ask?`<p><button class="btn pri" id="appGo">Install ${esc(name)}</button></p>`:steps()}
+   <p class="note">Your work still saves to your account. Pages you’ve opened are kept on the device, so the lab opens even without signal; signing in, classes and the inventory need a connection.</p>
+   <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn" id="appX">Close</button></div></div>`;
+  d.querySelector('#appX').onclick=()=>d.close();
+  const go=d.querySelector('#appGo');if(go)go.onclick=async()=>{const a=ask;ask=null;d.close();a.prompt();try{await a.userChoice}catch(e){}show()};
+  d.showModal()})}
+}</script>
 </body></html>

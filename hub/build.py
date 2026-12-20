@@ -372,5 +372,14 @@ invhtml=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta nam
 open(os.path.join(ROOT,'hub','public','inventory.html'),'w').write(invhtml)
 print('built inventory',len(invhtml))
 
+# Installing as an app: the same footer link and dialog as the labs, on every hub page.
+appjs=L0[L0.index('// ---- app install'):L0.index('// ---- /app install')]
+esc0=L0[L0.index('const esc=v=>'):L0.index('\n',L0.index('const esc=v=>'))]
+import glob
+for pg in glob.glob(os.path.join(ROOT,'hub','public','*.html')):
+    h=open(pg).read()
+    if '// ---- app install' in h: continue
+    i=h.rindex('</body>');h=h[:i]+'<script>{'+esc0+'\n'+appjs+'}</script>\n'+h[i:];open(pg,'w').write(h)
+
 import sys; sys.path.insert(0,os.path.join(ROOT,'shared')); import sitekit
-print('csp hashes',sitekit.finish(os.path.join(ROOT,'hub','public')))
+print('csp hashes',sitekit.finish(os.path.join(ROOT,'hub','public'),app='hub',pages={'inventory.html':'inv'}))

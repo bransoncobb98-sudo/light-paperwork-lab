@@ -300,7 +300,7 @@ button.tutlink{padding-top:2px;padding-bottom:2px}
 @media (max-width:760px){.bench{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 52vh auto auto;grid-template-areas:"top" "stage" "foot" "rail";height:auto}.brail{border-right:0;border-top:1px solid var(--rule);max-height:none}}
 tr.click{cursor:pointer}tr.click:hover td{background:color-mix(in srgb,var(--blue) 7%,transparent)}
 .dviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}.dviews figure{margin:0;border:1px solid var(--rule);border-radius:8px;padding:6px;background:#fff;text-align:center}.dviews img{width:100%;height:auto;display:block}.dviews figcaption{font-weight:600;color:var(--mut);font-size:14px}
-</style></head><body>
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4f6b2a"><meta name="application-name" content="Scenic Lab"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Scenic Lab"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
 <header class="top band"><div class="wrap">
  <div class="tbar">
   <div><p class="app"><a class="sib home" href="https://labs.mchstheatre.com/" title="All the labs, your recent projects and classes">All labs</a>Theatre Scenic Construction Lab<a class="sib" href="https://lightlab.mchstheatre.com/">Light Lab →</a><a class="sib" href="https://soundlab.mchstheatre.com/">Sound Lab →</a><a class="sib" href="https://propslab.mchstheatre.com/">Props Lab →</a><a class="sib" href="https://smlab.mchstheatre.com/">SM Lab →</a><a class="sib" href="https://costumelab.mchstheatre.com/">Costume Lab →</a><a class="sib" href="https://oaplab.mchstheatre.com/">OAP Lab →</a><a class="sib" href="https://labs.mchstheatre.com/inventory.html">Inventory →</a></p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample build with one deliberate mistake for the Check page. Start your own under Show &amp; settings.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
@@ -353,7 +353,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:color-mix(in srgb,var(--blu
 </div></section>
 <div class="shell" id="shell"><nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
 <main class="band"><div class="wrap" id="view"></div></main></div>
-<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher. © 2026 Branson Cobb.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#terms">Terms</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
+<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher. © 2026 Branson Cobb.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#terms">Terms</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="#install" id="installApp" hidden>Install as an app</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
 <div id="lists" hidden></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <dialog id="delDlg"><div class="dlg">
@@ -1396,6 +1396,34 @@ document.addEventListener('change',e=>{if(tab!=='opt')return;const t=e.target;
 function coState(){return show.co}
 
 // ---------- saving ----------
+// ---- app install
+// Installing: the labs work as apps on a phone, tablet or computer. The service worker keeps a copy of the page so it opens
+// without signal; it runs only on the real sites (not inside an LMS frame or a preview).
+{const host=location.hostname,real=/(^|\.)mchstheatre\.com$/.test(host)||host==='localhost'||host==='127.0.0.1',
+ framed=(()=>{try{return self!==top}catch(e){return true}})(),installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
+ name=(document.querySelector('meta[name="application-name"]')||{}).content||'this lab',
+ ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
+ android=/Android/.test(ua),safariMac=!ios&&/Safari\//.test(ua)&&!/Chrome|Chromium|Edg\//.test(ua),firefox=/Firefox\//.test(ua);
+ let ask=null;const link=document.getElementById('installApp');
+ if(real&&!framed&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+ const show=()=>{if(link)link.hidden=!(real&&!framed&&!installed())};show();
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show()});
+ addEventListener('appinstalled',()=>{ask=null;show();const d=document.getElementById('appDlg');if(d&&d.open)d.close()});
+ const steps=()=>ios?`<ol><li>Open this page in <b>Safari</b>${/CriOS|FxiOS|EdgiOS/.test(ua)?' (on newer iPhones Chrome works too)':''}.</li><li>Tap the <b>Share</b> button <span aria-hidden="true">(the square with an arrow)</span>.</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>`
+  :android?`<ol><li>Tap the browser menu <span aria-hidden="true">(⋮)</span>.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>`
+  :safariMac?`<ol><li>In Safari’s menu bar choose <b>File → Add to Dock</b>.</li></ol>`
+  :firefox?`<p>Firefox on a computer can’t install sites as apps. Open this page in Chrome or Edge, or on your phone, to install it. You can still bookmark it.</p>`
+  :`<ol><li>Click the install icon at the right end of the address bar, or open the browser menu and choose <b>Install</b> (Chrome: <b>Cast, save and share → Install page as app</b>).</li></ol>`;
+ link?.addEventListener('click',e=>{e.preventDefault();let d=document.getElementById('appDlg');
+  if(!d){d=document.createElement('dialog');d.id='appDlg';d.setAttribute('aria-labelledby','appDlgH');document.body.append(d)}
+  d.innerHTML=`<div class="dlg"><h2 id="appDlgH">Install ${esc(name)}</h2><p>It gets its own icon on your home screen or dock and opens in its own window, without the browser bars.</p>
+   ${ask?`<p><button class="btn pri" id="appGo">Install ${esc(name)}</button></p>`:steps()}
+   <p class="note">Your work still saves to your account. Pages you’ve opened are kept on the device, so the lab opens even without signal; signing in, classes and the inventory need a connection.</p>
+   <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn" id="appX">Close</button></div></div>`;
+  d.querySelector('#appX').onclick=()=>d.close();
+  const go=d.querySelector('#appGo');if(go)go.onclick=async()=>{const a=ask;ask=null;d.close();a.prompt();try{await a.userChoice}catch(e){}show()};
+  d.showModal()})}
+// ---- /app install
 // Accessibility: name the empty header cells over button columns, and let the keyboard reach scrolling previews.
 {let a11yT=0;const a11y=()=>{a11yT=0;document.querySelectorAll('th:empty').forEach(t=>{t.innerHTML=`<span class="vh">${t.cellIndex===0?'Select':'Actions'}</span>`});document.querySelectorAll('.pscroll:not([tabindex])').forEach(e=>{e.tabIndex=0;e.setAttribute('role','region');e.setAttribute('aria-label','Plot preview (scrolls)')})};
  new MutationObserver(()=>{if(!a11yT)a11yT=requestAnimationFrame(a11y)}).observe(document.body,{childList:true,subtree:true});a11y()}

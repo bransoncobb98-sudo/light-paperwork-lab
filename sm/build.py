@@ -166,4 +166,4 @@ open(os.path.join(ROOT,'sm','public','index.html'),'w').write(html)
 print('built',len(html))
 
 import sys; sys.path.insert(0,os.path.join(ROOT,'shared')); import sitekit
-print('csp hashes',sitekit.finish(os.path.join(ROOT,'sm','public'), pdfjs=True))
+print('csp hashes',sitekit.finish(os.path.join(ROOT,'sm','public'), pdfjs=True, app='sm'))

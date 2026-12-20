@@ -351,7 +351,7 @@ table.totals{width:auto;min-width:300px;margin:12px 0 0 auto}table.totals td{pad
 .pdoc.lbl{padding:0;width:8.5in;height:11in;position:relative;overflow:hidden}.lsheet{position:relative;width:8.5in;height:11in}.lb{position:absolute;display:flex;flex-direction:row;align-items:center;gap:.06in;border:0;border-radius:0;background:#fff;padding:.05in .08in;box-sizing:border-box;overflow:hidden;font:8pt/1.15 Helvetica,Arial,sans-serif;color:#000}
 .lb>div{display:grid;min-width:0}.lb svg{flex:none}.lb b{font-size:11pt}.lb .ln1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.lb small{font-size:7pt;color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lb .org{color:#555}.l5163{font-size:11pt}.l5163 b{font-size:18pt}.l5163 small{font-size:9pt}
 @media print{.noprint{display:none!important}.printonly{display:block}body.public header.top,body.public .foot{display:none}body.public .pdoc.onscreen{border:0;box-shadow:none;padding:0;margin:0}body.public main{padding:0}}
-</style><style id="pvPages"></style></head><body>
+</style><style id="pvPages"></style><link rel="manifest" href="inv.webmanifest"><meta name="theme-color" content="#7a5a10"><meta name="application-name" content="Theatre Inventory"><link rel="apple-touch-icon" href="icons/inv/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Inventory"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
 <header class="top band"><div class="wrap"><div class="tbar">
   <div><p class="app" id="hApp"><a href="./" style="color:inherit">← All labs</a></p><h1 id="hTitle">Theatre Inventory</h1></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span>
@@ -359,7 +359,7 @@ table.totals{width:auto;min-width:300px;margin:12px 0 0 auto}table.totals td{pad
    <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button><button id="signoutAll">Sign out on every device</button></div></details>
   </div></div></div></header>
 <main class="band"><div class="wrap" id="main"></div></main>
-<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher. © 2026 Branson Cobb.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#terms">Terms</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
+<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher. © 2026 Branson Cobb.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#terms">Terms</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="#install" id="installApp" hidden>Install as an app</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
 <dialog id="signin"><div class="dlg">
  <h2>Sign in to the theatre labs</h2>
  <p class="note" style="margin:0 0 14px">Your shows save to your account, so they're there on any computer. It’s the same account in every lab.</p>
@@ -1274,4 +1274,33 @@ function invT(){return {org,rCur,nCur,availOf,rental,invoice,itemURL,reload,rTot
 
 }
 </script>
+<script>{const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ---- app install
+// Installing: the labs work as apps on a phone, tablet or computer. The service worker keeps a copy of the page so it opens
+// without signal; it runs only on the real sites (not inside an LMS frame or a preview).
+{const host=location.hostname,real=/(^|\.)mchstheatre\.com$/.test(host)||host==='localhost'||host==='127.0.0.1',
+ framed=(()=>{try{return self!==top}catch(e){return true}})(),installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
+ name=(document.querySelector('meta[name="application-name"]')||{}).content||'this lab',
+ ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
+ android=/Android/.test(ua),safariMac=!ios&&/Safari\//.test(ua)&&!/Chrome|Chromium|Edg\//.test(ua),firefox=/Firefox\//.test(ua);
+ let ask=null;const link=document.getElementById('installApp');
+ if(real&&!framed&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+ const show=()=>{if(link)link.hidden=!(real&&!framed&&!installed())};show();
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show()});
+ addEventListener('appinstalled',()=>{ask=null;show();const d=document.getElementById('appDlg');if(d&&d.open)d.close()});
+ const steps=()=>ios?`<ol><li>Open this page in <b>Safari</b>${/CriOS|FxiOS|EdgiOS/.test(ua)?' (on newer iPhones Chrome works too)':''}.</li><li>Tap the <b>Share</b> button <span aria-hidden="true">(the square with an arrow)</span>.</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>`
+  :android?`<ol><li>Tap the browser menu <span aria-hidden="true">(⋮)</span>.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>`
+  :safariMac?`<ol><li>In Safari’s menu bar choose <b>File → Add to Dock</b>.</li></ol>`
+  :firefox?`<p>Firefox on a computer can’t install sites as apps. Open this page in Chrome or Edge, or on your phone, to install it. You can still bookmark it.</p>`
+  :`<ol><li>Click the install icon at the right end of the address bar, or open the browser menu and choose <b>Install</b> (Chrome: <b>Cast, save and share → Install page as app</b>).</li></ol>`;
+ link?.addEventListener('click',e=>{e.preventDefault();let d=document.getElementById('appDlg');
+  if(!d){d=document.createElement('dialog');d.id='appDlg';d.setAttribute('aria-labelledby','appDlgH');document.body.append(d)}
+  d.innerHTML=`<div class="dlg"><h2 id="appDlgH">Install ${esc(name)}</h2><p>It gets its own icon on your home screen or dock and opens in its own window, without the browser bars.</p>
+   ${ask?`<p><button class="btn pri" id="appGo">Install ${esc(name)}</button></p>`:steps()}
+   <p class="note">Your work still saves to your account. Pages you’ve opened are kept on the device, so the lab opens even without signal; signing in, classes and the inventory need a connection.</p>
+   <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn" id="appX">Close</button></div></div>`;
+  d.querySelector('#appX').onclick=()=>d.close();
+  const go=d.querySelector('#appGo');if(go)go.onclick=async()=>{const a=ask;ask=null;d.close();a.prompt();try{await a.userChoice}catch(e){}show()};
+  d.showModal()})}
+}</script>
 </body></html>

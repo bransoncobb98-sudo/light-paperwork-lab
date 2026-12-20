@@ -7,4 +7,6 @@ os.makedirs(PUB, exist_ok=True)
 for f in ['index.html', 'about.html']:
     shutil.copy(os.path.join(ROOT, f), PUB)
 sys.path.insert(0, os.path.join(ROOT, 'shared')); import sitekit
-print('built light; csp hashes', sitekit.finish(PUB, pdfjs=True))
+print('built light; csp hashes', sitekit.finish(PUB, pdfjs=True, app='light'))
+# GitHub Pages still serves Light Lab from the repository root, so it gets the same app files there.
+sitekit.pwa_files(ROOT, 'light')
