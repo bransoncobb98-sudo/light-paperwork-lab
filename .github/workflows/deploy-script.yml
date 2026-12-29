@@ -1,0 +1,26 @@
+name: Deploy Script Library
+
+on:
+  push:
+    branches: [main]
+    paths: ['shared/**', 'script/**', 'hub/src/qr.js', 'hub/src/c128.js', 'index.html', '.github/workflows/deploy-script.yml']
+  workflow_dispatch:
+
+concurrency: deploy-script
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rebuild Script Library from Light Lab's shared code
+        run: python3 script/build.py
+      - name: Deploy to scriptlab.mchstheatre.com
+        working-directory: script
+        run: npx --yes wrangler@4.168.0 deploy

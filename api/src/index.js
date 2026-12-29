@@ -11,9 +11,12 @@ const MAX_SHOWS = 300;
 import { makeLti } from './lti.js';
 import { makeProd } from './prod.js';
 import { makeInv } from './inv.js';
+import { makeLib } from './lib.js';
 let prodRoute;
 let invRoute;
 const inv = () => invRoute = invRoute || makeInv({ json, bad, need, clean, cleanML, rid, parseJ, body, newCode, ipLimit, guessCheck });
+let libRoute;
+const lib = () => libRoute = libRoute || makeLib({ json, bad, need, clean, cleanML, rid, parseJ, body, newCode, guessCheck });
 let ltiRoute;
 export default {
   async scheduled(event, env, ctx) {
@@ -81,10 +84,13 @@ async function route(req, env) {
     const k = req.headers.get('x-cron-key') || '', want = env.CRON_KEY || '';
     if (want.length < 32 || k.length !== want.length) bad('Not allowed.', 403);
     let diff = 0; for (let i = 0; i < k.length; i++) diff |= k.charCodeAt(i) ^ want.charCodeAt(i); if (diff) bad('Not allowed.', 403);
-    return json(await inv().cron(env));
+    const sent = await inv().cron(env); let lib_sent = null; try { lib_sent = await lib().cron(env); } catch (e) { console.error('script library cron', e); }
+    return json(Object.assign(sent, { library: lib_sent }));
   }
   if (seg[0] === '__invcron' && env.DEV_SHOW_CODE) return json(await inv().cron(env, new Date((url.searchParams.get('day') || new Date().toISOString().slice(0, 10)) + 'T13:00:00Z')));
   if (seg[0] === 'inv') return inv()(req, env, url, seg, m);
+  if (seg[0] === '__slcron' && env.DEV_SHOW_CODE) return json(await lib().cron(env, new Date((url.searchParams.get('day') || new Date().toISOString().slice(0, 10)) + 'T13:00:00Z')));
+  if (seg[0] === 'sl') return lib()(req, env, url, seg, m);
   if (seg[0] === 'lti') { ltiRoute = ltiRoute || makeLti({ json, bad, need, clean, rid, sha, parseJ, freshCode, body, pub, SESSION_MS: SESSION_DAYS * DAY }); return ltiRoute(req, env, url, seg, m); }
   if (p === '/me/export' && m === 'GET') { const u = await need(req, env); return json(await exportUser(env, u)); }
   if (p === '/me' && m === 'DELETE') {
@@ -451,6 +457,7 @@ async function deleteUser(env, uid) {
   for (const t of ['lti_users', 'lti_codes', 'lti_dl']) await q(`DELETE FROM ${t} WHERE user_id=?`, uid);
   for (const pr of (await env.DB.prepare('SELECT id FROM productions WHERE owner_id=?').bind(uid).all()).results) { for (const t of ['production_shows', 'production_members']) await q(`DELETE FROM ${t} WHERE production_id=?`, pr.id); await q('DELETE FROM productions WHERE id=?', pr.id); }
   await inv().deleteUser(env, uid);
+  await lib().deleteUser(env, uid);
   await q('DELETE FROM production_members WHERE user_id=?', uid);
   await q('DELETE FROM production_shows WHERE added_by=?', uid);
   await q('DELETE FROM submissions WHERE user_id=?', uid);
@@ -484,7 +491,8 @@ async function exportUser(env, u) {
   const lms = await all('SELECT p.name lms,l.sub FROM lti_users l LEFT JOIN lti_platforms p ON p.id=l.platform_id WHERE l.user_id=?', u.id).catch(() => []);
   const sent_feedback = await all('SELECT created,page,message FROM feedback WHERE user_id=?', u.id);
   const venues = (await all('SELECT name,city,state,status,created FROM venues WHERE submitted_by=?', u.id));
-  return { exported: new Date().toISOString(), account: { email: u.email, name: u.name, created: u.created }, shows, classes_teaching: teaching, classes_joined: enrolled, turn_ins: turnIns, props_storage: stock ? parseJ(stock.data, []) : [], forms, productions, inventories, lms_accounts: lms, venues_submitted: venues, feedback: sent_feedback };
+  const script_libraries = await lib().exportUser(env, u.id);
+  return { exported: new Date().toISOString(), account: { email: u.email, name: u.name, created: u.created }, shows, classes_teaching: teaching, classes_joined: enrolled, turn_ins: turnIns, props_storage: stock ? parseJ(stock.data, []) : [], forms, productions, script_libraries, inventories, lms_accounts: lms, venues_submitted: venues, feedback: sent_feedback };
 }
 async function feedback(req, env) {
   await ipLimit(env, req, 'fb', 10);
