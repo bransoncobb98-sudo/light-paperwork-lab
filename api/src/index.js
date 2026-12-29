@@ -16,7 +16,7 @@ let prodRoute;
 let invRoute;
 const inv = () => invRoute = invRoute || makeInv({ json, bad, need, clean, cleanML, rid, parseJ, body, newCode, ipLimit, guessCheck });
 let libRoute;
-const lib = () => libRoute = libRoute || makeLib({ json, bad, need, clean, cleanML, rid, parseJ, body, newCode, guessCheck });
+const lib = () => libRoute = libRoute || makeLib({ json, bad, need, clean, cleanML, rid, parseJ, body, newCode, guessCheck, ipLimit });
 let ltiRoute;
 export default {
   async scheduled(event, env, ctx) {

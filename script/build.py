@@ -33,6 +33,10 @@ ul.outs{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px}ul.outs li{d
 .seg{display:flex;gap:6px}.cntmsg{min-height:1.4em;margin:6px 0 0;font-weight:600}.cntmsg.ok{color:var(--okc)}.cntmsg.bad{color:var(--acc)}
 .rhead{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-start;margin:6px 0 10px}.rhead .tool{margin:0}
 .dfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.dfoot .btn{margin:0}.lateb{color:var(--acc);font-weight:700}.code{font:700 20px SourceSans,sans-serif;letter-spacing:.1em}
+#kCopy::placeholder{text-transform:none}.kiosk .panel{margin-top:12px}.kiosk input{font-size:17px;min-height:46px}ul.klist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;max-height:60vh;overflow:auto}ul.klist li{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid var(--rule);border-radius:10px;padding:8px 12px;background:var(--bg)}ul.klist small{display:block;color:var(--mut);font-weight:400}ul.klist .btn small{display:inline;color:inherit;margin-left:4px}
+.kdone{text-align:center;padding:40px 10px}.kdone .kbig{font:600 22px SourceSans,sans-serif;color:var(--okc);margin:0}.kdone h2{font-size:36px;margin:8px 0}.kcopy{font-size:22px}.kdone .tool{justify-content:center}
+.kpanel{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}.kpanel>div:last-child{flex:1 1 20em}.kqr{background:#fff;padding:8px;border-radius:8px;line-height:0}
+.kposter{text-align:center}.kposter h1{font-size:48pt!important;margin:6px 0 18px!important}.kpk{font-size:16pt;margin:0;color:#333}.kpq{line-height:0;margin:0 auto 18px}.kposter ol{text-align:left;max-width:5.2in;margin:0 auto;font-size:17pt;line-height:1.5}.kpd{font-size:14pt;margin:18px 0 6px}.kpu{font-size:10pt;color:#555;word-break:break-all}
 @media(max-width:640px){.dchips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.dchip{flex:none}.orgbar .tool{width:100%}.tlist,.rlist{grid-template-columns:1fr}}
 /* printing */
 #printArea{background:#fff;color:#111}.pvbar{display:flex;gap:8px;align-items:center;padding:10px;position:sticky;top:0;background:var(--paper);z-index:5}body.pv>header,body.pv>main,body.pv>footer{display:none}
@@ -46,12 +50,12 @@ ul.outs{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px}ul.outs li{d
 @media print{.noprint,.pvbar{display:none!important}body.pv{background:#fff}.pdoc{box-shadow:none;margin:0;padding:0;max-width:none}.pdoc.doc{padding:0}.pdoc.lbl{break-after:page}.pdoc.lbl:last-child{break-after:auto}}
 '''
 D=os.path.join(ROOT,'script','src')
-js=''.join(open(p).read()+'\n' for p in [os.path.join(ROOT,'hub','src','qr.js'),os.path.join(ROOT,'hub','src','c128.js'),os.path.join(ROOT,'shared','csv.js'),os.path.join(D,'s1.js'),os.path.join(D,'s2.js'),os.path.join(D,'s3.js')])
+js=''.join(open(p).read()+'\n' for p in [os.path.join(ROOT,'hub','src','qr.js'),os.path.join(ROOT,'hub','src','c128.js'),os.path.join(ROOT,'shared','csv.js'),os.path.join(D,'s1.js'),os.path.join(D,'s2.js'),os.path.join(D,'s4.js'),os.path.join(D,'s3.js')])
 html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Script Library · Theatre Design &amp; Paperwork Labs</title>
 <meta name="description" content="A free script library for theatre programs: numbered copies with QR labels, checkouts to students and teachers, class sets, and rental materials from licensors with numbered books, erasing checks and return dates.">
 <style>{css}</style><style id="pvPages"></style></head><body>
 <header class="top band"><div class="wrap"><div class="tbar">
-  <div><p class="app"><a class="sib home" href="https://labs.mchstheatre.com/" title="All the labs, your recent projects and classes">All labs</a> Script Library<a class="sib" href="https://labs.mchstheatre.com/inventory.html">Theatre Inventory →</a><a class="sib" href="https://smlab.mchstheatre.com/">SM Lab →</a></p><h1>Script Library</h1></div>
+  <div><p class="app"><a class="sib home" href="https://labs.mchstheatre.com/" title="All the labs, your recent projects and classes">All labs</a> Script Library<a class="sib" href="https://labs.mchstheatre.com/inventory.html">Theatre Inventory →</a><a class="sib" href="https://smlab.mchstheatre.com/">SM Lab →</a></p><h1 id="hTitle">Script Library</h1></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
    <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button><button id="signoutAll">Sign out on every device</button></div></details>

@@ -8,7 +8,7 @@ const RSTAT = ['ordered', 'here', 'out', 'collected', 'shipped', 'closed'];
 const MAX_TITLES = 4000, MAX_COPIES = 12000, MAX_RENTALS = 400;
 
 export function makeLib(H) {
-  const { json, bad, need, clean, cleanML, rid, parseJ, body, newCode, guessCheck } = H;
+  const { json, bad, need, clean, cleanML, rid, parseJ, body, newCode, guessCheck, ipLimit } = H;
   const now = () => Date.now();
   const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
   const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
@@ -64,7 +64,7 @@ export function makeLib(H) {
     const rentals = RANK[role] >= 1 ? (await env.DB.prepare('SELECT * FROM sl_rentals WHERE lib_id=? ORDER BY created DESC').bind(o.id).all()).results.map(r => ({ id: r.id, num: r.num, status: r.status, data: parseJ(r.data, {}), created: r.created, updated: r.updated })) : [];
     const members = (await env.DB.prepare('SELECT m.user_id,m.role,u.name,u.email FROM sl_members m JOIN users u ON u.id=m.user_id WHERE m.lib_id=? ORDER BY m.joined').bind(o.id).all()).results
       .map(r => ({ id: r.user_id, role: r.role, name: r.name || String(r.email).split('@')[0], email: role === 'manager' && !/@lms\.invalid$/.test(r.email) ? r.email : '', owner: r.user_id === o.owner_id }));
-    return { id: o.id, name: o.name, role, owner: o.owner_id === u.id, me: u.id, code: role === 'manager' ? o.code : '', settings: set, titles, copies, rentals, members };
+    return { id: o.id, name: o.name, role, owner: o.owner_id === u.id, me: u.id, code: role === 'manager' ? o.code : '', kiosk: role === 'manager' ? o.kiosk || '' : '', settings: set, titles, copies, rentals, members };
   }
   async function bump(env, o, col) { return (await env.DB.prepare(`UPDATE sl_libs SET ${col}=${col}+1 WHERE id=? RETURNING ${col} AS n`).bind(o.id).first()).n; }
   async function freshTag(env, o, pre) {
@@ -111,7 +111,51 @@ export function makeLib(H) {
     return sent;
   }
 
+  // ----- self checkout: public, by the library's link. Students give their name and the copy
+  // number (or pick a title). No borrower names ever go back out from here.
+  async function kiosk(req, env, seg, m) {
+    const tok = clean(seg[2], 40); if (!/^[A-Za-z0-9_-]{16,40}$/.test(tok)) bad('That self-checkout link isn’t right. Ask your teacher for the current one.', 404);
+    const miss = await guessCheck(env, req, 'slk', 40);
+    const o = await env.DB.prepare('SELECT * FROM sl_libs WHERE kiosk=?').bind(tok).first(); if (!o) { await miss(); bad('Self checkout is turned off for this library, or the link changed. Ask your teacher.', 404); }
+    const set = cleanSettings(parseJ(o.settings, {}));
+    const titles = async () => {
+      const ts = (await env.DB.prepare('SELECT id,title,author,data FROM sl_titles WHERE lib_id=? ORDER BY title COLLATE NOCASE').bind(o.id).all()).results;
+      const cs = (await env.DB.prepare("SELECT title_id,state,data FROM sl_copies WHERE lib_id=? AND state IN ('ok','worn')").bind(o.id).all()).results;
+      const free = {}, all = {}; cs.forEach(c => { all[c.title_id] = (all[c.title_id] || 0) + 1; if (!parseJ(c.data, {}).out) free[c.title_id] = (free[c.title_id] || 0) + 1; });
+      return ts.filter(t => all[t.id]).map(t => ({ id: t.id, title: t.title, author: t.author, kind: parseJ(t.data, {}).kind || '', free: free[t.id] || 0, copies: all[t.id] }));
+    };
+    if (seg.length === 3 && m === 'GET') return json({ name: o.name, school: set.school, days: set.days, titles: await titles() });
+    if (seg[3] === 'out' && m === 'POST') {
+      await ipLimit(env, req, 'slk-out', 300);
+      const b = await body(req), who = clean(b.who, 120).replace(/\s+/g, ' '), grp = clean(b.grp, 120);
+      if (who.length < 3 || !/\s/.test(who)) bad('Type your first and last name.');
+      let c = null; const want = clean(b.copy, 400);
+      if (want) {
+        let id = ''; try { id = new URL(want).searchParams.get('copy') || ''; } catch { }
+        c = id ? await env.DB.prepare('SELECT * FROM sl_copies WHERE id=? AND lib_id=?').bind(clean(id, 40), o.id).first()
+          : await env.DB.prepare('SELECT * FROM sl_copies WHERE lib_id=? AND LOWER(tag)=?').bind(o.id, want.toLowerCase()).first();
+        if (!c) bad(`No script here is numbered “${want.slice(0, 30)}”. The number is on the label inside the front cover.`, 404);
+        if (parseJ(c.data, {}).out) bad(`${c.tag} is already checked out. If you have it in your hands, give it to your teacher.`, 409);
+        if (!['ok', 'worn'].includes(c.state)) bad(`${c.tag} isn’t available to check out. Give it to your teacher.`, 409);
+      } else {
+        const tid = clean(b.title, 40);
+        const cs = (await env.DB.prepare("SELECT * FROM sl_copies WHERE lib_id=? AND title_id=? AND state IN ('ok','worn')").bind(o.id, tid).all()).results.filter(x => !parseJ(x.data, {}).out).sort((a, z) => a.tag.localeCompare(z.tag, undefined, { numeric: true }));
+        if (!cs.length) bad('Every copy of that script is checked out right now.', 409);
+        c = cs[0];
+      }
+      const t = await env.DB.prepare('SELECT title FROM sl_titles WHERE id=?').bind(c.title_id).first();
+      const due = new Date(Date.now() + set.days * 864e5).toISOString().slice(0, 10), d = parseJ(c.data, {});
+      d.out = { who, grp, due, note: 'Self checkout', at: now(), by: 'Self checkout' };
+      await env.DB.batch([env.DB.prepare('UPDATE sl_copies SET data=?,updated=? WHERE id=?').bind(JSON.stringify(d), now(), c.id),
+        env.DB.prepare('INSERT INTO sl_loans (lib_id,copy_id,title_id,who,grp,out,due,by_out) VALUES (?,?,?,?,?,?,?,?)').bind(o.id, c.id, c.title_id, who, grp, now(), due, 'Self checkout'),
+        env.DB.prepare('UPDATE sl_libs SET updated=? WHERE id=?').bind(now(), o.id)]);
+      return json({ ok: true, tag: c.tag, title: t ? t.title : '', due, library: o.name });
+    }
+    bad('Not found.', 404);
+  }
+
   const route = async function route(req, env, url, seg, m) {
+    if (seg[1] === 'k') return kiosk(req, env, seg, m);
     const u = await need(req, env);
     if (seg.length === 1 && m === 'GET') {
       const rows = (await env.DB.prepare('SELECT l.id,l.name,l.owner_id,m.role,(SELECT COUNT(*) FROM sl_copies c WHERE c.lib_id=l.id) copies FROM sl_members m JOIN sl_libs l ON l.id=m.lib_id WHERE m.user_id=? ORDER BY l.name').bind(u.id).all()).results;
@@ -144,6 +188,11 @@ export function makeLib(H) {
       if (m === 'PUT') { await libOf(env, o.id, u, 'manager'); const b = await B(); const name = clean(b.name, 120) || o.name, s = cleanSettings(b.settings || {}, set);
         await env.DB.prepare('UPDATE sl_libs SET name=?,settings=?,updated=? WHERE id=?').bind(name, JSON.stringify(s), now(), o.id).run(); return json({ ok: true, name, settings: s }); }
       if (m === 'DELETE') { if (o.owner_id !== u.id) bad('Only the person who started this library can delete it.', 403); await removeLib(env, o.id); return json({ ok: true }); }
+    }
+    if (sub === 'kiosk' && m === 'POST') {
+      await libOf(env, o.id, u, 'manager'); const b = await B(); let k = null;
+      if (b.on) { k = b.rotate ? null : o.kiosk; for (let i = 0; i < 8 && !k; i++) { const c = rid(22); if (!(await env.DB.prepare('SELECT 1 FROM sl_libs WHERE kiosk=?').bind(c).first())) k = c; } }
+      await env.DB.prepare('UPDATE sl_libs SET kiosk=? WHERE id=?').bind(k, o.id).run(); return json({ kiosk: k || '' });
     }
     if (sub === 'code' && m === 'POST') {
       await libOf(env, o.id, u, 'manager'); let code; for (let i = 0; i < 8 && !code; i++) { const c = newCode(); if (!(await env.DB.prepare('SELECT 1 FROM sl_libs WHERE code=?').bind(c).first())) code = c; }
