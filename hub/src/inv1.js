@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const API=(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
 const APP='inv',low=s=>String(s||'').toLowerCase().trim(),today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-const DEPTS=[['costume','Costumes','#a0306e'],['props','Props','#8a4f2a'],['furniture','Furniture','#6b5a2a'],['scenic','Scenic','#4f6b2a'],['lighting','Lighting','#8c6100'],['sound','Sound','#1f7a8c'],['rigging','Rigging','#5a5f73'],['wigs','Makeup & wigs','#9a3c8a'],['tools','Tools & shop','#3a5fa0'],['other','Other','#6a6f88']];
+const DEPTS=[['costume','Costumes','#984ca8'],['props','Props','#557340'],['furniture','Furniture','#7a5a3c'],['scenic','Scenic','#527165'],['lighting','Lighting','#ab5030'],['sound','Sound','#487083'],['rigging','Rigging','#2a3e48'],['wigs','Makeup & wigs','#532d5b'],['tools','Tools & shop','#4659b0'],['other','Other','#5c6178']];
 const DEPT=Object.fromEntries(DEPTS.map(d=>[d[0],d]));
 const STATE={ok:'In good shape',repair:'Needs repair',lost:'Lost',retired:'Retired'};
 const CONDS=['New','Excellent','Good','Fair','Poor'];

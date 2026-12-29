@@ -295,7 +295,7 @@ async function emailStart(req, env) {
     body: JSON.stringify({
       from: env.EMAIL_FROM, to: [email], subject: `Your ${APPN[app]} sign-in code: ${code}`,
       text: `Your ${APPN[app]} sign-in code is ${code}\n\nType it on the sign-in screen, or open this link on the same device:\n${link}\n\nThe code works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.`,
-      html: `<div style="font:16px/1.5 Arial,sans-serif;color:#111733"><p>Your ${APPN[app].replace('&', '&amp;')} sign-in code is</p><p style="font-size:32px;font-weight:700;letter-spacing:4px;color:#2236a8;margin:8px 0">${code}</p><p>Type it on the sign-in screen, or <a href="${link}">open the Lab signed in</a> on the same device.</p><p style="color:#4b547a;font-size:14px">The code works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.</p></div>`,
+      html: `<div style="font:16px/1.5 Arial,sans-serif;color:#141a2e"><p>Your ${APPN[app].replace('&', '&amp;')} sign-in code is</p><p style="font-size:32px;font-weight:700;letter-spacing:4px;color:#4659b0;margin:8px 0">${code}</p><p>Type it on the sign-in screen, or <a href="${link}">open the Lab signed in</a> on the same device.</p><p style="color:#4b547a;font-size:14px">The code works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.</p></div>`,
     }),
   });
   if (!r.ok) { console.error('sign-in email failed with status', r.status); bad('The sign-in email could not be sent. Try again, or use Google sign-in.', 502); }

@@ -11,16 +11,16 @@ def _h(js):
     return "'sha256-" + base64.b64encode(hashlib.sha256(js.encode('utf-8')).digest()).decode() + "'"
 
 APPS = {
-    'light': ('Light Lab', 'Light Lab', '#8c6100', 'Light plots, channel hookups, cue sheets, focus charts and console export.'),
-    'sound': ('Sound Lab', 'Sound Lab', '#1f7a8c', 'Cue sheets, mic plots, signal flow and sound paperwork.'),
-    'props': ('Props Lab', 'Props Lab', '#8a4f2a', 'Props lists, preset sheets, running lists and storage.'),
-    'sm': ('SM Lab', 'SM Lab', '#2236a8', 'Stage management: calls, reports, contacts, conflicts and the prompt book.'),
-    'costume': ('Costume Lab', 'Costume Lab', '#a0306e', 'Costume plots, piece lists, measurements, quick changes and the shop.'),
-    'scenic': ('Scenic Lab', 'Scenic Lab', '#4f6b2a', 'Build drawings, cut lists, purchase lists and the drafting bench.'),
-    'oap': ('OAP Lab', 'OAP Lab', '#6a3ea8', 'UIL One-Act Play: unit set, timing, lights, sound and the rules check.'),
-    'fly': ('Fly Lab', 'Fly Lab', '#475569', 'Line sets, arbor loads, weights and soft goods, fly cues and rigging maintenance.'),
-    'hub': ('Theatre Labs', 'Theatre Labs', '#2236a8', 'Free theatre design and paperwork labs, classes and productions.'),
-    'inv': ('Theatre Inventory', 'Inventory', '#7a5a10', 'Your theatre’s stock: labels, checkouts, rentals, reservations and invoices.'),
+    'light': ('Light Lab', 'Light Lab', '#D28D75', 'Light plots, channel hookups, cue sheets, focus charts and console export.'),
+    'sound': ('Sound Lab', 'Sound Lab', '#82A5B6', 'Cue sheets, mic plots, signal flow and sound paperwork.'),
+    'props': ('Props Lab', 'Props Lab', '#84A86B', 'Props lists, preset sheets, running lists and storage.'),
+    'sm': ('SM Lab', 'SM Lab', '#9FB0EA', 'Stage management: calls, reports, contacts, conflicts and the prompt book.'),
+    'costume': ('Costume Lab', 'Costume Lab', '#BE8EC8', 'Costume plots, piece lists, measurements, quick changes and the shop.'),
+    'scenic': ('Scenic Lab', 'Scenic Lab', '#6F9385', 'Build drawings, cut lists, purchase lists and the drafting bench.'),
+    'oap': ('OAP Lab', 'OAP Lab', '#BE8EC8', 'UIL One-Act Play: unit set, timing, lights, sound and the rules check.'),
+    'fly': ('Fly Lab', 'Fly Lab', '#82A5B6', 'Line sets, arbor loads, weights and soft goods, fly cues and rigging maintenance.'),
+    'hub': ('Theatre Labs', 'Theatre Labs', '#9FB0EA', 'Free theatre design and paperwork labs, classes and productions.'),
+    'inv': ('Theatre Inventory', 'Inventory', '#D28D75', 'Your theatre’s stock: labels, checkouts, rentals, reservations and invoices.'),
 }
 
 def _sw(version, shell):

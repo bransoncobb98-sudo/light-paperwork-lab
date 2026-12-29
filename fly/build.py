@@ -13,16 +13,17 @@ def must(s,a,b,cnt=1):
     assert s.count(a)==cnt,(a[:80],s.count(a));return s.replace(a,b)
 css=L0[L0.index('<style>')+7:L0.index('</style>')]
 css+='''
-.app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}
+:root{--lab:var(--c2);--labd:var(--c2d);--labdd:var(--c2dd)}
+.app a.sib{color:inherit;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}
 .plot{position:relative;width:100%;overflow:hidden}.plot svg{display:block;width:100%;height:100%;overflow:hidden}
-.ln{font:700 13px Barlow,Helvetica,Arial,sans-serif}.lm{font:12px Barlow,Helvetica,Arial,sans-serif;fill:#4b547a}.lu{font:600 13px Barlow,Helvetica,Arial,sans-serif;fill:#111733}.tm{font:12px Barlow,Helvetica,Arial,sans-serif;fill:#4b547a;letter-spacing:.06em}
-.pscroll{max-height:min(80vh,900px)}.lsg{cursor:pointer;outline:none}.lsg:focus-visible rect:first-child,.lsg:hover rect:first-child{fill:#eef0fa}
+.ln{font:700 13px Barlow,Helvetica,Arial,sans-serif}.lm{font:12px Barlow,Helvetica,Arial,sans-serif;fill:#4b547a}.lu{font:600 13px Barlow,Helvetica,Arial,sans-serif;fill:#141a2e}.tm{font:12px Barlow,Helvetica,Arial,sans-serif;fill:#4b547a;letter-spacing:.06em}
+.pscroll{max-height:min(80vh,900px)}#psvg text{stroke:#fff}.lsg{cursor:pointer;outline:none}.lsg:focus-visible rect:first-child,.lsg:hover rect:first-child{fill:#eef0fa}
 .bchip{display:inline-block;font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:10px;border:1px solid var(--okc);color:var(--okc);margin:1px 3px 1px 0;white-space:nowrap}.bchip.warn{border-color:var(--warn);color:var(--warn)}.bchip.error{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .ldp h4{margin:16px 0 6px;font-size:15px}.ldh{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}.ldf{margin-top:10px}
 .calc{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}.calc div{border:1px solid var(--rule);border-radius:10px;padding:6px 12px;background:var(--bg);min-width:9em}.calc span{display:block;font-size:13px;color:var(--mut)}.calc b{font-size:19px}.calc .error{border:2px solid var(--acc)}.calc .error b{color:var(--acc)}.calc .warn{border:2px solid var(--warn)}.calc .okb{border:2px solid var(--okc)}
 .cbar{margin:8px 0;max-width:520px}.cbar span{font-size:14px}.tbarw{height:12px;border-radius:6px;background:var(--rule);overflow:hidden;margin-top:3px}.tbarw i{display:block;height:100%;border-radius:6px}
 .pos{display:inline-block;font-size:13px;font-weight:600;border-radius:8px;padding:0 7px;background:var(--paper);border:1px solid var(--rule)}.pos.in{border-color:var(--blue);color:var(--blue)}.pos.out{color:var(--mut)}
-table.cues tr.same td:first-child input{opacity:.55}table.sheet small.err{display:block;font-size:12px}
+table.cues tr.same td:first-child input{color:var(--mut);font-style:italic}table.sheet small.err{display:block;font-size:12px}
 .tg th small,.tg td small{display:block;color:var(--mut);font-weight:400}.tg td.mv{background:color-mix(in srgb,var(--blue) 10%,transparent)}.tg td,.tg th{text-align:center}.tg td:first-child,.tg th:first-child{text-align:left}
 ul.plain{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px}.safety{border-left:4px solid var(--warn);padding:6px 10px;background:color-mix(in srgb,var(--warn) 7%,transparent);border-radius:4px}
 

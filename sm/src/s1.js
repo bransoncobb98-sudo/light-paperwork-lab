@@ -23,7 +23,7 @@ const G={
  fly:{t:'Fly tracks / rail sheet',f:[['set','Line set','5em'],['piece','Piece','12em'],['cue','Cue / scene','8em'],['move','Move (in / out / trim)','14em'],['who','Rail op','9em'],['notes','Notes','12em']]},
  fight:{t:'Fight call list',f:[['fight','Fight / stunt','12em'],['actors','Actors','14em'],['scene','Scene','7em'],['notes','Notes','18em']]},
  duties:{t:'Preshow & postshow duties',f:[['when','When','8em','when'],['time','Time','6em'],['task','Task','22em'],['who','Who','10em']]}};
-const DEPTS=[['LX','Lights','#2236a8'],['SQ','Sound','#1d7a46'],['FLY','Fly','#8a5200'],['DECK','Deck / shift','#6a3fb8'],['SPOT','Spot','#c8005a'],['VID','Video','#0b6e75'],['FX','Effects','#a0006b'],['Other','Other','#4b547a']];
+const DEPTS=[['LX','Lights','#4659b0'],['SQ','Sound','#487083'],['FLY','Fly','#527165'],['DECK','Deck / shift','#557340'],['SPOT','Spot','#ab5030'],['VID','Video','#984ca8'],['FX','Effects','#532d5b'],['Other','Other','#4b547a']];
 const DCOL=Object.fromEntries(DEPTS.map(d=>[d[0],d[2]]));
 const KINDS=[['warn','Warning'],['sb','Standby'],['go','GO'],['time','Time']];
 const RKINDS=['Rehearsal','Read-through','Blocking','Off book','Tech','Cue to cue','Dress','Performance','Build / strike','Other'];

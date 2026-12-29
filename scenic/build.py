@@ -14,6 +14,7 @@ def must(s,a,b,cnt=1):
     assert s.count(a)==cnt,(a[:80],s.count(a));return s.replace(a,b)
 css=L0[L0.index('<style>')+7:L0.index('</style>')]
 css+='''
+:root{--lab:var(--c5);--labd:var(--c5d);--labdd:var(--c5dd)}
 /* cut optimizer */
 .codiag{width:100%;max-width:820px;max-height:460px;height:auto;display:block;font:12px Barlow,sans-serif;margin:6px 0}.codiag text{fill:#2a2118;pointer-events:none}
 .copart{cursor:pointer}.copart:hover rect,.copart:focus rect{stroke:var(--blue);stroke-width:2.5}.copart:focus{outline:none}
@@ -24,7 +25,7 @@ css+='''
 .costock input,.coparts input,.costock select,.coparts select{width:100%;min-width:64px}.costock td.dol{white-space:nowrap}.costock td.dol input{width:72px;min-width:0}
 .costeps summary{cursor:pointer;color:var(--blue)}.costeps ol{margin:6px 0 0;padding-left:22px}.panel>summary{cursor:pointer}
 
-.app a.sib{color:inherit;opacity:.8;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}
+.app a.sib{color:inherit;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}
 .fg.wide b{font-size:clamp(18px,2.2vw,24px)}.fg b.err{color:#ffd0e2}
 /* the 3D bench */
 .bench{--line:var(--rule);--panel:var(--bg);--mono:ui-monospace,Menlo,Consolas,monospace;display:grid;grid-template-columns:270px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top" "rail stage" "rail foot";height:min(78vh,760px);min-height:460px;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--bg);margin-top:10px}
@@ -32,7 +33,7 @@ css+='''
 .bench button:hover{border-color:var(--blue)}.bench button:disabled{opacity:.45;cursor:default;border-color:var(--rule)}
 .bench button[aria-pressed="true"]{background:var(--blue);color:var(--bg);border-color:var(--blue)}
 .bench input,.bench select{font:13px var(--mono);width:100%;min-height:32px;padding:4px 8px}
-.bench input[aria-invalid="true"]{border-color:#c8005a}
+.bench input[aria-invalid="true"]{border-color:#a8432a}
 .btop{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 12px;border-bottom:1px solid var(--rule);background:color-mix(in srgb,var(--blue) 5%,var(--bg))}
 .btop .grp{display:flex;gap:4px;align-items:center}.btop .grp span{color:var(--mut);font-size:12px;margin-right:2px}
 .brail{grid-area:rail;overflow-y:auto;padding:12px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:16px}
@@ -49,7 +50,7 @@ css+='''
 .bstage{grid-area:stage;position:relative;min-height:0;background:#eef1f7;overflow:hidden}
 #b-bench{position:absolute;inset:0;touch-action:none}#b-bench canvas{display:block;width:100%;height:100%}
 #b-readout{position:absolute;left:10px;top:10px;pointer-events:none;font:500 12px/1.5 var(--mono);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:5px 9px;max-width:calc(100% - 20px)}
-#b-readout.bad{border-color:#c8005a;color:#c8005a}#b-readout:empty{display:none}
+#b-readout.bad{border-color:#a8432a;color:#a8432a}#b-readout:empty{display:none}
 #b-measLabel{position:absolute;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;font:500 13px var(--mono);background:var(--blue);color:var(--bg);border-radius:4px;padding:2px 8px}#b-measLabel[hidden]{display:none}
 .bfoot{grid-area:foot;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;padding:6px 12px;border-top:1px solid var(--rule);font-size:12px;color:var(--mut)}.bfoot b{font:500 12px var(--mono);color:var(--ink)}
 #b-loadErr{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}#b-loadErr[hidden]{display:none}

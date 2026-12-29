@@ -143,29 +143,29 @@ function header(){revUI();collabUI();viewUI();tutPill();
  $('#tabs').innerHTML='<div class="tablist" role="tablist" aria-label="Pages">'+TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${l}${k==='check'&&is.length?`<span class="badge">${is.length}</span>`:''}</button>`).join('')+'</div>'+`<button class="navmode" id="navMode">${navSide?'Show pages across the top':'Show pages as a side menu'}</button>`;$('#shell').classList.toggle('side',navSide);
  $('#lists').innerHTML=`<datalist id="dl-op">${[...new Set(show.crew.map(c=>c.name).concat(show.cues.map(c=>c.op)).filter(Boolean))].sort(nat).map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl-scn">${[...new Set(show.cues.map(c=>c.scn).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`}
 // ---------- the hanging plot (top band) ----------
-const KCOL={cw:'#2236a8',winch:'#b35c00',hemp:'#7a4a1a',dead:'#4b547a',none:'#9aa1bd'};
+const KCOL={cw:'#4659b0',winch:'#b35c00',hemp:'#7a4a1a',dead:'#4b547a',none:'#9aa1bd'};
 const plot=$('#plot'),svg=$('#psvg'),view=$('#view');
 const byDist=()=>[...show.rows].sort((a,b)=>num(a.dist)-num(b.dist)||nat(a.n,b.n));
 function plotMarkup(pr){const rs=byDist(),known=rs.filter(r=>r.dist!==''),maxD=Math.max(48,...known.map(r=>+r.dist)),S=pr?2:1.7,top=34,W=980,L0=140,L1=690,cx=(L0+L1)/2;
  const yOf=d=>top+(maxD-d)*S,H=yOf(0)+70,blen=Math.max(+show.sys.len||0,...rs.map(r=>+r.len||0),1),pw=+show.sys.prosW||0,px=(L1-L0)/Math.max(blen,pw||0,1);
  let s=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/><text x="${cx}" y="18" text-anchor="middle" class="tm">UPSTAGE</text>`;
- const yp=yOf(0);if(pw){const hw=pw*px/2;s+=`<line x1="${L0-20}" y1="${yp}" x2="${cx-hw}" y2="${yp}" stroke="#111733" stroke-width="5"/><line x1="${cx+hw}" y1="${yp}" x2="${L1+20}" y2="${yp}" stroke="#111733" stroke-width="5"/>`}
- s+=`<line x1="${L0-20}" y1="${yp}" x2="${L1+20}" y2="${yp}" stroke="#111733" stroke-width="1" stroke-dasharray="6 4"/><text x="${L1+24}" y="${yp+4}" class="tm">plaster line</text><text x="${cx}" y="${yp+38}" text-anchor="middle" class="tm">HOUSE${pw?` · proscenium ${pw}′ wide`:''}</text>`;
+ const yp=yOf(0);if(pw){const hw=pw*px/2;s+=`<line x1="${L0-20}" y1="${yp}" x2="${cx-hw}" y2="${yp}" stroke="#141a2e" stroke-width="5"/><line x1="${cx+hw}" y1="${yp}" x2="${L1+20}" y2="${yp}" stroke="#141a2e" stroke-width="5"/>`}
+ s+=`<line x1="${L0-20}" y1="${yp}" x2="${L1+20}" y2="${yp}" stroke="#141a2e" stroke-width="1" stroke-dasharray="6 4"/><text x="${L1+24}" y="${yp+4}" class="tm">plaster line</text><text x="${cx}" y="${yp+38}" text-anchor="middle" class="tm">HOUSE${pw?` · proscenium ${pw}′ wide`:''}</text>`;
  let lastY=-99,unk=0;
- rs.forEach(r=>{let y;if(r.dist===''){y=yp+52+unk*16;unk++}else y=yOf(+r.dist);const col=r.st==='oos'?'#c8005a':KCOL[r.kind],len=(+r.len||blen)*px,x0=cx-len/2,x1=cx+len/2,on=!pr&&sel===r.id,c=r.cat;
+ rs.forEach(r=>{let y;if(r.dist===''){y=yp+52+unk*16;unk++}else y=yOf(+r.dist);const col=r.st==='oos'?'#a8432a':KCOL[r.kind],len=(+r.len||blen)*px,x0=cx-len/2,x1=cx+len/2,on=!pr&&sel===r.id,c=r.cat;
   const ty=Math.abs(y-lastY)<11?y+4:y;lastY=y;
   s+=`<g data-ls="${r.id}" class="lsg${on?' on':''}" tabindex="${pr?-1:0}" role="button" aria-label="${esc(lsName(r))}">`+(pr?'':`<rect x="0" y="${y-6}" width="${W}" height="12" fill="${on?'#fff0f6':'transparent'}"/>`)+
    `<text x="58" y="${ty+4}" text-anchor="end" class="ln" fill="${col}">${esc(r.n||'?')}</text><text x="66" y="${ty+4}" class="lm">${esc(ftin(r.dist))}</text>`;
-  if(c==='border')s+=`<rect x="${x0}" y="${y-3}" width="${len}" height="6" fill="#111733" opacity=".8"/>`;
-  else if(c==='leg'){const lw=Math.max(18,len*.12);s+=`<rect x="${x0}" y="${y-3}" width="${lw}" height="6" fill="#111733" opacity=".8"/><rect x="${x1-lw}" y="${y-3}" width="${lw}" height="6" fill="#111733" opacity=".8"/>`}
-  else if(c==='main'||c==='traveler')s+=`<rect x="${x0}" y="${y-3}" width="${len/2-3}" height="6" fill="${c==='main'?'#8a1538':'#111733'}" opacity=".8"/><rect x="${cx+3}" y="${y-3}" width="${len/2-3}" height="6" fill="${c==='main'?'#8a1538':'#111733'}" opacity=".8"/>`;
+  if(c==='border')s+=`<rect x="${x0}" y="${y-3}" width="${len}" height="6" fill="#141a2e" opacity=".8"/>`;
+  else if(c==='leg'){const lw=Math.max(18,len*.12);s+=`<rect x="${x0}" y="${y-3}" width="${lw}" height="6" fill="#141a2e" opacity=".8"/><rect x="${x1-lw}" y="${y-3}" width="${lw}" height="6" fill="#141a2e" opacity=".8"/>`}
+  else if(c==='main'||c==='traveler')s+=`<rect x="${x0}" y="${y-3}" width="${len/2-3}" height="6" fill="${c==='main'?'#8a1538':'#141a2e'}" opacity=".8"/><rect x="${cx+3}" y="${y-3}" width="${len/2-3}" height="6" fill="${c==='main'?'#8a1538':'#141a2e'}" opacity=".8"/>`;
   else if(c==='scrim')s+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="#6a7090" stroke-width="5" stroke-dasharray="2 3"/>`;
-  else if(c==='drop'||c==='cyc')s+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${c==='cyc'?'#5a8fd8':'#7a5a10'}" stroke-width="5" opacity=".75"/>`;
-  else if(c==='scenery')s+=`<rect x="${cx-len*.25}" y="${y-4}" width="${len*.5}" height="8" fill="#4f6b2a" opacity=".7"/>`;
+  else if(c==='drop'||c==='cyc')s+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${c==='cyc'?'#5a8fd8':'#ab5030'}" stroke-width="5" opacity=".75"/>`;
+  else if(c==='scenery')s+=`<rect x="${cx-len*.25}" y="${y-4}" width="${len*.5}" height="8" fill="#527165" opacity=".7"/>`;
   s+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${col}" stroke-width="${on?3:2}"${r.kind==='none'?' stroke-dasharray="4 4"':''}/>`;
-  if(c==='electric'){const n=Math.max(1,Math.min(16,r.items.reduce((t,i)=>t+(/fixture|light|instrument|lamp|ellips|fresnel|par|led|strip/i.test(itemName(i))?+i.qty:0),0)||8));for(let k=0;k<n;k++)s+=`<circle cx="${x0+len*(k+.5)/n}" cy="${y+4}" r="3" fill="#fff" stroke="#8c6100" stroke-width="1.5"/>`}
+  if(c==='electric'){const n=Math.max(1,Math.min(16,r.items.reduce((t,i)=>t+(/fixture|light|instrument|lamp|ellips|fresnel|par|led|strip/i.test(itemName(i))?+i.qty:0),0)||8));for(let k=0;k<n;k++)s+=`<circle cx="${x0+len*(k+.5)/n}" cy="${y+4}" r="3" fill="#fff" stroke="#ab5030" stroke-width="1.5"/>`}
   const tag=r.kind==='winch'?' ⚡ winch':r.kind==='hemp'?' · hemp':r.kind==='dead'?' · dead hung':'',bt=balTxt(r),bl=balLvl(r);
-  s+=`<text x="${L1+24}" y="${ty+4}" class="lu">${esc(r.use||(r.kind==='none'?'not in use':'(empty)'))}<tspan class="lm" fill="${r.st==='oos'?'#c8005a':'#4b547a'}">${tag}${r.st==='oos'?' · OUT OF SERVICE':r.st==='watch'?' · needs attention':''}${r.items.length?' · '+lb(loadOf(r)):''}${bt&&bl?' · '+bt:''}</tspan></text></g>`});
+  s+=`<text x="${L1+24}" y="${ty+4}" class="lu">${esc(r.use||(r.kind==='none'?'not in use':'(empty)'))}<tspan class="lm" fill="${r.st==='oos'?'#a8432a':'#4b547a'}">${tag}${r.st==='oos'?' · OUT OF SERVICE':r.st==='watch'?' · needs attention':''}${r.items.length?' · '+lb(loadOf(r)):''}${bt&&bl?' · '+bt:''}</tspan></text></g>`});
  if(!rs.length)s+=`<text x="${cx}" y="${H/2}" text-anchor="middle" class="tm">Add your line sets on the Line set schedule page</text>`;
  return [s,`0 0 ${W} ${H}`,W,H]}
 function drawPlot(){const [m,vb,W,H]=plotMarkup(false);svg.setAttribute('viewBox',vb);svg.innerHTML=m;plot.style.aspectRatio=`${W} / ${H}`}
