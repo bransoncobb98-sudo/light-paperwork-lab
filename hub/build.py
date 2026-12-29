@@ -168,7 +168,7 @@ feat=f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 <section class="flab l-inv" id="inventory"><div class="flh"><div><svg class="ico" viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9M7.5 5.2l9 4.6"/></svg><h2>Theatre Inventory<small>Every department</small></h2></div><span class="tool" style="margin:0"><a class="btn pri" href="inventory.html">Open the inventory</a></span></div>
 <p>One stock list your whole team shares, from the costume loft to the lighting cage.</p><div class="fgroups">
 <div><h3>Stock</h3><ul><li>Costumes, props, furniture, scenic stock, lighting, sound, rigging, makeup and wigs, and tools, each with the details that matter (sizes and garment measurements, make and model, serial numbers, working load limits)</li><li>Quick add: picture, name, next, for entering a lot of stock fast</li><li>Up to four pictures for each item, quantities, condition, storage locations, replacement value and rental rate</li><li>Search everything, filter by department, location or status, and bring in a spreadsheet you already keep</li></ul></div>
-<div><h3>Labels and checkouts</h3><ul><li>QR labels on Avery 5160, 5163 or 5167 sheets, hang tags, and costume labels for printable fabric: scan one with a phone to open the item</li><li>An optional line barcode on every label, for basic USB scanners</li><li>Count a shelf, rack or room by scanning, and see what’s missing</li><li>Kits and bins that check out with everything inside</li><li>Check things out to a show or a person, with due dates, overdue warnings and condition when they come back</li><li>Every item keeps its history</li></ul></div>
+<div><h3>Labels and checkouts</h3><ul><li>QR labels on Avery 5160, 5163 or 5167 sheets, hang tags, and costume labels for printable fabric: scan one with a phone to open the item</li><li>An optional line barcode on every label, for basic USB scanners</li><li><a href="gear.html">Scanners, printers and labels</a> that work with it</li><li>Count a shelf, rack or room by scanning, and see what’s missing</li><li>Kits and bins that check out with everything inside</li><li>Check things out to a show or a person, with due dates, overdue warnings and condition when they come back</li><li>Every item keeps its history</li></ul></div>
 <div><h3>Rentals and loans</h3><ul><li>Rent or loan to other schools and theatres, with dates, rates, fees and a deposit</li><li>The renter reads and signs the agreement online from a link, on a phone or computer, with no account</li><li>Check out and check in against the rental, with damage and late charges</li><li>Track what you borrow from other theatres and when it goes back</li><li>Reserve stock for your own shows, see every booking on a calendar, and print pull lists</li><li>Reminder emails to renters before items are due and while they’re overdue, and a Monday summary for managers</li></ul></div>
 <div><h3>Invoices and reports</h3><ul><li>Invoices made from a rental in one click, shared by link or printed, with payments you record</li><li>A public catalog people can browse and ask to rent from</li><li>A value report for insurance, a full stock list, and totals by department, location and condition</li></ul></div>
 <div><h3>Works with the labs</h3><ul><li>Costume Lab’s 🔍 on a piece searches the inventory and ranks costumes by how they fit the actor, using the garment’s and the actor’s measurements</li><li>Props Lab pulls props and furniture straight onto the props list</li><li>Either one can check the item out to the show in the same step, and a production’s page lists everything pulled for it</li></ul></div>
@@ -186,7 +186,7 @@ print('built features',len(feat))
 HELP='https://lightlab.mchstheatre.com/about.html'
 FAQ=[('start','Getting started',[
  ('What are the labs?','Seven free websites for theatre classes: <a href="https://lightlab.mchstheatre.com/">Light Lab</a> (lighting plots and paperwork), <a href="https://soundlab.mchstheatre.com/">Sound Lab</a>, <a href="https://propslab.mchstheatre.com/">Props Lab</a>, <a href="https://smlab.mchstheatre.com/">SM Lab</a> (stage management), <a href="https://costumelab.mchstheatre.com/">Costume Lab</a>, <a href="https://sceniclab.mchstheatre.com/">Scenic Lab</a> (3D scenic construction) and <a href="https://oaplab.mchstheatre.com/">OAP Lab</a> (UIL One-Act Play). This landing page ties them together with classes, grading, productions and printing. <a href="features.html">See everything each lab does</a>.'),
- ('Do they cost anything?','No. The labs are free for any teacher or theatre student, with no ads and no paid tier. They’re made and run by a theatre teacher. If they help your program, you can <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">buy the maker a coffee</a>, but it’s never required.'),
+ ('Do they cost anything?','No. The labs are free for any teacher or theatre student, with no ads and no paid tier. They’re made and run by a theatre teacher. If they help your program, you can <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">buy the maker a coffee</a>, but it’s never required. The <a href="gear.html">gear page</a> for Theatre Inventory uses Amazon affiliate links, which earn a small commission if you buy through them.'),
  ('Do I need an account?','No. Open any lab and start working; your work saves in that browser on that computer. Sign in when you want your work on any computer, to join a class, or to work with others.'),
  ('How do I sign in?','Choose <b>Sign in</b> and use Google, or type any email address and enter the 6-digit code it sends. One account works in every lab and on this page.'),
  ('Where do I start?','Open the lab for the job you’re doing and go to its <b>Tutorial</b> page. Each tutorial walks through a whole project step by step, checks steps off as you do them, and comes with a sample show to practice on.'),
@@ -371,6 +371,47 @@ invhtml=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta nam
 </body></html>'''
 open(os.path.join(ROOT,'hub','public','inventory.html'),'w').write(invhtml)
 print('built inventory',len(invhtml))
+
+
+# ---------- gear for Theatre Inventory (gear.html) ----------
+# Amazon Associates tracking ID. Links are Amazon searches for the exact model, so they never point at a dead listing.
+AMZ_TAG='bransonrecomm-20'
+from urllib.parse import quote_plus
+def amz(q,label=None):
+    return f'<a class="btn buy" href="https://www.amazon.com/s?k={quote_plus(q)}&amp;tag={AMZ_TAG}" target="_blank" rel="sponsored noopener">{(label+" on Amazon") if label else "Find on Amazon"}</a>'
+GEAR=[('scan','Scanners','You don’t need one: an Android phone or a Chromebook scans labels with its camera in the inventory, and an iPhone’s Camera app opens the item from its QR label. A handheld scanner is faster for counting a whole room or checking returns in at a table. Any of these work: they type the tag and press Enter, like a keyboard.',[
+  ('Budget wireless 2D scanner','For one person counting stock. Pick one that says <b>2D</b> or <b>QR</b> and comes with both a USB receiver and Bluetooth, so it works with a laptop or an iPad. Less sturdy when dropped.',[('Tera 2D wireless barcode scanner','Tera'),('Eyoyo 2D Bluetooth barcode scanner','Eyoyo'),('NetumScan 2D wireless barcode scanner','NetumScan')]),
+  ('Honeywell Voyager XP 1472g','The cordless 2D scanner stores use. Survives drops onto concrete, has a charging stand, and pairs with an iPad by Bluetooth. The one to buy if students do the scanning.',[('Honeywell Voyager 1472g 2D scanner',None)]),
+  ('Zebra DS2278','Another store-grade cordless 2D scanner with a charging stand. Works with computers, Chromebooks and iPads.',[('Zebra DS2278 2D scanner',None)]),
+  ('Socket Mobile scanners','Small Bluetooth scanners built around iPhones and iPads. Good for a shop that runs on iPads.',[('Socket Mobile 2D barcode scanner',None)])]),
+ ('print','Printers','The labels print on ordinary Avery sheets, so the printer you already have works. Print one sheet on plain paper first and hold it against a label sheet to check it lines up.',[
+  ('Brother HL-L2460DW (laser)','A low-cost black-and-white laser printer. Laser gives the sharpest barcodes and the toner doesn’t smear when hands touch it. Feed label sheets and card stock through the manual slot.',[('Brother HL-L2460DW',None)]),
+  ('Any inkjet printer, for fabric labels','Printable fabric sheets are made for inkjet printers; laser toner can crack on fabric after washing. Use the inkjet you have, or one in the school building.',[])]),
+ ('labels','Labels','Choose the matching size in the inventory’s label menu.',[
+  ('Avery 5160 (1″ × 2⅝″, 30 a sheet)','The everyday label for boxes, bins and shelves.',[('Avery 5160 address labels',None)]),
+  ('Avery 5163 (2″ × 4″, 10 a sheet)','Big labels for crates, road cases and storage shelves you read from across a room.',[('Avery 5163 shipping labels',None)]),
+  ('Avery 5167 (½″ × 1¾″, 80 a sheet)','Small labels for small props, jewelry boxes and makeup kits.',[('Avery 5167 return address labels',None)]),
+  ('Avery 5371 or 8371 hang tags (2″ × 3½″)','Business card stock: punch a hole and tie the tag on a hanger, a prop or a fixture. 5371 for laser printers, 8371 for inkjet.',[('Avery 5371 business cards','5371 (laser)'),('Avery 8371 business cards','8371 (inkjet)')]),
+  ('Avery WeatherProof 5520 and 5523','Film labels that shrug off water, scuffs and tearing, for scenic stock, lumber, platforms, tools and anything outdoors. 5520 is the 5160 size and 5523 is the 5163 size; choose those in the label menu.',[('Avery 5520 weatherproof labels','5520'),('Avery 5523 weatherproof labels','5523')]),
+  ('Printable fabric sheets','For costume labels you sew or iron in. Choose <b>Costume labels</b> in the label menu and cut them apart.',[('June Tailor Colorfast printable fabric sheets','June Tailor'),('Printed Treasures printable fabric sheets','Printed Treasures')])])]
+gearp=f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gear for Theatre Inventory · Theatre Design &amp; Paperwork Labs</title>
+<meta name="description" content="Barcode scanners, printers and label stock that work with Theatre Inventory.">
+<style>{css}
+.app a{{color:inherit}}.gsec{{margin:26px 0}}.gsec>p{{max-width:68ch;font-size:17px;margin:4px 0 12px}}
+.gear{{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}}.gi{{border:1px solid var(--rule);border-top:5px solid var(--lc);border-radius:12px;background:var(--bg);padding:12px 14px;display:flex;flex-direction:column}}
+.gi h3{{margin:0 0 4px;font-size:18px}}.gi p{{margin:0 0 10px;color:var(--mut);font-size:15px;flex:1}}.gi .tool{{margin:0;display:flex;flex-wrap:wrap;gap:6px}}.buy{{text-decoration:none;display:inline-flex;align-items:center;min-height:36px}}
+.disc{{border:1px solid var(--rule);border-radius:10px;padding:10px 14px;background:var(--paper);max-width:68ch;font-size:15px}}
+</style></head><body>
+<header class="top band"><div class="wrap"><div class="tbar"><div><p class="app"><a href="inventory.html">← Theatre Inventory</a></p><h1>Gear for Theatre Inventory</h1><p class="lead2">Scanners, printers and labels that work with it. None of it is required.</p></div></div></div></header>
+<main class="band l-inv"><div class="wrap">
+<p class="disc"><b>About these links:</b> as an Amazon Associate I earn from qualifying purchases. If you buy through a link below, the labs get a small commission at no extra cost to you. Nobody paid to be on this page, and the inventory works the same whether you buy anything or not.</p>
+{''.join(f"""<section class="gsec" id="{k}"><h2>{t}</h2><p>{intro}</p><div class="gear">{''.join(f'<div class="gi"><h3>{n}</h3><p>{d}</p>' + (f'<div class="tool">{"".join(amz(q,l) for q,l in L)}</div>' if L else '') + '</div>' for n,d,L in items)}</div></section>""" for k,t,intro,items in GEAR)}
+<p style="margin:26px 0"><a class="btn pri" href="inventory.html">Open the inventory</a> <a class="btn" href="faq.html">Questions &amp; answers</a></p>
+</div></main>
+{foot}
+</body></html>"""
+open(os.path.join(ROOT,'hub','public','gear.html'),'w').write(gearp)
+print('built gear',len(gearp))
 
 # Installing as an app: the same footer link and dialog as the labs, on every hub page.
 appjs=L0[L0.index('// ---- app install'):L0.index('// ---- /app install')]
