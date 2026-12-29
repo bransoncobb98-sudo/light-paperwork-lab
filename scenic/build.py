@@ -16,7 +16,7 @@ css=L0[L0.index('<style>')+7:L0.index('</style>')]
 css+='''
 :root{--lab:var(--c5);--labd:var(--c5d);--labdd:var(--c5dd)}
 /* cut optimizer */
-.codiag{width:100%;max-width:820px;max-height:460px;height:auto;display:block;font:12px Barlow,sans-serif;margin:6px 0}.codiag text{fill:#2a2118;pointer-events:none}
+.codiag{width:100%;max-width:820px;max-height:460px;height:auto;display:block;font:12px SourceSans,sans-serif;margin:6px 0}.codiag text{fill:#2a2118;pointer-events:none}
 .copart{cursor:pointer}.copart:hover rect,.copart:focus rect{stroke:var(--blue);stroke-width:2.5}.copart:focus{outline:none}
 .cores{border:1px solid var(--rule);border-radius:10px;padding:12px 14px;margin:14px 0}.corh{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
 .costats{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.costats div{border:1px solid var(--rule);border-radius:8px;padding:6px 10px;min-width:92px}.costats b{display:block;font-size:15px}.costats span{font-size:12px;color:var(--mut)}
@@ -29,7 +29,7 @@ css+='''
 .fg.wide b{font-size:clamp(18px,2.2vw,24px)}.fg b.err{color:#ffd0e2}
 /* the 3D bench */
 .bench{--line:var(--rule);--panel:var(--bg);--mono:ui-monospace,Menlo,Consolas,monospace;display:grid;grid-template-columns:270px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top" "rail stage" "rail foot";height:min(78vh,760px);min-height:460px;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--bg);margin-top:10px}
-.bench button{font:500 14px Barlow,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:5px 10px;cursor:pointer;min-height:32px}
+.bench button{font:500 14px SourceSans,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:5px 10px;cursor:pointer;min-height:32px}
 .bench button:hover{border-color:var(--blue)}.bench button:disabled{opacity:.45;cursor:default;border-color:var(--rule)}
 .bench button[aria-pressed="true"]{background:var(--blue);color:var(--bg);border-color:var(--blue)}
 .bench input,.bench select{font:13px var(--mono);width:100%;min-height:32px;padding:4px 8px}
@@ -37,7 +37,7 @@ css+='''
 .btop{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 12px;border-bottom:1px solid var(--rule);background:color-mix(in srgb,var(--blue) 5%,var(--bg))}
 .btop .grp{display:flex;gap:4px;align-items:center}.btop .grp span{color:var(--mut);font-size:12px;margin-right:2px}
 .brail{grid-area:rail;overflow-y:auto;padding:12px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:16px}
-.brail h3{font:600 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
+.brail h3{font:600 12px SourceSans,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
 .bstock{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.bstock button{font:13px var(--mono);padding:6px 4px}.bstock button.wide{grid-column:span 3;text-align:left}
 .bfields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bfields label,.bcut label,.bsel label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);margin:0}
 .bchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.bchips button{font:12px var(--mono);padding:3px 7px;min-height:28px}
@@ -108,7 +108,7 @@ body='''<header class="top band"><div class="wrap">
     <small>Bring in</small><button data-x="open">Open a build file…</button>
    </div></details>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
-   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="acctClasses"><b>My classes &amp; grading</b></button><button id="acctExport">Download my data</button><button id="acctDel">Delete my account…</button><label style="padding:4px 12px;font-size:13px">Your name (teachers see this)<span style="display:flex;gap:6px;margin-top:4px"><input id="myName" maxlength="80" autocomplete="name" style="flex:1;min-height:38px"><button class="btn sm" id="myNameSave" style="all:revert;min-height:38px;padding:0 10px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--bg);font:600 14px Barlow,sans-serif;cursor:pointer">Save</button></span></label><button id="signoutBtn">Sign out</button></div></details>
+   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="acctClasses"><b>My classes &amp; grading</b></button><button id="acctExport">Download my data</button><button id="acctDel">Delete my account…</button><label style="padding:4px 12px;font-size:13px">Your name (teachers see this)<span style="display:flex;gap:6px;margin-top:4px"><input id="myName" maxlength="80" autocomplete="name" style="flex:1;min-height:38px"><button class="btn sm" id="myNameSave" style="all:revert;min-height:38px;padding:0 10px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--bg);font:600 14px SourceSans,sans-serif;cursor:pointer">Save</button></span></label><button id="signoutBtn">Sign out</button></div></details>
   </div>
  </div>
  <div class="revbar" id="revBar" hidden></div>

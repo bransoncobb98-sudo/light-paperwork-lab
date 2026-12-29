@@ -12,4 +12,4 @@ use, is welcome and needs no permission.
 Third-party components keep their own licenses:
 - three.js (vendor/three.min.js): MIT License, see vendor/LICENSE-three.txt
 - pdf.js (vendor/pdfjs/): Apache License 2.0, see vendor/pdfjs/LICENSE.txt
-- Architects Daughter and Barlow fonts (fonts/): SIL Open Font License 1.1, see the files in fonts/
+- Oswald and Source Sans 3 fonts (fonts/): SIL Open Font License 1.1; Permanent Marker font (fonts/): Apache License 2.0. See the license files in fonts/

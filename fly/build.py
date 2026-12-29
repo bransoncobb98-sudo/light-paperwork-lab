@@ -16,7 +16,7 @@ css+='''
 :root{--lab:var(--c2);--labd:var(--c2d);--labdd:var(--c2dd)}
 .app a.sib{color:inherit;font-weight:500;margin-left:10px;font-size:13px}.app a.sib:hover{opacity:1}
 .plot{position:relative;width:100%;overflow:hidden}.plot svg{display:block;width:100%;height:100%;overflow:hidden}
-.ln{font:700 13px Barlow,Helvetica,Arial,sans-serif}.lm{font:12px Barlow,Helvetica,Arial,sans-serif;fill:#4b547a}.lu{font:600 13px Barlow,Helvetica,Arial,sans-serif;fill:#141a2e}.tm{font:12px Barlow,Helvetica,Arial,sans-serif;fill:#4b547a;letter-spacing:.06em}
+.ln{font:700 13px SourceSans,Helvetica,Arial,sans-serif}.lm{font:12px SourceSans,Helvetica,Arial,sans-serif;fill:#4b547a}.lu{font:600 13px SourceSans,Helvetica,Arial,sans-serif;fill:#141a2e}.tm{font:12px SourceSans,Helvetica,Arial,sans-serif;fill:#4b547a;letter-spacing:.06em}
 .pscroll{max-height:min(80vh,900px)}#psvg text{stroke:#fff}.lsg{cursor:pointer;outline:none}.lsg:focus-visible rect:first-child,.lsg:hover rect:first-child{fill:#eef0fa}
 .bchip{display:inline-block;font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:10px;border:1px solid var(--okc);color:var(--okc);margin:1px 3px 1px 0;white-space:nowrap}.bchip.warn{border-color:var(--warn);color:var(--warn)}.bchip.error{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .ldp h4{margin:16px 0 6px;font-size:15px}.ldh{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}.ldf{margin-top:10px}
@@ -46,7 +46,7 @@ body='''<header class="top band"><div class="wrap">
     <small>Bring in</small><button data-x="open">Open a show file…</button>
    </div></details>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
-   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="acctClasses"><b>My classes &amp; grading</b></button><button id="acctExport">Download my data</button><button id="acctDel">Delete my account…</button><label style="padding:4px 12px;font-size:13px">Your name (teachers see this)<span style="display:flex;gap:6px;margin-top:4px"><input id="myName" maxlength="80" autocomplete="name" style="flex:1;min-height:38px"><button class="btn sm" id="myNameSave" style="all:revert;min-height:38px;padding:0 10px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--bg);font:600 14px Barlow,sans-serif;cursor:pointer">Save</button></span></label><button id="signoutBtn">Sign out</button></div></details>
+   <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="acctClasses"><b>My classes &amp; grading</b></button><button id="acctExport">Download my data</button><button id="acctDel">Delete my account…</button><label style="padding:4px 12px;font-size:13px">Your name (teachers see this)<span style="display:flex;gap:6px;margin-top:4px"><input id="myName" maxlength="80" autocomplete="name" style="flex:1;min-height:38px"><button class="btn sm" id="myNameSave" style="all:revert;min-height:38px;padding:0 10px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:var(--bg);font:600 14px SourceSans,sans-serif;cursor:pointer">Save</button></span></label><button id="signoutBtn">Sign out</button></div></details>
   </div>
  </div>
  <div class="revbar" id="revBar" hidden></div>
