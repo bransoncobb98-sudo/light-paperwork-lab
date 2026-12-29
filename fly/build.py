@@ -39,6 +39,7 @@ body='''<header class="top band"><div class="wrap">
    <details class="menu" id="menu"><summary>Export &amp; import</summary><div class="pop">
     <small>Print</small>
     <button data-x="schedule">Line set schedule</button><button data-x="plot">Hanging plot</button><button data-x="loading">Loading sheet</button><button data-x="cuesheet">Fly cue sheet</button><button data-x="rail">Rail sheets</button><button data-x="tracking">Fly tracking</button><button data-x="calls">Crew and work calls</button><button data-x="goods">Soft goods inventory</button><button data-x="weights">Weight count</button><button data-x="checklist">Rigging checklist</button><button data-x="mlog">Maintenance log</button>
+    <small>Labels</small><button data-lbls="lock">Rope lock labels</button><button data-lbls="arbor">Arbor tags</button><button data-lbls="goods">Soft goods tags</button>
     <small>Share</small><button id="shareLinkMenu">Share a view-only link…</button>
     <small>Download</small><button data-x="schedcsv">Line set schedule (.csv)</button><button data-x="cuecsv">Fly cues (.csv)</button><button data-x="json">Show file backup (.json)</button>
     <small>Bring in</small><button data-x="open">Open a show file…</button>
@@ -129,7 +130,7 @@ cm='\n'.join(l for l in evl if l.startswith(" if(t.name==='cmode'"))
 inp=ev[ev.index("document.addEventListener('input',e=>{"):ev.index("document.addEventListener('keydown',e=>{")]
 inp=inp.replace(" if(e.target.id==='q'){q=e.target.value;fillBody()}\n","").replace(" if(e.target.id==='vq'){vq=e.target.value;clearTimeout(vSearchT);vSearchT=setTimeout(loadVenues,300)}});","});")
 assert inp.strip().endswith('});'),inp[-200:]
-evs=(open(D+'f3.js').read()+'\n'+open(os.path.join(ROOT,'shared','csv.js')).read()+'\n'+open(os.path.join(ROOT,'shared','prod.js')).read()+'\n'+open(os.path.join(ROOT,'shared','invfit.js')).read()+'\n'+open(os.path.join(ROOT,'shared','invfind.js')).read()).replace('@@INFRA_CLICK@@',click).replace('@@INFRA_SHOW@@',shw).replace('@@INFRA_ACCT@@',acc).replace('@@CMODE@@',cm).replace('@@INPUT@@',inp)
+evs=(open(D+'f3.js').read()+'\n'+open(os.path.join(ROOT,'hub','src','qr.js')).read()+'\n'+open(os.path.join(ROOT,'shared','csv.js')).read()+'\n'+open(os.path.join(ROOT,'shared','prod.js')).read()+'\n'+open(os.path.join(ROOT,'shared','invfit.js')).read()+'\n'+open(os.path.join(ROOT,'shared','invfind.js')).read()).replace('@@INFRA_CLICK@@',click).replace('@@INFRA_SHOW@@',shw).replace('@@INFRA_ACCT@@',acc).replace('@@CMODE@@',cm).replace('@@INPUT@@',inp)
 js=pro+open(D+'f1.js').read()+'\n'+state+open(D+'f2.js').read()+'\n'+evs+'\n'+saving+'\n'+account+'\n'+collab+'\n'+hist_+'\n'+tutsec+'\n'+view_+'\n'+cross+'\n'+cls+'\n'+psvc+'\n'+boot
 html='''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Fly System Lab</title>
 <meta property="og:type" content="website"><meta name="description" content="Fly Lab: line set schedules and hanging plots, arbor loads and counterweight, soft goods and weight inventory, fly cues, rail sheets and rigging maintenance logs for theatre students and teachers.">
