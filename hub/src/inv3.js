@@ -65,7 +65,7 @@ async function sSave(){clearTimeout(sTimer);try{const r=await api('PUT',`/inv/${
 const LBL={'5160':{n:'Avery 5160 / 8160 (30 a sheet, 1″ × 2⅝″)',w:2.625,h:1,cols:3,rows:10,top:.5,left:.1875,gx:.125,gy:0,qr:.86,bw:1.45,bh:.2},
  '5163':{n:'Avery 5163 / 8163 (10 a sheet, 2″ × 4″)',w:4,h:2,cols:2,rows:5,top:.5,left:.156,gx:.188,gy:0,qr:1.6,bw:2.1,bh:.42},
  '5167':{n:'Avery 5167 / 8167 small labels (80 a sheet, ½″ × 1¾″), for small props and jewelry boxes',w:1.75,h:.5,cols:4,rows:20,top:.5,left:.3,gx:.3,gy:0,qr:.42,mini:1,bw:1.3,bh:.2},
- '8371':{n:'Hang tags: Avery 8371 / 5371 card stock (10 a sheet, 2″ × 3½″). Punch a hole and tie them on',w:3.5,h:2,cols:2,rows:5,top:.5,left:.75,gx:0,gy:0,qr:1.45,tag:1,bw:1.75,bh:.36},
+ '8371':{n:'Hang tags: Avery 8371 / 5371 card stock (10 a sheet, 2″ × 3½″). Punch a hole and tie them on',w:3.5,h:2,cols:2,rows:5,top:.5,left:.75,gx:0,gy:0,qr:1.45,tag:1,bw:1.35,bh:.36},
  'fab':{n:'Costume labels: printable fabric or plain paper, cut apart (21 a sheet, 1½″ × 2¾″). Sew on or iron on',w:2.75,h:1.5,cols:3,rows:7,top:.25,left:.125,gx:0,gy:0,qr:1.15,cut:1,bw:1.35,bh:.28}};
 function openLabels(ids){const L=ids.map(item).filter(Boolean);if(!L.length)return;let last={};try{last=JSON.parse(localStorage.getItem('inv.lbl')||'{}')}catch(e){}
  openDlg(`<h2>Print labels</h2><p class="note">${L.length} item${L.length===1?'':'s'}. Each label has a QR code that opens the item when you scan it with a phone.</p>
