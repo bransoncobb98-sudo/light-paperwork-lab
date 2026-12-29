@@ -34,7 +34,7 @@ async function loadLibs(pick){render();if(!acct.user)return;status('Loading…')
  try{libs=(await api('GET','/sl')).libs;status('');let id=pick||(()=>{try{return localStorage.getItem('sl.lib')}catch(e){return null}})();if(!libs.some(o=>o.id===id))id=libs[0]&&libs[0].id;if(id)await openLib(id);else render()}
  catch(e){status(e.status===401?'':'Couldn’t load your libraries: '+e.message);render()}}
 async function openLib(id,keep){try{const d=await api('GET','/sl/'+encodeURIComponent(id));setLib(d.lib,keep);try{localStorage.setItem('sl.lib',id)}catch(e){}status('')}catch(e){status(e.message);if(e.status===403||e.status===404){try{localStorage.removeItem('sl.lib')}catch(x){}lib=null}}render()}
-function setLib(l,keep){lib=l;if(!keep){st.rCur=null;st.desk.list=[]}if(!can('editor')&&!['shelf','team'].includes(tab))tab='shelf'}
+function setLib(l,keep){lib=l;if(!keep){st.rCur=null;st.desk.list=[]}if(!can('editor')&&!['shelf','team'].includes(tab))tab='shelf';if(tab==='people'&&!can('manager'))tab='shelf'}
 const reload=()=>lib&&openLib(lib.id,true);
 const titleOf=id=>lib.titles.find(t=>t.id===id);
 const copyOf=id=>lib.copies.find(c=>c.id===id);
@@ -48,7 +48,7 @@ const late=c=>isOut(c)&&c.data.out.due&&c.data.out.due<today();
 const byTag=v=>{v=String(v||'').trim();{const i=isbnNorm(v),t=i&&titleByIsbn(i);if(t&&/^[\d\-\s]{10,17}$/.test(v)){const cs=copiesOf(t.id).filter(usable);if(cs.length===1)return cs[0]}}let id=null;try{const u=new URL(v);id=u.searchParams.get('copy')}catch(e){}return id?copyOf(id):lib.copies.find(c=>low(c.tag)===low(v))};
 const copyURL=c=>`${/(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://scriptlab.mchstheatre.com/':location.origin+location.pathname}?lib=${encodeURIComponent(lib.id)}&copy=${encodeURIComponent(c.id)}`;
 // ---------- page frame ----------
-const TABS=[['shelf','Shelf',''],['desk','Check out & in','editor'],['out','Checked out','editor'],['rentals','Rental materials','editor'],['team','Team & settings','']];
+const TABS=[['shelf','Shelf',''],['desk','Check out & in','editor'],['out','Checked out','editor'],['rentals','Rental materials','editor'],['people','Students','manager'],['team','Team & settings','']];
 function render(){acctUI();const m=$('#main');
  if(!API){m.innerHTML='<p class="empty">The Script Library needs its server, which isn’t set up here.</p>';return}
  if(!acct.user){m.innerHTML=heroHTML();return}
@@ -60,7 +60,7 @@ function render(){acctUI();const m=$('#main');
   <div class="tabs" role="tablist" aria-label="Pages">${TABS.filter(t=>!t[2]||can(t[2])).map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}">${l}${k==='out'&&nOut?`<span class="badge${nLate?' bad':''}">${nOut}</span>`:''}${k==='rentals'&&nR?`<span class="badge">${nR}</span>`:''}</button>`).join('')}</div>
   <div class="tabbody" id="tabBody">${tabHTML()}</div>`;afterRender()}
 function renderTab(){const b=$('#tabBody');if(b){b.innerHTML=tabHTML();afterRender()}else render()}
-function tabHTML(){return ({shelf:shelfHTML,desk:deskHTML,out:outHTML,rentals:rentalsHTML,team:teamHTML}[tab]||shelfHTML)()}
+function tabHTML(){return ({shelf:shelfHTML,desk:deskHTML,out:outHTML,rentals:rentalsHTML,people:rosterHTML,team:teamHTML}[tab]||shelfHTML)()}
 function heroHTML(){return `<section class="hero"><h2 class="v">Every script your program owns, and every rental book</h2>
  <p class="lead3">Keep a shelf list of your scripts with numbered copies and labels, check them out to students and teachers with due dates, and track the rental materials you get from MTI, Concord, Music Theatre International, Dramatists, Playscripts and other licensors: who has book #14, whether it’s been erased, and when the box ships back.</p>
  <p><button class="btn pri" id="signinBig">Sign in to start</button></p>
