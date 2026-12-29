@@ -18,6 +18,7 @@ APPS = {
     'costume': ('Costume Lab', 'Costume Lab', '#a0306e', 'Costume plots, piece lists, measurements, quick changes and the shop.'),
     'scenic': ('Scenic Lab', 'Scenic Lab', '#4f6b2a', 'Build drawings, cut lists, purchase lists and the drafting bench.'),
     'oap': ('OAP Lab', 'OAP Lab', '#6a3ea8', 'UIL One-Act Play: unit set, timing, lights, sound and the rules check.'),
+    'fly': ('Fly Lab', 'Fly Lab', '#475569', 'Line sets, arbor loads, weights and soft goods, fly cues and rigging maintenance.'),
     'hub': ('Theatre Labs', 'Theatre Labs', '#2236a8', 'Free theatre design and paperwork labs, classes and productions.'),
     'inv': ('Theatre Inventory', 'Inventory', '#7a5a10', 'Your theatre’s stock: labels, checkouts, rentals, reservations and invoices.'),
 }

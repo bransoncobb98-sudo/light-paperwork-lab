@@ -263,7 +263,7 @@ export function makeLti(H) {
       token_endpoint_auth_method: 'private_key_jwt',
       scope: ['https://purl.imsglobal.org/spec/lti-ags/scope/score', 'https://purl.imsglobal.org/spec/lti-ags/scope/lineitem'].filter(x => !Array.isArray(cfg.scopes_supported) || cfg.scopes_supported.includes(x)).join(' '),
       'https://purl.imsglobal.org/spec/lti-tool-configuration': {
-        domain: host, target_link_uri: B + '/lti/launch', description: 'Free lighting, sound, props, scenic, costume and stage management design labs for theatre classes.',
+        domain: host, target_link_uri: B + '/lti/launch', description: 'Free lighting, sound, props, scenic, costume, fly system and stage management design labs for theatre classes.',
         claims: ['iss', 'sub', 'name', 'given_name', 'family_name', 'email'],
         messages: [
           { type: 'LtiDeepLinkingRequest', target_link_uri: B + '/lti/launch', label: 'Theatre Labs', placements: ['ContentArea', 'link_selection', 'assignment_selection'], supported_types: ['ltiResourceLink'] },

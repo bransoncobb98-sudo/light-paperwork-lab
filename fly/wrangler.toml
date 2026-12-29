@@ -1,0 +1,9 @@
+# Fly Lab is a static page served by Cloudflare at flylab.mchstheatre.com.
+# Cloudflare creates the DNS record on deploy. Accounts use the same API as Light Lab.
+name = "flylab-site"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [{ pattern = "flylab.mchstheatre.com", custom_domain = true }]
+
+[assets]
+directory = "./public"

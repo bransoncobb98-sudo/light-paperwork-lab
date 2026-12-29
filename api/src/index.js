@@ -286,7 +286,7 @@ async function emailStart(req, env) {
   await env.DB.prepare('INSERT INTO login_codes (email,code_hash,link_hash,expires,attempts,sent_at,sends_hour,hour_start) VALUES (?,?,?,?,0,?,?,?) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,link_hash=excluded.link_hash,expires=excluded.expires,attempts=0,sent_at=excluded.sent_at,sends_hour=excluded.sends_hour,hour_start=excluded.hour_start')
     .bind(email, await sha(email + ':' + code), await sha(email + ':link:' + linkTok), now + CODE_MINUTES * 60000, now, sendsHour, hourStart).run();
   if (env.DEV_SHOW_CODE === '1') return json({ ok: true, dev_code: code, dev_link: linkTok });
-  const app = appOf(b.app), sound = app !== 'light', site = app === 'sound' ? (env.SOUND_URL || 'https://soundlab.mchstheatre.com') : app === 'props' ? (env.PROPS_URL || 'https://propslab.mchstheatre.com') : app === 'sm' ? (env.SM_URL || 'https://smlab.mchstheatre.com') : app === 'costume' ? (env.COSTUME_URL || 'https://costumelab.mchstheatre.com') : app === 'scenic' ? (env.SCENIC_URL || 'https://sceniclab.mchstheatre.com') : app === 'oap' ? (env.OAP_URL || 'https://oaplab.mchstheatre.com') : (env.SITE_URL || 'https://lightlab.mchstheatre.com');
+  const app = appOf(b.app), sound = app !== 'light', site = app === 'sound' ? (env.SOUND_URL || 'https://soundlab.mchstheatre.com') : app === 'props' ? (env.PROPS_URL || 'https://propslab.mchstheatre.com') : app === 'sm' ? (env.SM_URL || 'https://smlab.mchstheatre.com') : app === 'costume' ? (env.COSTUME_URL || 'https://costumelab.mchstheatre.com') : app === 'scenic' ? (env.SCENIC_URL || 'https://sceniclab.mchstheatre.com') : app === 'oap' ? (env.OAP_URL || 'https://oaplab.mchstheatre.com') : app === 'fly' ? (env.FLY_URL || 'https://flylab.mchstheatre.com') : (env.SITE_URL || 'https://lightlab.mchstheatre.com');
   // the link carries its own long one-time token, so the short code never sits in browser history
   const link = `${site}/?email=${encodeURIComponent(email)}&t=${linkTok}`;
   const r = await fetch('https://api.resend.com/emails', {
@@ -566,8 +566,8 @@ const b64text = s => new TextDecoder().decode(b64bytes(s));
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => CODE_ABC[x % CODE_ABC.length]).join('');
 const MAX_SUB_BYTES = 1_900_000;
-const appOf = a => ['sound', 'props', 'sm', 'costume', 'scenic', 'oap'].includes(a) ? a : 'light';
-const APPN = { light: 'Theatre Lighting Design & Paperwork Lab', sound: 'Sound Lab', props: 'Props Lab', sm: 'Stage Management Lab', costume: 'Costume Lab', scenic: 'Scenic Lab', oap: 'OAP Lab' };
+const appOf = a => ['sound', 'props', 'sm', 'costume', 'scenic', 'oap', 'fly'].includes(a) ? a : 'light';
+const APPN = { light: 'Theatre Lighting Design & Paperwork Lab', sound: 'Sound Lab', props: 'Props Lab', sm: 'Stage Management Lab', costume: 'Costume Lab', scenic: 'Scenic Lab', oap: 'OAP Lab', fly: 'Fly Lab' };
 const isId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(v);
 const parseJ = (t, d) => { try { return JSON.parse(t); } catch { return d; } };
 async function freshCode(env) { for (let i = 0; i < 8; i++) { const c = newCode(); if (!(await env.DB.prepare('SELECT 1 FROM classes WHERE code=?').bind(c).first())) return c; } bad('Could not make a class code. Try again.', 500); }
