@@ -17,16 +17,18 @@ export function makeLib(H) {
   const uname = u => u.name || String(u.email).split('@')[0];
   const low = s => String(s || '').toLowerCase().trim();
 
+  // the library's own kinds of titles and rental books, added by a manager
+  function kindList(a) { const out = []; for (const x of Array.isArray(a) ? a : []) { const s = clean(x, 40).replace(/\s+/g, ' '); if (s && !out.some(o => o.toLowerCase() === s.toLowerCase())) out.push(s); if (out.length >= 40) break; } return out; }
   function cleanSettings(v, old) {
     v = v && typeof v === 'object' ? v : {}; old = old || {};
-    return { days: int(v.days ?? old.days ?? 14, 1, 365), pre: clean(v.pre ?? old.pre ?? 'S', 6).replace(/[^A-Za-z0-9]/g, '') || 'S', digest: v.digest ?? old.digest ?? true ? true : false, school: clean(v.school ?? old.school, 120), approve: !!(v.approve ?? old.approve), selfIn: !!(v.selfIn ?? old.selfIn), rosterOnly: !!(v.rosterOnly ?? old.rosterOnly) };
+    return { days: int(v.days ?? old.days ?? 14, 1, 365), pre: clean(v.pre ?? old.pre ?? 'S', 6).replace(/[^A-Za-z0-9]/g, '') || 'S', digest: v.digest ?? old.digest ?? true ? true : false, school: clean(v.school ?? old.school, 120), approve: !!(v.approve ?? old.approve), selfIn: !!(v.selfIn ?? old.selfIn), rosterOnly: !!(v.rosterOnly ?? old.rosterOnly), kinds: kindList(v.kinds ?? old.kinds), bookKinds: kindList(v.bookKinds ?? old.bookKinds) };
   }
   // Who may check a title out: lock = managers only (with a reason); ok === false = waiting for
   // a manager's okay. Only managers can change either; everyone else keeps what was there.
   function cleanTitle(v, old, mgr) {
     v = v && typeof v === 'object' ? v : {}; old = old || {};
     const d = {}; for (const [k, n] of [['pub', 120], ['isbn', 30], ['ed', 60], ['cast', 80], ['shelf', 80], ['tags', 200]]) { const s = clean(v[k], n); if (s) d[k] = s; }
-    d.kind = KINDS.includes(v.kind) ? v.kind : 'Play'; const notes = cleanML(v.notes, 2000); if (notes) d.notes = notes;
+    d.kind = clean(v.kind, 60).replace(/\s+/g, ' ') || 'Play'; const notes = cleanML(v.notes, 2000); if (notes) d.notes = notes;
     const src = mgr ? v : old;
     if (src.lock) { d.lock = true; const w = clean(src.lockWhy, 160); if (w) d.lockWhy = w; }
     if (src.ok === false) d.ok = false;

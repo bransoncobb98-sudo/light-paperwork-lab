@@ -1,11 +1,17 @@
 // ---------- team & settings ----------
+// the library's own kinds of titles and rental books (managers)
+function typesPanel(){const s=lib.settings,one=(key,base,lbl,ph)=>{const L=s[key]||[];return `<div><h4>${lbl}</h4><p class="note">Built in: ${esc(base.filter(k=>k!=='Other').join(', '))}, and Other (type what it is).</p>
+ ${L.length?`<ul class="kchips">${L.map((k,i)=>`<li>${esc(k)}<button class="kx" data-kdel="${key}:${i}" aria-label="Remove ${esc(k)}">×</button></li>`).join('')}</ul>`:''}
+ <div class="tool"><input id="kn_${key}" placeholder="${ph}" maxlength="40" aria-label="New ${lbl.toLowerCase()}" style="flex:1 1 12em"><button class="btn" data-kadd="${key}">Add</button></div></div>`};
+ return `<div class="panel" style="margin-top:12px"><h3 style="margin-top:0">Book types</h3><p class="note">Add your own kinds to the Kind lists. Removing one here doesn’t change books that already use it.</p><div class="sgrid">${one('kinds',KINDS,'Kinds of titles','e.g. Children’s theatre')}${one('bookKinds',BOOKKINDS,'Kinds of rental books','e.g. Choreographer’s book')}</div></div>`}
+async function saveKinds(key,L,msg){try{const d=await api('PUT',`/sl/${lib.id}`,{name:lib.name,settings:Object.assign({},lib.settings,{[key]:L})});lib.settings=d.settings;renderTab();status(msg);const f=$('#kn_'+key);if(f)f.focus()}catch(x){status(x.message)}}
 function teamHTML(){const M=can('manager'),s=lib.settings;
  return `<div class="sgrid" style="margin-top:12px">${M?`<div class="panel"><h3 style="margin-top:0">Library</h3><div class="fgrid"><label>Name<input id="sName" value="${esc(lib.name)}"></label><label>Checkout length (days)<input id="sDays" type="number" min="1" max="365" value="${s.days}"></label><label>Copy number prefix<input id="sPre" value="${esc(s.pre)}" maxlength="6"></label><label>School or program (on labels)<input id="sSchool" value="${esc(s.school||'')}" placeholder="e.g. Mayde Creek HS Theatre"></label></div>
   <label class="ck" style="margin-top:8px"><input type="checkbox" id="sDigest"${s.digest?' checked':''}> Email managers on Mondays about overdue scripts and rentals due back</label>
   <label class="ck"><input type="checkbox" id="sApprove"${s.approve?' checked':''}> New titles need a manager’s okay before anyone can check them out</label><p class="note" style="margin:0 0 0 30px">Titles a manager adds are okayed right away. Titles an editor adds wait in “Waiting for an okay” on the Shelf.</p><p class="tool"><button class="btn pri" id="sSave">Save</button></p><p class="note">New copies are numbered ${esc(s.pre)}-0001, ${esc(s.pre)}-0002 and so on. Changing the prefix doesn’t renumber copies you already have.</p></div>`:''}
  <div class="panel"><h3 style="margin-top:0">Team<span class="note"> ${lib.members.length}</span></h3>${M?`<p>Join code: <b class="code">${esc(lib.code)}</b> <button class="btn sm" data-copy="${esc(lib.code)}">Copy</button> <button class="btn sm" id="newCode">New code</button></p><p class="note">People join as viewers: they can look up what’s on the shelf, but not who has what. Make student librarians editors so they can check scripts in and out.</p>`:''}
   <ul class="outs">${lib.members.map(p=>`<li><span><b>${esc(p.name)}</b>${p.owner?' · started it':''}<small>${esc(p.email)}</small></span>${M&&!p.owner?`<span class="tool" style="margin:0"><select data-mrole="${p.id}" aria-label="Role for ${esc(p.name)}">${['viewer','editor','manager'].map(r=>`<option value="${r}"${p.role===r?' selected':''}>${{viewer:'Viewer',editor:'Editor',manager:'Manager'}[r]}</option>`).join('')}</select><button class="btn sm" data-mdel="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></span>`:`<span class="st">${{viewer:'Viewer',editor:'Editor',manager:'Manager'}[p.role]}</span>`}</li>`).join('')}</ul></div></div>
- ${kioskPanel()}<div class="panel" style="margin-top:12px"><h3 style="margin-top:0">Leave or delete</h3>${lib.owner?`<p class="note">Deleting removes every title, copy, checkout record and rental, for everyone. Type the library’s name to confirm.</p><div class="tool"><input id="delName" placeholder="${esc(lib.name)}" aria-label="Type the library’s name"><button class="btn dng" id="delLib">Delete this library</button></div>`:'<p><button class="btn dng" id="leaveLib">Leave this library</button></p>'}
+ ${M?typesPanel():''}${kioskPanel()}<div class="panel" style="margin-top:12px"><h3 style="margin-top:0">Leave or delete</h3>${lib.owner?`<p class="note">Deleting removes every title, copy, checkout record and rental, for everyone. Type the library’s name to confirm.</p><div class="tool"><input id="delName" placeholder="${esc(lib.name)}" aria-label="Type the library’s name"><button class="btn dng" id="delLib">Delete this library</button></div>`:'<p><button class="btn dng" id="leaveLib">Leave this library</button></p>'}
  <p class="note">Names on checkouts are cleared a year after the script comes back. Script Library keeps facts about your books, never the script files.</p></div>`}
 // ---------- printing (in the page) ----------
 function printDoc(html,landscape){const a=$('#printArea');$('#pvPages').textContent=`@page{size:letter ${landscape&&landscape!=='lbl'?'landscape':'portrait'};margin:${landscape==='lbl'?'0':'.5in'}}`;a.innerHTML=`<div class="pvbar noprint"><button class="btn pri" id="pvPrint">Print</button><button class="btn" id="pvClose">Close</button><span class="note">Check the preview, then print. For labels, set the margins to None and the scale to 100%.</span></div>${html}`;a.hidden=false;document.body.classList.add('pv');window.scrollTo(0,0);$('#pvPrint').focus()}
@@ -40,7 +46,7 @@ const commit=f=>f();
 const CSV_CFG={people:ROSTER_CSV,titles:{label:'a list of your scripts',hint:'One row per title. Add a Copies column to say how many you have.',match:'Every row is added as a new title.',need:'title',
  fields:[['title','Title',['play','show','name']],['author','Author',['playwright','writer','writers','by']],['copies','Copies',['qty','quantity','how many','count']],['kind','Kind',['type','genre']],['pub','Publisher',['licensor','publisher or licensor']],['cast','Cast size',['cast','characters']],['shelf','Shelf',['location','where']],['isbn','ISBN',[]],['tags','Tags',['keywords']],['notes','Notes',[]]],
  apply:recs=>{importTitles(recs);return `Adding ${recs.length} title${recs.length===1?'':'s'}…`}}};
-async function importTitles(recs){const list=recs.slice(0,2000).map(x=>({title:x.title,author:x.author,copies:Math.max(0,Math.min(200,parseInt(x.copies)||1)),data:{kind:KINDS.find(k=>low(k)===low(x.kind))||(/music/i.test(x.kind)?'Musical':'Play'),pub:x.pub,cast:x.cast,shelf:x.shelf,isbn:x.isbn,tags:x.tags,notes:x.notes}}));
+async function importTitles(recs){const list=recs.slice(0,2000).map(x=>({title:x.title,author:x.author,copies:Math.max(0,Math.min(200,parseInt(x.copies)||1)),data:{kind:tKinds().find(k=>low(k)===low(x.kind))||(x.kind&&String(x.kind).trim().slice(0,60))||'Play',pub:x.pub,cast:x.cast,shelf:x.shelf,isbn:x.isbn,tags:x.tags,notes:x.notes}}));
  try{for(let i=0;i<list.length;i+=100){status(`Adding titles ${i+1}–${Math.min(list.length,i+100)} of ${list.length}…`);const d=await api('POST',`/sl/${lib.id}/titles`,{titles:list.slice(i,i+100)});setLib(d.lib,true)}status(`Added ${list.length} title${list.length===1?'':'s'}`);renderTab()}catch(x){status(x.message);reload()}}
 function expCsv(){const q=v=>/[",\n]/.test(String(v??''))?'"'+String(v).replace(/"/g,'""')+'"':String(v??'');const rows=[['Title','Author','Kind','Publisher','Cast size','Shelf','ISBN','Tags','Copies','On the shelf','Copy numbers','Notes']];
  lib.titles.forEach(t=>{const cs=copiesOf(t.id).filter(usable);rows.push([t.title,t.author,t.data.kind,t.data.pub,t.data.cast,t.data.shelf,t.data.isbn,t.data.tags,cs.length,cs.filter(c=>!isOut(c)).length,cs.map(c=>c.tag).join(' '),t.data.notes])});
@@ -56,6 +62,9 @@ function scanToShelf(v){const i=isbnNorm(v);if(i&&!titleByIsbn(i)&&/^[\d\-\s]{10
 // ---------- events ----------
 function afterRender(){const i=$('#deskIn');if(i&&tab==='desk'&&!document.activeElement.matches('input,select,textarea'))i.focus()}
 document.addEventListener('click',async e=>{const t=e.target.closest('button,a');if(!t)return;
+ if(t.dataset.kadd){const key=t.dataset.kadd,f=$('#kn_'+key),v=f.value.trim().replace(/\s+/g,' '),base=key==='kinds'?KINDS:BOOKKINDS,L=(lib.settings[key]||[]).slice();if(!v){status('Type the kind first.');f.focus();return}
+  if(base.concat(L).some(k=>low(k)===low(v))){status(`${v} is already on the list.`);return}L.push(v);await saveKinds(key,L,`Added ${v}`);return}
+ if(t.dataset.kdel){const [key,i]=t.dataset.kdel.split(':'),L=(lib.settings[key]||[]).slice(),k=L.splice(+i,1)[0];await saveKinds(key,L,`Removed ${k}`);return}
  if(await csvAct(t))return;
  if(t.id==='signinBtn'||t.id==='signinBig'){openSignin();return}
  if(t.id==='sinClose'){$('#signin').close();return}
@@ -113,7 +122,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a')
  if(t.dataset.r){openRental(t.dataset.r);return}
  if(t.id==='rBack'){st.rCur=null;rd=null;renderTab();return}
  if(t.dataset.rst){readRental();rd.status=t.dataset.rst;const d=rd.data,td=today();if(rd.status==='here'&&!d.arrived)d.arrived=td;if(rd.status==='shipped'&&!d.sout.date)d.sout.date=td;if(rd.id)await saveRental(true,true);else renderTab();status(`Marked ${RN[rd.status].toLowerCase()}`);return}
- if(t.id==='bkAdd'){readRental();const k=$('#bkKind').value,nums=numRange($('#bkNums').value);if(!nums.length){status('Type the book numbers, like 1-30.');$('#bkNums').focus();return}const have=new Set(rd.data.books.filter(b=>b.kind===k).map(b=>b.num));let n=0;nums.forEach(x=>{if(!have.has(x)){rd.data.books.push({id:Math.random().toString(36).slice(2,10),kind:k,num:x,who:'',part:'',out:'',back:'',erased:false,dmg:''});n++}});renderTab();status(`Added ${n} book${n===1?'':'s'}. Save when you’re done.`);return}
+ if(t.id==='bkAdd'){readRental();const k=kindVal('bkKind'),nums=numRange($('#bkNums').value);if(!nums.length){status('Type the book numbers, like 1-30.');$('#bkNums').focus();return}const have=new Set(rd.data.books.filter(b=>b.kind===k).map(b=>b.num));let n=0;nums.forEach(x=>{if(!have.has(x)){rd.data.books.push({id:Math.random().toString(36).slice(2,10),kind:k,num:x,who:'',part:'',out:'',back:'',erased:false,dmg:''});n++}});renderTab();status(`Added ${n} book${n===1?'':'s'}. Save when you’re done.`);return}
  if(t.dataset.bdel){readRental();rd.data.books=rd.data.books.filter(b=>b.id!==t.dataset.bdel);renderTab();return}
  if(t.id==='hoGo'){readRental();const k=$('#hoKind').value,lines=$('#hoNames').value.split('\n').map(s=>s.trim()).filter(Boolean),free=rd.data.books.filter(b=>b.kind===k&&!b.who&&!(b.out&&!b.back)).sort((a,b)=>nat(a.num,b.num));
   if(!lines.length){status('Paste the names first.');return}if(lines.length>free.length){status(`Only ${free.length} ${k.toLowerCase()} book${free.length===1?' is':'s are'} free for ${lines.length} names.`);return}
@@ -139,6 +148,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a')
  if(t.id==='delLib'){if($('#delName').value.trim()!==lib.name){status('Type the library’s name exactly to delete it.');return}if(!(await ask(`Delete ${lib.name} and everything in it, for everyone?`,'Delete',1)))return;try{await api('DELETE',`/sl/${lib.id}`);libs=libs.filter(o=>o.id!==lib.id);lib=null;try{localStorage.removeItem('sl.lib')}catch(x){}loadLibs();status('Deleted')}catch(x){status(x.message)}return}
 });
 document.addEventListener('change',async e=>{const t=e.target;
+ if(t.classList&&t.classList.contains('kselect')){const o=document.getElementById(t.id+'_o');if(o){o.hidden=t.value!=='Other';if(!o.hidden)o.focus()}}
  if(t.id==='libPick'){openLib(t.value);return}
  if(t.id==='avail'){st.avail=t.value;renderTab();return}
  if(t.id==='outBy'){st.outBy=t.value;renderTab();return}
@@ -157,7 +167,8 @@ document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')retu
  if(t.id==='deskIn'){e.preventDefault();const v=t.value;t.value='';deskAdd(v);return}
  if(t.id==='q'){const c=byTag(t.value);if(c){e.preventDefault();t.value='';st.q='';openTitle(c.title,c.id)}return}
  if(t.id==='qWho'||t.id==='qGrp'){const b=document.querySelector('[data-qout]');if(b)b.click();return}
- if(t.id==='bkNums'){$('#bkAdd').click();return}});
+ if(t.id==='bkNums'||t.id==='bkKind_o'){$('#bkAdd').click();return}
+ if(t.id&&t.id.startsWith('kn_')){const b=document.querySelector(`[data-kadd="${t.id.slice(3)}"]`);if(b)b.click();return}});
 // ---------- start ----------
 (async()=>{const sp=new URLSearchParams(location.search),go={lib:sp.get('lib'),copy:sp.get('copy')};if(sp.get('k')&&API){startKiosk(sp.get('k'));return}if(go.lib)history.replaceState(null,'',location.pathname);
  if(!API){render();return}
