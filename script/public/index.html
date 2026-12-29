@@ -277,7 +277,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}.iform textarea,.panel textarea
 .rowact{white-space:nowrap;text-align:right}.rowact .btn{margin:0 0 0 4px}.rowact>button:not(.btn){border:0;background:none;color:var(--mut);font-size:18px;min-width:32px;cursor:pointer}
 ul.outs{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px}ul.outs li{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid var(--rule);border-left:4px solid var(--blue);border-radius:8px;padding:6px 10px}ul.outs li.late{border-left-color:var(--acc)}ul.outs small{display:block;color:var(--mut)}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px 24px}.sgrid .panel h3{margin-top:0}
-.seg{display:flex;gap:6px}.cntmsg{min-height:1.4em;margin:6px 0 0;font-weight:600}.cntmsg.ok{color:var(--okc)}.cntmsg.bad{color:var(--acc)}
+.seg{display:flex;gap:6px}.err.info{color:var(--blue)}.cntmsg{min-height:1.4em;margin:6px 0 0;font-weight:600}.cntmsg.ok{color:var(--okc)}.cntmsg.bad{color:var(--acc)}
 .rhead{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-start;margin:6px 0 10px}.rhead .tool{margin:0}
 .dfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.dfoot .btn{margin:0}.lateb{color:var(--acc);font-weight:700}.code{font:700 20px SourceSans,sans-serif;letter-spacing:.1em}
 #kCopy::placeholder{text-transform:none}.kiosk .panel{margin-top:12px}.kiosk input{font-size:17px;min-height:46px}ul.klist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;max-height:60vh;overflow:auto}ul.klist li{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid var(--rule);border-radius:10px;padding:8px 12px;background:var(--bg)}ul.klist small{display:block;color:var(--mut);font-weight:400}ul.klist .btn small{display:inline;color:inherit;margin-left:4px}
@@ -466,7 +466,7 @@ const whyNotT=t=>t.data.lock?'Only a manager can check it out'+(t.data.lockWhy?'
 const usable=c=>c.state==='ok'||c.state==='worn';
 const onShelf=c=>usable(c)&&!isOut(c);
 const late=c=>isOut(c)&&c.data.out.due&&c.data.out.due<today();
-const byTag=v=>{v=String(v||'').trim();let id=null;try{const u=new URL(v);id=u.searchParams.get('copy')}catch(e){}return id?copyOf(id):lib.copies.find(c=>low(c.tag)===low(v))};
+const byTag=v=>{v=String(v||'').trim();{const i=isbnNorm(v),t=i&&titleByIsbn(i);if(t&&/^[\d\-\s]{10,17}$/.test(v)){const cs=copiesOf(t.id).filter(usable);if(cs.length===1)return cs[0]}}let id=null;try{const u=new URL(v);id=u.searchParams.get('copy')}catch(e){}return id?copyOf(id):lib.copies.find(c=>low(c.tag)===low(v))};
 const copyURL=c=>`${/(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://scriptlab.mchstheatre.com/':location.origin+location.pathname}?lib=${encodeURIComponent(lib.id)}&copy=${encodeURIComponent(c.id)}`;
 // ---------- page frame ----------
 const TABS=[['shelf','Shelf',''],['desk','Check out & in','editor'],['out','Checked out','editor'],['rentals','Rental materials','editor'],['team','Team & settings','']];
@@ -492,14 +492,14 @@ function startHTML(){return `<section class="hero"><h2 class="v">${libs.length?'
  <div class="panel"><h3 style="margin-top:0">Join a library</h3><p class="note">Got a code from your teacher or director?</p><div class="tool"><input id="joinLib" placeholder="Code" aria-label="Join code" style="flex:1;text-transform:uppercase"><button class="btn pri" id="joinLibBtn">Join</button></div></div></div>
  ${libs.length?`<p><button class="btn" id="backLib">Back to ${esc(libs[0].name)}</button></p>`:''}</section>`}
 // ---------- the shelf ----------
-const hay=t=>low([t.title,t.author,t.data.kind,t.data.pub,t.data.cast,t.data.shelf,t.data.tags,t.data.isbn,...copiesOf(t.id).map(c=>c.tag)].join(' '));
-function shelfRows(){const q=low(st.q).split(/\s+/).filter(Boolean);return lib.titles.filter(t=>(st.kind==='all'||t.data.kind===st.kind)&&(!q.length||q.every(w=>hay(t).includes(w)))&&(st.avail==='all'||(st.avail==='in'?copiesOf(t.id).some(onShelf):st.avail==='wait'?t.data.ok===false:st.avail==='lock'?!!t.data.lock:copiesOf(t.id).some(isOut))))}
+const hay=t=>low([t.title,t.author,t.data.kind,t.data.pub,t.data.cast,t.data.shelf,t.data.tags,t.data.isbn,isbnNorm(t.data.isbn),...copiesOf(t.id).map(c=>c.tag)].join(' '));
+function shelfRows(){const q=low(st.q).split(/\s+/).filter(Boolean),qi=/^[\d\-\sXx]{10,17}$/.test(st.q.trim())&&isbnNorm(st.q);if(qi)return lib.titles.filter(t=>isbnNorm(t.data.isbn)===qi);return lib.titles.filter(t=>(st.kind==='all'||t.data.kind===st.kind)&&(!q.length||q.every(w=>hay(t).includes(w)))&&(st.avail==='all'||(st.avail==='in'?copiesOf(t.id).some(onShelf):st.avail==='wait'?t.data.ok===false:st.avail==='lock'?!!t.data.lock:copiesOf(t.id).some(isOut))))}
 const ruleChip=t=>t.data.lock?`<span class="st st-lock">🔒 Managers only</span>`:t.data.ok===false?`<span class="st st-wait">Waiting for an okay</span>`:'';
 function availTxt(t){const cs=copiesOf(t.id).filter(usable),n=cs.filter(c=>!isOut(c)).length,l=cs.filter(late).length;if(!cs.length)return '<span class="st st-lost">No copies</span>'+ruleChip(t);return `<span class="st ${n?'st-in':'st-out'}">${n} of ${cs.length} on the shelf</span>${l?` <span class="st st-late">${l} overdue</span>`:''}${ruleChip(t)}`}
 function shelfHTML(){const L=shelfRows(),kinds=KINDS.filter(k=>lib.titles.some(t=>t.data.kind===k));
  return `<div class="tool" style="margin-top:12px"><input id="q" type="search" placeholder="Search titles, authors, tags or a copy number" aria-label="Search" value="${esc(st.q)}" style="flex:1 1 22em">
   <select id="avail" aria-label="Show"><option value="all"${st.avail==='all'?' selected':''}>Every title</option><option value="in"${st.avail==='in'?' selected':''}>On the shelf now</option><option value="out"${st.avail==='out'?' selected':''}>With copies out</option>${lib.titles.some(t=>t.data.ok===false)||st.avail==='wait'?`<option value="wait"${st.avail==='wait'?' selected':''}>Waiting for an okay (${lib.titles.filter(t=>t.data.ok===false).length})</option>`:''}${lib.titles.some(t=>t.data.lock)||st.avail==='lock'?`<option value="lock"${st.avail==='lock'?' selected':''}>Managers only</option>`:''}</select>
-  <button class="btn" id="scanBtn">Scan a label</button>${can('editor')?'<button class="btn pri" id="addTitle">Add a title</button>':''}</div>
+  <button class="btn" id="scanBtn">Scan a label</button>${can('editor')?'<button class="btn" id="bcOpen">Add by barcode</button><button class="btn pri" id="addTitle">Add a title</button>':''}</div>
  ${can('manager')&&lib.titles.some(t=>t.data.ok===false)?`<p class="panel wait">${lib.titles.filter(t=>t.data.ok===false).length} title${lib.titles.filter(t=>t.data.ok===false).length===1?' is':'s are'} waiting for your okay before anyone can check ${lib.titles.filter(t=>t.data.ok===false).length===1?'it':'them'} out. ${st.avail==='wait'?`<button class="btn sm pri" id="okAll">Okay all ${L.length} shown</button>`:'<button class="btn sm" id="showWait">Show them</button>'}</p>`:''}
  ${kinds.length>1?`<div class="dchips">${[['all','All']].concat(kinds.map(k=>[k,k])).map(([k,l])=>`<button class="dchip${st.kind===k?' on':''}" data-kind="${esc(k)}">${esc(l)}${k!=='all'?` <small>${lib.titles.filter(t=>t.data.kind===k).length}</small>`:''}</button>`).join('')}</div>`:''}
  ${L.length?`<div class="tlist">${L.slice(0,st.more).map(t=>`<button class="tcard" data-title="${t.id}"><b>${esc(t.title)}</b><small>${esc([t.author,t.data.kind,t.data.cast&&'Cast '+t.data.cast,t.data.shelf&&'Shelf: '+t.data.shelf].filter(Boolean).join(' · '))}</small><span class="irow">${availTxt(t)}</span></button>`).join('')}</div>${L.length>st.more?`<p><button class="btn" id="more">Show more (${L.length-st.more} left)</button></p>`:''}`
@@ -529,9 +529,9 @@ function rulesHTML(e){const d=e.data,M=can('manager'),pend=d.ok===false;
   ${d.okBy&&!pend?`<p class="note" style="margin:6px 0 0">Okayed by ${esc(d.okBy)}${d.okAt?' on '+ftime(d.okAt):''}.</p>`:''}${e.id&&!pend&&lib.settings.approve?'<p style="margin:6px 0 0"><button class="btn sm" id="unokTitle">Take back the okay</button></p>':''}</div>`}
 const histHTML=h=>h.length?`<div class="scroll"><table class="ctab"><thead><tr><th>Copy</th><th>Who</th><th>Out</th><th>Due</th><th>Back</th></tr></thead><tbody>${h.map(l=>`<tr><td>${esc(l.tag)}</td><td>${esc(l.who||'(name cleared after a year)')}${l.grp?`<small>${esc(l.grp)}</small>`:''}</td><td>${ftime(l.out)}</td><td>${fdate(l.due)}</td><td>${l.back?ftime(l.back):'<b>Still out</b>'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Nobody has checked this title out yet.</p>';
 function readTitle(){const e=ed;e.title=$('#tTitle').value;e.author=$('#tAuthor').value;$$('#itemBody [data-tf]').forEach(t=>{e.data[t.dataset.tf]=t.value});const lk=$('#tLock');if(lk){e.data.lock=lk.checked;e.data.lockWhy=$('#tLockWhy').value}const n=$('#tCopies');if(n)e.copies=Math.max(0,Math.min(200,Math.round(+n.value)||0));return e}
-async function saveTitle(){const e=readTitle();if(!e.title.trim()){$('#iErr').textContent='Type the title first.';$('#tTitle').focus();return}
+async function saveTitle(){const e=readTitle();if(!e.title.trim()){$('#iErr').textContent='Type the title first.';$('#tTitle').focus();return}const ni=isbnNorm(e.data.isbn);if(ni)e.data.isbn=ni;
  try{const d=e.id?await api('PUT',`/sl/${lib.id}/titles/${e.id}`,{title:e.title,author:e.author,data:e.data}):await api('POST',`/sl/${lib.id}/titles`,{title:e.title,author:e.author,data:e.data,copies:e.copies});
-  setLib(d.lib,true);$('#itemDlg').close();ed=null;renderTab();status(e.id?'Saved':`Added ${e.title}${e.copies?` with ${e.copies} cop${e.copies===1?'y':'ies'}`:''}`)}catch(x){$('#iErr').textContent=x.message}}
+  setLib(d.lib,true);$('#itemDlg').close();ed=null;renderTab();status(e.id?'Saved':`Added ${e.title}${e.copies?` with ${e.copies} cop${e.copies===1?'y':'ies'}`:''}`);if(e.fromScan){const t=lib.titles.find(x=>!e.id&&x.title===e.title.trim());bc.log=[];openBarcode();bcSay(`Added <b>${esc(e.title)}</b>${e.copies?` with ${e.copies} cop${e.copies===1?'y':'ies'}`:''}. Scan the next book.`)}}catch(x){$('#iErr').textContent=x.message}}
 function editCopy(c){openDlg(`<h2>Copy ${esc(c.tag)}</h2><div class="fgrid"><label>Copy number<input id="cTag" value="${esc(c.tag)}"></label><label>Condition<select id="cCond"><option value="">—</option>${CONDS.map(k=>`<option${c.data.cond===k?' selected':''}>${k}</option>`).join('')}</select></label>
  <label>Status<select id="cState">${Object.entries(CSTATE).map(([k,l])=>`<option value="${k}"${c.state===k?' selected':''}>${l}</option>`).join('')}</select></label><label>Came from<input id="cSrc" value="${esc(c.data.src||'')}" placeholder="Bought, donated…"></label><label>Cost<input id="cCost" inputmode="decimal" value="${esc(c.data.cost||'')}"></label><label>Date it came in<input id="cGot" type="date" value="${esc(c.data.got||'')}"></label></div>
  <label style="margin-top:8px">Note<input id="cNote" value="${esc(c.data.note||'')}" placeholder="e.g. Highlighted for Emily"></label><p class="err" id="cErr"></p>
@@ -563,7 +563,7 @@ function deskHTML(){const d=D(),out=d.mode==='out',L=d.list.map(copyOf).filter(B
   :`<div id="setList"><p class="note">Pick a title to see who has its copies.</p></div>`}`:`<p class="note">${out?'Nothing on the shelf to hand out.':'Nothing is checked out.'}</p>`}</div></div>`}
 function deskAdd(v){const d=D(),c=byTag(v),m=$('#deskMsg');if(!v.trim())return;
  const say=(t,ok)=>{const x=$('#deskMsg');if(x){x.textContent=t;x.className='cntmsg '+(ok?'ok':'bad')}};
- if(!c){say(`No copy here is numbered “${v.trim()}”.`);return}
+ if(!c){const it=titleByIsbn(isbnNorm(v));say(it?`That’s the barcode for ${it.title}, which has ${copiesOf(it.id).filter(usable).length} copies. Scan the copy label inside the cover (${lib.settings.pre}-…) so we know which one.`:`No copy here is numbered “${v.trim()}”.`);return}
  const t=titleOf(c.title);if(d.list.includes(c.id)){say(`${c.tag} is already on the list.`);return}
  if(d.mode==='out'&&isOut(c)){say(`${c.tag} (${t?t.title:''}) is already checked out${c.data.out.who?' to '+c.data.out.who:''}. Check it in first.`);return}
  if(d.mode==='out'&&!usable(c)){say(`${c.tag} is marked ${CSTATE[c.state].toLowerCase()}.`);return}
@@ -664,6 +664,43 @@ function kioskPoster(){const k=lib.kiosk,u=kioskURL(k);printDoc(`<div class="pdo
  <ol><li>Scan the code with your phone’s camera.</li><li>Type your first and last name.</li><li>Type the copy number from the label inside the front cover, or pick the title.</li></ol>
  <p class="kpd">Due back in ${lib.settings.days} day${lib.settings.days===1?'':'s'}. Pencil only. Return scripts to your teacher.</p><p class="kpu">${esc(u)}</p></div>`)}
 
+// ---------- adding books by their barcode (ISBN) ----------
+function isbnNorm(v){let s=String(v||'').toUpperCase().replace(/[^0-9X]/g,'');if(/^97[89]\d{10}/.test(s))s=s.slice(0,13);else if(/^\d{9}[\dX]$/.test(s))s='978'+s.slice(0,9);else return '';
+ if(s.length===13&&!/^97[89]\d{10}$/.test(s))return '';if(s.length===12){let t=0;for(let i=0;i<12;i++)t+=(+s[i])*(i%2?3:1);s+=String((10-t%10)%10)}
+ let t=0;for(let i=0;i<12;i++)t+=(+s[i])*(i%2?3:1);return (10-t%10)%10===+s[12]?s:''}
+const titleByIsbn=i=>i&&lib.titles.find(t=>isbnNorm(t.data.isbn)===i);
+let bc={auto:true,log:[],stop:null,last:'',lastAt:0,busy:false};
+function openBarcode(){const has='BarcodeDetector' in window;
+ openDlg(`<h2>Add books by barcode</h2><p class="note">Scan the barcode on the back cover (the ISBN, starting 978 or 979) with a USB or Bluetooth scanner, type it, or use the camera${has?'':' on an Android phone or a Chromebook'}. New titles are looked up online and open for you to check; a book you already have can add a copy straight away.</p>
+ <div class="tool"><input id="bcIn" inputmode="numeric" autocomplete="off" placeholder="ISBN, like 978-0-8222-4573-5" aria-label="ISBN" style="flex:1 1 16em"><button class="btn pri" id="bcGo">Add</button>${has?`<button class="btn" id="bcCam">${bc.stop?'Stop the camera':'Use the camera'}</button>`:''}</div>
+ <video id="bcV" playsinline muted ${bc.stop?'':'hidden'} style="width:100%;max-width:420px;border-radius:10px;background:#000;margin-top:8px"></video>
+ <label class="ck" style="margin-top:8px"><input type="checkbox" id="bcAuto"${bc.auto?' checked':''}> When I scan a book that’s already here, add another copy of it</label>
+ <ul class="outs" id="bcLog" aria-live="polite">${bcLogHTML()}</ul>
+ <div class="dfoot"><span style="flex:1"></span><button class="btn" id="bcDone">Done</button></div>`,1);setTimeout(()=>{const i=$('#bcIn');if(i)i.focus()},40)}
+const bcLogHTML=()=>bc.log.slice(0,8).map(l=>`<li class="${l.bad?'late':''}"><span>${l.html}</span></li>`).join('');
+function bcSay(html,bad){bc.log.unshift({html,bad});const u=$('#bcLog');if(u)u.innerHTML=bcLogHTML()}
+function bcStop(){if(bc.stop){bc.stop();bc.stop=null}}
+async function bcCamera(){if(bc.stop){bcStop();openBarcode();return}const v=$('#bcV');try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.hidden=false;v.srcObject=s;await v.play();const bd=new BarcodeDetector({formats:['ean_13','upc_a']});let on=true;bc.stop=()=>{on=false;s.getTracks().forEach(t=>t.stop())};$('#bcCam').textContent='Stop the camera';
+ const tick=async()=>{if(!on||!document.getElementById('bcV'))return bcStop();try{const r=await bd.detect(v);if(r[0]){const c=r[0].rawValue,nw=Date.now();if(!(c===bc.last&&nw-bc.lastAt<3000)&&!bc.busy){bc.last=c;bc.lastAt=nw;bcCode(c)}}}catch(e){}if(on)setTimeout(()=>requestAnimationFrame(tick),120)};tick()}
+ catch(e){bcSay('Couldn’t use the camera. Allow camera access, or type the ISBN.',1)}}
+async function bcCode(v){const i=isbnNorm(v);if(!i){bcSay(`“${esc(String(v).slice(0,30))}” isn’t a book barcode. Scan the one on the back cover that starts with 978 or 979.`,1);return}
+ const t=titleByIsbn(i);bc.busy=true;
+ try{if(t){if(bc.auto){const d=await api('POST',`/sl/${lib.id}/titles/${t.id}/copies`,{n:1});setLib(d.lib,true);const cs=copiesOf(t.id),nc=cs[cs.length-1];bcSay(`Added copy <b>${esc(nc?nc.tag:'')}</b> of <b>${esc(t.title)}</b> (now ${cs.filter(usable).length} copies). Put its label on it.`);renderTab()}
+   else bcSay(`<b>${esc(t.title)}</b> is already here, with ${copiesOf(t.id).filter(usable).length} copies. <button class="btn sm" data-title="${t.id}">Open it</button>`);return}
+  bcSay(`Looking up ${esc(i)}…`);const r=await api('GET',`/sl/${lib.id}/isbn/${i}`);bcStop();closeDlg();
+  ed={id:null,title:r.title||'',author:r.author||'',data:{kind:/musical|vocal|libretto/i.test(r.title)?'Musical':'Play',pub:r.pub||'',isbn:i},copies:1,hist:null,fromScan:true};paintTitle();
+  $('#iErr').textContent=r.found?`Found in ${r.src}. Check the details, then add it.`:'This book isn’t listed online (many acting editions aren’t). Type the title and author, then add it.';$('#iErr').classList.add('info');
+  const d=$('#itemDlg');try{if(!d.open)d.showModal()}catch(e){d.setAttribute('open','')}setTimeout(()=>{const f=$(r.found?'#tCopies':'#tTitle');if(f){f.focus();if(f.select)f.select()}},40)}
+ catch(x){bcSay(esc(x.message),1)}finally{bc.busy=false}}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||ks)return;
+ if(t.id==='bcOpen'){bc.log=[];openBarcode();return}
+ if(t.id==='bcGo'){const i=$('#bcIn');bcCode(i.value);i.value='';i.focus();return}
+ if(t.id==='bcCam'){bcCamera();return}
+ if(t.id==='bcDone'){bcStop();closeDlg();return}
+ if(t.dataset.title&&t.closest('#bcLog')){bcStop();closeDlg()}});
+document.addEventListener('change',e=>{if(e.target.id==='bcAuto')bc.auto=e.target.checked});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='bcIn'){e.preventDefault();const i=e.target;bcCode(i.value);i.value=''}});
+
 // ---------- team & settings ----------
 function teamHTML(){const M=can('manager'),s=lib.settings;
  return `<div class="sgrid" style="margin-top:12px">${M?`<div class="panel"><h3 style="margin-top:0">Library</h3><div class="fgrid"><label>Name<input id="sName" value="${esc(lib.name)}"></label><label>Checkout length (days)<input id="sDays" type="number" min="1" max="365" value="${s.days}"></label><label>Copy number prefix<input id="sPre" value="${esc(s.pre)}" maxlength="6"></label><label>School or program (on labels)<input id="sSchool" value="${esc(s.school||'')}" placeholder="e.g. Mayde Creek HS Theatre"></label></div>
@@ -718,7 +755,7 @@ async function openScan(done){const has='BarcodeDetector' in window;
  if(!has)return;try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),v=$('#scanV');v.srcObject=s;await v.play();const bd=new BarcodeDetector({formats:['qr_code','code_128']});let on=true;
   scanStop=()=>{on=false;s.getTracks().forEach(t=>t.stop())};const tick=async()=>{if(!on||!$('#scanV'))return scanStop&&scanStop();try{const r=await bd.detect(v);if(r[0]){scanStop();scanStop=null;closeDlg();done(r[0].rawValue);return}}catch(e){}requestAnimationFrame(tick)};tick()}
  catch(e){const v=$('#scanV');if(v)v.insertAdjacentHTML('afterend','<p class="err">Couldn’t use the camera. Allow camera access, or type the copy number instead.</p>')}}
-function scanToShelf(v){const c=byTag(v);if(!c){status(`No copy here matches “${String(v).slice(0,40)}”.`);return}openTitle(c.title,c.id)}
+function scanToShelf(v){const i=isbnNorm(v);if(i&&!titleByIsbn(i)&&/^[\d\-\s]{10,17}$/.test(String(v).trim())){if(can('editor')){bc.log=[];openBarcode();bcCode(v)}else status('That book isn’t in this library yet.');return}const c=byTag(v);if(!c){status(`No copy here matches “${String(v).slice(0,40)}”.`);return}openTitle(c.title,c.id)}
 // ---------- events ----------
 function afterRender(){const i=$('#deskIn');if(i&&tab==='desk'&&!document.activeElement.matches('input,select,textarea'))i.focus()}
 document.addEventListener('click',async e=>{const t=e.target.closest('button,a');if(!t)return;

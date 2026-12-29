@@ -52,7 +52,7 @@ async function openScan(done){const has='BarcodeDetector' in window;
  if(!has)return;try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),v=$('#scanV');v.srcObject=s;await v.play();const bd=new BarcodeDetector({formats:['qr_code','code_128']});let on=true;
   scanStop=()=>{on=false;s.getTracks().forEach(t=>t.stop())};const tick=async()=>{if(!on||!$('#scanV'))return scanStop&&scanStop();try{const r=await bd.detect(v);if(r[0]){scanStop();scanStop=null;closeDlg();done(r[0].rawValue);return}}catch(e){}requestAnimationFrame(tick)};tick()}
  catch(e){const v=$('#scanV');if(v)v.insertAdjacentHTML('afterend','<p class="err">Couldn’t use the camera. Allow camera access, or type the copy number instead.</p>')}}
-function scanToShelf(v){const c=byTag(v);if(!c){status(`No copy here matches “${String(v).slice(0,40)}”.`);return}openTitle(c.title,c.id)}
+function scanToShelf(v){const i=isbnNorm(v);if(i&&!titleByIsbn(i)&&/^[\d\-\s]{10,17}$/.test(String(v).trim())){if(can('editor')){bc.log=[];openBarcode();bcCode(v)}else status('That book isn’t in this library yet.');return}const c=byTag(v);if(!c){status(`No copy here matches “${String(v).slice(0,40)}”.`);return}openTitle(c.title,c.id)}
 // ---------- events ----------
 function afterRender(){const i=$('#deskIn');if(i&&tab==='desk'&&!document.activeElement.matches('input,select,textarea'))i.focus()}
 document.addEventListener('click',async e=>{const t=e.target.closest('button,a');if(!t)return;

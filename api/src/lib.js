@@ -56,6 +56,22 @@ export function makeLib(H) {
     };
   }
 
+  // ----- looking up a book by its ISBN (Open Library, then Google Books) -----
+  const isbnOk = s => { if (/^97[89]\d{10}$/.test(s)) { let t = 0; for (let i = 0; i < 12; i++) t += (+s[i]) * (i % 2 ? 3 : 1); return (10 - t % 10) % 10 === +s[12]; } return false; };
+  const PREFIX_PUB = [['9780822', 'Dramatists Play Service'], ['9780573', 'Samuel French']];
+  async function getJSON(u) { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000); try { const r = await fetch(u, { signal: ac.signal, headers: { 'User-Agent': 'TheatreLabs-ScriptLibrary/1.0 (+https://labs.mchstheatre.com)', Accept: 'application/json' } }); return r.ok ? await r.json() : null; } catch { return null; } finally { clearTimeout(tm); } }
+  async function lookupIsbn(isbn) {
+    const out = { isbn, found: false, title: '', author: '', pub: '', year: '', src: '' };
+    const ol = await getJSON(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&jscmd=data&format=json`), b = ol && ol['ISBN:' + isbn];
+    if (b && b.title) Object.assign(out, { found: true, src: 'Open Library', title: clean([b.title, b.subtitle].filter(Boolean).join(': '), 200), author: clean((b.authors || []).map(a => a.name).join(', '), 160), pub: clean((b.publishers || []).map(p => p.name)[0], 120), year: clean(String(b.publish_date || '').match(/\d{4}/)?.[0], 4) });
+    if (!out.found) {
+      const g = await getJSON(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`), v = g && g.items && g.items[0] && g.items[0].volumeInfo;
+      if (v && v.title) Object.assign(out, { found: true, src: 'Google Books', title: clean([v.title, v.subtitle].filter(Boolean).join(': '), 200), author: clean((v.authors || []).join(', '), 160), pub: clean(v.publisher, 120), year: clean(String(v.publishedDate || '').slice(0, 4), 4) });
+    }
+    if (!out.pub) { const p = PREFIX_PUB.find(([k]) => isbn.startsWith(k)); if (p) out.pub = p[1]; }
+    return out;
+  }
+
   async function libOf(env, id, u, min = 'viewer') {
     const o = await env.DB.prepare('SELECT * FROM sl_libs WHERE id=?').bind(clean(id, 40)).first(); if (!o) bad('Library not found.', 404);
     const m = await env.DB.prepare('SELECT role FROM sl_members WHERE lib_id=? AND user_id=?').bind(o.id, u.id).first();
@@ -223,6 +239,12 @@ export function makeLib(H) {
       await libOf(env, o.id, u, 'manager'); const b = await B(); let k = null;
       if (b.on) { k = b.rotate ? null : o.kiosk; for (let i = 0; i < 8 && !k; i++) { const c = rid(22); if (!(await env.DB.prepare('SELECT 1 FROM sl_libs WHERE kiosk=?').bind(c).first())) k = c; } }
       await env.DB.prepare('UPDATE sl_libs SET kiosk=? WHERE id=?').bind(k, o.id).run(); return json({ kiosk: k || '' });
+    }
+    if (sub === 'isbn' && seg[3] && m === 'GET') {
+      await libOf(env, o.id, u, 'editor'); const isbn = clean(seg[3], 20).replace(/[^0-9]/g, '');
+      if (!isbnOk(isbn)) bad('That isn’t a book barcode (ISBN). Scan the barcode on the back cover that starts with 978 or 979.');
+      await ipLimit(env, req, 'slisbn', 600);
+      return json(await lookupIsbn(isbn));
     }
     if (sub === 'code' && m === 'POST') {
       await libOf(env, o.id, u, 'manager'); let code; for (let i = 0; i < 8 && !code; i++) { const c = newCode(); if (!(await env.DB.prepare('SELECT 1 FROM sl_libs WHERE code=?').bind(c).first())) code = c; }

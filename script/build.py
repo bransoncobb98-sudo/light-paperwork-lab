@@ -30,7 +30,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}.iform textarea,.panel textarea
 .rowact{white-space:nowrap;text-align:right}.rowact .btn{margin:0 0 0 4px}.rowact>button:not(.btn){border:0;background:none;color:var(--mut);font-size:18px;min-width:32px;cursor:pointer}
 ul.outs{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px}ul.outs li{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid var(--rule);border-left:4px solid var(--blue);border-radius:8px;padding:6px 10px}ul.outs li.late{border-left-color:var(--acc)}ul.outs small{display:block;color:var(--mut)}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px 24px}.sgrid .panel h3{margin-top:0}
-.seg{display:flex;gap:6px}.cntmsg{min-height:1.4em;margin:6px 0 0;font-weight:600}.cntmsg.ok{color:var(--okc)}.cntmsg.bad{color:var(--acc)}
+.seg{display:flex;gap:6px}.err.info{color:var(--blue)}.cntmsg{min-height:1.4em;margin:6px 0 0;font-weight:600}.cntmsg.ok{color:var(--okc)}.cntmsg.bad{color:var(--acc)}
 .rhead{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-start;margin:6px 0 10px}.rhead .tool{margin:0}
 .dfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}.dfoot .btn{margin:0}.lateb{color:var(--acc);font-weight:700}.code{font:700 20px SourceSans,sans-serif;letter-spacing:.1em}
 #kCopy::placeholder{text-transform:none}.kiosk .panel{margin-top:12px}.kiosk input{font-size:17px;min-height:46px}ul.klist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;max-height:60vh;overflow:auto}ul.klist li{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid var(--rule);border-radius:10px;padding:8px 12px;background:var(--bg)}ul.klist small{display:block;color:var(--mut);font-weight:400}ul.klist .btn small{display:inline;color:inherit;margin-left:4px}
@@ -50,7 +50,7 @@ ul.outs{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px}ul.outs li{d
 @media print{.noprint,.pvbar{display:none!important}body.pv{background:#fff}.pdoc{box-shadow:none;margin:0;padding:0;max-width:none}.pdoc.doc{padding:0}.pdoc.lbl{break-after:page}.pdoc.lbl:last-child{break-after:auto}}
 '''
 D=os.path.join(ROOT,'script','src')
-js=''.join(open(p).read()+'\n' for p in [os.path.join(ROOT,'hub','src','qr.js'),os.path.join(ROOT,'hub','src','c128.js'),os.path.join(ROOT,'shared','csv.js'),os.path.join(D,'s1.js'),os.path.join(D,'s2.js'),os.path.join(D,'s4.js'),os.path.join(D,'s3.js')])
+js=''.join(open(p).read()+'\n' for p in [os.path.join(ROOT,'hub','src','qr.js'),os.path.join(ROOT,'hub','src','c128.js'),os.path.join(ROOT,'shared','csv.js'),os.path.join(D,'s1.js'),os.path.join(D,'s2.js'),os.path.join(D,'s4.js'),os.path.join(D,'s5.js'),os.path.join(D,'s3.js')])
 html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Script Library · Theatre Design &amp; Paperwork Labs</title>
 <meta name="description" content="A free script library for theatre programs: numbered copies with QR labels, checkouts to students and teachers, class sets, and rental materials from licensors with numbered books, erasing checks and return dates.">
 <style>{css}</style><style id="pvPages"></style></head><body>

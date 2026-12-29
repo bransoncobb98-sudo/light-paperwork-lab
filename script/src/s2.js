@@ -24,7 +24,7 @@ function deskHTML(){const d=D(),out=d.mode==='out',L=d.list.map(copyOf).filter(B
   :`<div id="setList"><p class="note">Pick a title to see who has its copies.</p></div>`}`:`<p class="note">${out?'Nothing on the shelf to hand out.':'Nothing is checked out.'}</p>`}</div></div>`}
 function deskAdd(v){const d=D(),c=byTag(v),m=$('#deskMsg');if(!v.trim())return;
  const say=(t,ok)=>{const x=$('#deskMsg');if(x){x.textContent=t;x.className='cntmsg '+(ok?'ok':'bad')}};
- if(!c){say(`No copy here is numbered “${v.trim()}”.`);return}
+ if(!c){const it=titleByIsbn(isbnNorm(v));say(it?`That’s the barcode for ${it.title}, which has ${copiesOf(it.id).filter(usable).length} copies. Scan the copy label inside the cover (${lib.settings.pre}-…) so we know which one.`:`No copy here is numbered “${v.trim()}”.`);return}
  const t=titleOf(c.title);if(d.list.includes(c.id)){say(`${c.tag} is already on the list.`);return}
  if(d.mode==='out'&&isOut(c)){say(`${c.tag} (${t?t.title:''}) is already checked out${c.data.out.who?' to '+c.data.out.who:''}. Check it in first.`);return}
  if(d.mode==='out'&&!usable(c)){say(`${c.tag} is marked ${CSTATE[c.state].toLowerCase()}.`);return}
