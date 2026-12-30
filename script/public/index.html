@@ -297,13 +297,13 @@ ul.outs{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px}ul.outs li{d
 @media print{.noprint,.pvbar{display:none!important}body.pv{background:#fff}.pdoc{box-shadow:none;margin:0;padding:0;max-width:none}.pdoc.doc{padding:0}.pdoc.lbl{break-after:page}.pdoc.lbl:last-child{break-after:auto}}
 </style><style id="pvPages"></style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#84A86B"><meta name="application-name" content="Script Library"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Scripts"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
 <header class="top band"><div class="wrap"><div class="tbar">
-  <div><p class="app"><a class="sib home" href="https://labs.mchstheatre.com/" title="All the labs, your recent projects and classes">All labs</a> Script Library<a class="sib" href="https://labs.mchstheatre.com/inventory.html">Theatre Inventory →</a><a class="sib" href="https://smlab.mchstheatre.com/">SM Lab →</a></p><h1 id="hTitle">Script Library</h1></div>
+  <div><p class="app"><a class="sib home" href="https://mytheatrelabs.com/" title="All the labs, your recent projects and classes">All labs</a> Script Library<a class="sib" href="https://mytheatrelabs.com/inventory.html">Theatre Inventory →</a><a class="sib" href="https://sm.mytheatrelabs.com/">SM Lab →</a></p><h1 id="hTitle">Script Library</h1></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
    <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button><button id="signoutAll">Sign out on every device</button></div></details>
   </div></div></div></header>
 <main class="band"><div class="wrap" id="main"></div></main>
-<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher. © 2026 Branson Cobb.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#terms">Terms</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="#install" id="installApp" hidden>Install as an app</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
+<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher. © 2026 Branson Cobb.</span> <a href="https://mytheatrelabs.com/faq.html">FAQ</a> <a href="https://light.mytheatrelabs.com/about.html">Help &amp; privacy</a> <a href="https://light.mytheatrelabs.com/about.html#terms">Terms</a> <a href="https://light.mytheatrelabs.com/about.html#contact">Send feedback</a> <a href="#install" id="installApp" hidden>Install as an app</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
 <dialog id="signin"><div class="dlg">
  <h2>Sign in to Script Library</h2>
  <p class="note" style="margin:0 0 14px">Your shows save to your account, so they're there on any computer. It’s the same account as every theatre lab.</p>
@@ -421,7 +421,7 @@ const csvMatch=(arr,key,v)=>arr.find(x=>low(x[key])===low(v));
 
 // ---------- Script Library: core, sign-in, the shelf and the title editor ----------
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const API=(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
+const API=(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)(mytheatrelabs|mchstheatre)\.com$/.test(location.hostname)?'https://api.mytheatrelabs.com':''})();
 const low=s=>String(s||'').toLowerCase().trim(),today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
 const fdate=s=>{if(!s)return '';const d=new Date(s+'T12:00');return isNaN(d)?s:d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
@@ -473,7 +473,7 @@ const usable=c=>c.state==='ok'||c.state==='worn';
 const onShelf=c=>usable(c)&&!isOut(c);
 const late=c=>isOut(c)&&c.data.out.due&&c.data.out.due<today();
 const byTag=v=>{v=String(v||'').trim();{const i=isbnNorm(v),t=i&&titleByIsbn(i);if(t&&/^[\d\-\s]{10,17}$/.test(v)){const cs=copiesOf(t.id).filter(usable);if(cs.length===1)return cs[0]}}let id=null;try{const u=new URL(v);id=u.searchParams.get('copy')}catch(e){}return id?copyOf(id):lib.copies.find(c=>low(c.tag)===low(v))};
-const copyURL=c=>`${/(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://scriptlab.mchstheatre.com/':location.origin+location.pathname}?lib=${encodeURIComponent(lib.id)}&copy=${encodeURIComponent(c.id)}`;
+const copyURL=c=>`${/(^|\.)(mytheatrelabs|mchstheatre)\.com$/.test(location.hostname)?'https://scripts.mytheatrelabs.com/':location.origin+location.pathname}?lib=${encodeURIComponent(lib.id)}&copy=${encodeURIComponent(c.id)}`;
 // ---------- page frame ----------
 const TABS=[['shelf','Shelf',''],['desk','Check out & in','editor'],['out','Checked out','editor'],['rentals','Rental materials','editor'],['people','Students','manager'],['team','Team & settings','']];
 function render(){acctUI();const m=$('#main');
@@ -623,7 +623,7 @@ async function saveRental(quiet,noRead){if(!noRead)readRental();if(!rd.data.titl
 function numRange(s){const out=[];String(s).split(/[,\s]+/).filter(Boolean).forEach(p=>{const m=p.match(/^(\d+)\s*[-–]\s*(\d+)$/);if(m){let a=+m[1],b=+m[2];if(b<a)[a,b]=[b,a];for(let i=a;i<=b&&out.length<400;i++)out.push(String(i))}else out.push(p.slice(0,20))});return out.slice(0,400)}
 
 // ---------- self checkout: the link and poster students scan, no account needed ----------
-const kioskURL=k=>`${/(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://scriptlab.mchstheatre.com/':location.origin+location.pathname}?k=${encodeURIComponent(k)}`;
+const kioskURL=k=>`${/(^|\.)(mytheatrelabs|mchstheatre)\.com$/.test(location.hostname)?'https://scripts.mytheatrelabs.com/':location.origin+location.pathname}?k=${encodeURIComponent(k)}`;
 let ks=null;const KM=()=>ks.mode||'out';
 async function startKiosk(tok){ks={tok,lib:null,err:'',done:null,q:'',busy:false};$('#signinBtn').hidden=true;$('#acctMenu').hidden=true;$('#hTitle').textContent='Check out a script';
  try{const r=await fetch(API+'/sl/k/'+encodeURIComponent(tok));const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Couldn’t open self checkout.');ks.lib=d;$('#hTitle').textContent=d.name}catch(e){ks.err=e.message}paintKiosk()}
@@ -755,7 +755,7 @@ function paintCards(){const F=CFMT[cardO.fmt],L=cardPeople(),n=L.length,sheets=M
   <label>Start at ${F.card?'card':'label'}<input id="cStart" type="number" min="1" max="${F.per}" value="${cardO.start}"></label></div>
   ${F.card?`<label class="ck"><input type="checkbox" id="cRules"${cardO.rules?' checked':''}> Print the borrowing rules on the card</label>
   <label class="ck"><input type="checkbox" id="cQr"${cardO.qr&&lib.kiosk?' checked':''}${lib.kiosk?'':' disabled'}> Add the self checkout QR code</label>${lib.kiosk?'':'<p class="note" style="margin:0 0 0 30px">Turn on self checkout in Team &amp; settings to put its QR code on the cards.</p>'}`:''}
-  <p class="note">${n?`${n} ${n===1?'card':'cards'} on ${sheets} ${sheets===1?'sheet':'sheets'}. Print at 100% (actual size).`:'Nobody to print. Pick other people above.'} <a href="${/(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://labs.mchstheatre.com':'http://127.0.0.1:8085'}/gear.html#labels" target="_blank" rel="noopener">Which card stock and scanners to buy</a></p>
+  <p class="note">${n?`${n} ${n===1?'card':'cards'} on ${sheets} ${sheets===1?'sheet':'sheets'}. Print at 100% (actual size).`:'Nobody to print. Pick other people above.'} <a href="${/(^|\.)(mytheatrelabs|mchstheatre)\.com$/.test(location.hostname)?'https://mytheatrelabs.com':'http://127.0.0.1:8085'}/gear.html#labels" target="_blank" rel="noopener">Which card stock and scanners to buy</a></p>
   ${n?`<div class="cprev">${cardHTML(L[0],F).replace(/^/,`<div class="lb ${F.card?'lcardw':'idc'}" style="position:relative;width:${F.w}in;height:${F.h}in">`)}</div></div>`:''}`}
 function printCards(){if(!rs.sel.size&&cardO.who==='sel')cardO.who='shown';openDlg(`<h2>Print library cards</h2><div id="cardBody"></div><div class="dfoot"><span style="flex:1"></span><button class="btn" data-x>Cancel</button><button class="btn pri" id="cGo">Print preview</button></div>`);paintCards()}
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#cardBody'))return;
@@ -815,7 +815,7 @@ function lblCopies(){const cs=lbl.which==='title'?copiesOf(lbl.title):lbl.which=
 function openLabels(tid){if(tid){lbl.which='title';lbl.title=tid}else if(lbl.which==='title'&&!titleOf(lbl.title))lbl.which='all';paintLabels()}
 function paintLabels(){const n=lblCopies().length,F=LFMT[lbl.fmt];openDlg(`<h2>Print labels</h2><p class="note">One label per copy, for the inside of the front cover. The QR code opens the copy here, so anyone on the team can check it out or in from a phone.</p>
  <div class="fgrid"><label>Copies<select id="lWhich"><option value="all"${lbl.which==='all'?' selected':''}>Every copy</option>${lib.titles.length?`<option value="title"${lbl.which==='title'?' selected':''}>One title</option>`:''}</select></label>${lbl.which==='title'?`<label>Title<select id="lTitle">${lib.titles.map(t=>`<option value="${t.id}"${lbl.title===t.id?' selected':''}>${esc(t.title)}</option>`).join('')}</select></label>`:''}
- <label>Label sheet<select id="lFmt">${Object.entries(LFMT).map(([k,v])=>`<option value="${k}"${lbl.fmt===k?' selected':''}>${v.n}</option>`).join('')}</select></label><label>Start at label<input id="lStart" type="number" min="1" max="${F.per}" value="${lbl.start}"></label><p class="note" style="grid-column:1/-1;margin:0"><a href="${/(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://labs.mchstheatre.com':'http://127.0.0.1:8085'}/gear.html#labels" target="_blank" rel="noopener">Which labels, printers and scanners to buy</a></p></div>
+ <label>Label sheet<select id="lFmt">${Object.entries(LFMT).map(([k,v])=>`<option value="${k}"${lbl.fmt===k?' selected':''}>${v.n}</option>`).join('')}</select></label><label>Start at label<input id="lStart" type="number" min="1" max="${F.per}" value="${lbl.start}"></label><p class="note" style="grid-column:1/-1;margin:0"><a href="${/(^|\.)(mytheatrelabs|mchstheatre)\.com$/.test(location.hostname)?'https://mytheatrelabs.com':'http://127.0.0.1:8085'}/gear.html#labels" target="_blank" rel="noopener">Which labels, printers and scanners to buy</a></p></div>
  <label class="ck" style="margin-top:8px"><input type="checkbox" id="lBar"${lbl.bar?' checked':''}> Add a line barcode too, for basic (1D) scanners</label>
  <p class="note">${n} label${n===1?'':'s'}. <b>Start at label</b> skips spots already used on a partly used sheet.</p>
  <div class="dfoot"><span style="flex:1"></span><button class="btn" data-x>Cancel</button><button class="btn pri" id="lGo"${n?'':' disabled'}>Preview ${n} label${n===1?'':'s'}</button></div>`)}

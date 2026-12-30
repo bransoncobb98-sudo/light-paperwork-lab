@@ -1,4 +1,4 @@
-// ---------- production budget: when this show is linked to a production on labs.mchstheatre.com,
+// ---------- production budget: when this show is linked to a production on mytheatrelabs.com,
 // the technical director's budget for this department fills in here and can only be changed there ----------
 const prodInfo={};
 async function prodCheck(){if(!acct.user||!API||!show||show.sample||viewLink||rev)return;const id=show.id,x=prodInfo[id];if(x&&(x.busy||Date.now()-x.at<60000))return prodDecorate();prodInfo[id]={busy:1,at:0};

@@ -21,6 +21,6 @@ jobs:
           node-version: 22
       - name: Rebuild Script Library from Light Lab's shared code
         run: python3 script/build.py
-      - name: Deploy to scriptlab.mchstheatre.com
+      - name: Deploy to scripts.mytheatrelabs.com
         working-directory: script
         run: npx --yes wrangler@4.168.0 deploy

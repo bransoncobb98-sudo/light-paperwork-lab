@@ -118,7 +118,7 @@ export function makeInv(H) {
     const addr = (String(env.EMAIL_FROM).match(/<([^>]+)>/) || [, env.EMAIL_FROM])[1];
     try { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ from: `"${String(opt.from || 'Theatre Inventory').replace(/["<>\r\n]/g, '').slice(0, 80)}" <${addr}>`, to: to.slice(0, 10), subject, text }, opt.reply ? { reply_to: opt.reply } : {})) }); if (!r.ok) console.error('inventory email failed', r.status); } catch (e) { console.error('inventory email failed', e); }
   }
-  const hub = env => (env.HUB_URL || 'https://labs.mchstheatre.com').replace(/\/+$/, '');
+  const hub = env => (env.HUB_URL || 'https://mytheatrelabs.com').replace(/\/+$/, '');
   const pageUrl = (env, q) => `${hub(env)}/inventory.html?${q}`;
 
   // ----- photos (Cloudflare R2 when the bucket is bound, otherwise in the database) -----

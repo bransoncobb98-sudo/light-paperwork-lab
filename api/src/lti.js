@@ -24,7 +24,7 @@ const jwksCache = new Map();
 export function makeLti(H) {
   const { json, bad, need, clean, rid, sha, parseJ, freshCode, SESSION_MS } = H;
   const base = (env, url) => (env.API_URL || url.origin).replace(/\/+$/, '');
-  const hub = env => (env.HUB_URL || 'https://labs.mchstheatre.com').replace(/\/+$/, '');
+  const hub = env => (env.HUB_URL || 'https://mytheatrelabs.com').replace(/\/+$/, '');
   async function toolKey(env) {
     if (!env.LTI_PRIVATE_JWK) bad('This site isn’t set up for LMS connections yet.', 503);
     const jwk = JSON.parse(env.LTI_PRIVATE_JWK);
@@ -259,7 +259,7 @@ export function makeLti(H) {
     const body = {
       application_type: 'web', response_types: ['id_token'], grant_types: ['implicit', 'client_credentials'],
       initiate_login_uri: B + '/lti/login', redirect_uris: [B + '/lti/launch'], client_name: 'Theatre Design Labs', jwks_uri: B + '/lti/jwks',
-      client_uri: hub(env), policy_uri: 'https://lightlab.mchstheatre.com/about.html', tos_uri: 'https://lightlab.mchstheatre.com/about.html',
+      client_uri: hub(env), policy_uri: 'https://light.mytheatrelabs.com/about.html', tos_uri: 'https://light.mytheatrelabs.com/about.html',
       token_endpoint_auth_method: 'private_key_jwt',
       scope: ['https://purl.imsglobal.org/spec/lti-ags/scope/score', 'https://purl.imsglobal.org/spec/lti-ags/scope/lineitem'].filter(x => !Array.isArray(cfg.scopes_supported) || cfg.scopes_supported.includes(x)).join(' '),
       'https://purl.imsglobal.org/spec/lti-tool-configuration': {

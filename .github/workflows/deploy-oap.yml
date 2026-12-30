@@ -21,6 +21,6 @@ jobs:
           node-version: 22
       - name: Rebuild OAP Lab from Light Lab's shared code
         run: python3 oap/build.py
-      - name: Deploy to oaplab.mchstheatre.com
+      - name: Deploy to oap.mytheatrelabs.com
         working-directory: oap
         run: npx --yes wrangler@4.168.0 deploy

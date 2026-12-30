@@ -1,5 +1,5 @@
 // ---------- self checkout: the link and poster students scan, no account needed ----------
-const kioskURL=k=>`${/(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://scriptlab.mchstheatre.com/':location.origin+location.pathname}?k=${encodeURIComponent(k)}`;
+const kioskURL=k=>`${/(^|\.)(mytheatrelabs|mchstheatre)\.com$/.test(location.hostname)?'https://scripts.mytheatrelabs.com/':location.origin+location.pathname}?k=${encodeURIComponent(k)}`;
 let ks=null;const KM=()=>ks.mode||'out';
 async function startKiosk(tok){ks={tok,lib:null,err:'',done:null,q:'',busy:false};$('#signinBtn').hidden=true;$('#acctMenu').hidden=true;$('#hTitle').textContent='Check out a script';
  try{const r=await fetch(API+'/sl/k/'+encodeURIComponent(tok));const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Couldn’t open self checkout.');ks.lib=d;$('#hTitle').textContent=d.name}catch(e){ks.err=e.message}paintKiosk()}

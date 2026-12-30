@@ -21,6 +21,6 @@ jobs:
           node-version: 22
       - name: Rebuild Sound Lab from Light Lab's shared code
         run: python3 sound/build.py
-      - name: Deploy to soundlab.mchstheatre.com
+      - name: Deploy to sound.mytheatrelabs.com
         working-directory: sound
         run: npx --yes wrangler@4.168.0 deploy

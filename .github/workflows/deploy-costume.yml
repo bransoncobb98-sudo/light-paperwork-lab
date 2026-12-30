@@ -21,6 +21,6 @@ jobs:
           node-version: 22
       - name: Rebuild Costume Lab from Light Lab's shared code
         run: python3 costume/build.py
-      - name: Deploy to costumelab.mchstheatre.com
+      - name: Deploy to costume.mytheatrelabs.com
         working-directory: costume
         run: npx --yes wrangler@4.168.0 deploy

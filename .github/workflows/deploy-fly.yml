@@ -21,6 +21,6 @@ jobs:
           node-version: 22
       - name: Rebuild Fly Lab from Light Lab's shared code
         run: python3 fly/build.py
-      - name: Deploy to flylab.mchstheatre.com
+      - name: Deploy to fly.mytheatrelabs.com
         working-directory: fly
         run: npx --yes wrangler@4.168.0 deploy

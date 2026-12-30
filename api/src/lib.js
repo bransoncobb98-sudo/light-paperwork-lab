@@ -61,7 +61,7 @@ export function makeLib(H) {
   // ----- looking up a book by its ISBN (Open Library, then Google Books) -----
   const isbnOk = s => { if (/^97[89]\d{10}$/.test(s)) { let t = 0; for (let i = 0; i < 12; i++) t += (+s[i]) * (i % 2 ? 3 : 1); return (10 - t % 10) % 10 === +s[12]; } return false; };
   const PREFIX_PUB = [['9780822', 'Dramatists Play Service'], ['9780573', 'Samuel French']];
-  async function getJSON(u) { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000); try { const r = await fetch(u, { signal: ac.signal, headers: { 'User-Agent': 'TheatreLabs-ScriptLibrary/1.0 (+https://labs.mchstheatre.com)', Accept: 'application/json' } }); return r.ok ? await r.json() : null; } catch { return null; } finally { clearTimeout(tm); } }
+  async function getJSON(u) { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000); try { const r = await fetch(u, { signal: ac.signal, headers: { 'User-Agent': 'TheatreLabs-ScriptLibrary/1.0 (+https://mytheatrelabs.com)', Accept: 'application/json' } }); return r.ok ? await r.json() : null; } catch { return null; } finally { clearTimeout(tm); } }
   async function lookupIsbn(isbn) {
     const out = { isbn, found: false, title: '', author: '', pub: '', year: '', src: '' };
     const ol = await getJSON(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&jscmd=data&format=json`), b = ol && ol['ISBN:' + isbn];
@@ -117,7 +117,7 @@ export function makeLib(H) {
     const addr = (String(env.EMAIL_FROM).match(/<([^>]+)>/) || [, env.EMAIL_FROM])[1];
     try { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: `"Script Library" <${addr}>`, to, subject, text }) }); if (!r.ok) console.error('mail failed', r.status); } catch (e) { console.error('mail failed', e); }
   }
-  const pageUrl = (env, q) => (env.SCRIPT_URL || 'https://scriptlab.mchstheatre.com') + '/' + (q ? '?' + q : '');
+  const pageUrl = (env, q) => (env.SCRIPT_URL || 'https://scripts.mytheatrelabs.com') + '/' + (q ? '?' + q : '');
 
   // Mondays: what needs attention, to each library's managers. Every day: names on checkouts
   // returned more than a year ago are cleared.

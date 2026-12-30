@@ -21,6 +21,6 @@ jobs:
           node-version: 22
       - name: Rebuild SM Lab from Light Lab's shared code
         run: python3 sm/build.py
-      - name: Deploy to smlab.mchstheatre.com
+      - name: Deploy to sm.mytheatrelabs.com
         working-directory: sm
         run: npx --yes wrangler@4.168.0 deploy

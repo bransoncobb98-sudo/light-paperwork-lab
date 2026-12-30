@@ -1,4 +1,4 @@
-// ---------- find it in your theatre inventory (labs.mchstheatre.com/inventory.html) ----------
+// ---------- find it in your theatre inventory (mytheatrelabs.com/inventory.html) ----------
 // Shared by Props Lab and Costume Lab. ivFind({title, q, dept:[...], meas, who, to, onPick(item, info)}) opens a search
 // across every inventory you're on, ranks costumes by fit when an actor's measurements are given, and can check the
 // item out to this show in the same step (editors and managers).
@@ -8,7 +8,7 @@ let ivf=null,ivfT=null;
 .ivfl img,.ivfl .ph{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none;background:var(--paper)}.ivfl .ph{display:grid;place-items:center;color:var(--mut);font-size:22px}.ivfl span.t{flex:1;min-width:0}.ivfl small{display:block;color:var(--mut);font-size:13px}
 .fitb{display:inline-block;border-radius:999px;padding:0 8px;font-size:12px;font-weight:700;margin-left:4px}.fit-good{background:#4d6e3622;color:#4d6e36}.fit-alter{background:#c8800026;color:#8a5200}.fit-no{background:#a8432a1a;color:#a0004a}
 .ivfl li.out{opacity:.7}.ivfwho{font-size:14px;color:var(--mut)}`;document.head.appendChild(s)})();
-const ivfURL=()=>/(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://labs.mchstheatre.com/inventory.html':'http://127.0.0.1:8085/inventory.html';
+const ivfURL=()=>/(^|\.)(mytheatrelabs|mchstheatre)\.com$/.test(location.hostname)?'https://mytheatrelabs.com/inventory.html':'http://127.0.0.1:8085/inventory.html';
 async function ivFind(o){if(o.link){try{if(typeof prodCheck==='function'&&show&&!(prodInfo[show.id]&&prodInfo[show.id].at))await prodCheck()}catch(e){}const p=ivfProd();if(p){o.to=p.name;o.prod=p.id}}ivf=Object.assign({q:'',dept:[],meas:null,who:'',res:null,err:'',pull:true,busy:false,fitOnly:false,title:'Find it in your theatre inventory'},o);
  let d=document.getElementById('ivfDlg');if(!d){d=document.createElement('dialog');d.id='ivfDlg';d.innerHTML='<div class="dlg" id="ivfBody"></div>';d.addEventListener('close',()=>{ivf=null});document.body.appendChild(d)}
  ivfPaint();try{d.showModal()}catch(e){d.setAttribute('open','')}ivfGo()}

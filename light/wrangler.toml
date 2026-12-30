@@ -1,10 +1,20 @@
-# Light Lab is a static page served by Cloudflare at lightlab.mchstheatre.com.
-# Before the first deploy, delete the old "lightlab" DNS record that points to GitHub Pages:
-# Cloudflare creates the new one on deploy.
+# Light Lab, served by Cloudflare at light.mytheatrelabs.com. Cloudflare creates the DNS records on deploy.
+# The old address, lightlab.mchstheatre.com, runs the same Worker (shared/mover.js), which moves people and their
+# saved work to the new address.
+# lightlab.mchstheatre.com is still on GitHub Pages. Once its DNS record there is deleted,
+# add { pattern = "lightlab.mchstheatre.com", custom_domain = true } to routes.
 name = "lightlab-site"
+main = "../shared/mover.js"
 compatibility_date = "2026-11-01"
 workers_dev = false
-routes = [{ pattern = "lightlab.mchstheatre.com", custom_domain = true }]
+routes = [{ pattern = "light.mytheatrelabs.com", custom_domain = true }]
+
+[vars]
+NEW_HOST = "light.mytheatrelabs.com"
+OLD_HOST = "lightlab.mchstheatre.com"
+LAB = "Light Lab"
 
 [assets]
 directory = "./public"
+binding = "ASSETS"
+run_worker_first = true

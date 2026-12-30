@@ -1,8 +1,8 @@
 // ---------- collect from the cast: a link or code anyone can fill in without an account ----------
 // Shared by SM Lab (conflicts, contact details) and Costume Lab (measurements). Each lab defines FORM_CFG.
-// The form itself lives on the landing page (labs.mchstheatre.com/?f=...); answers wait on the server
+// The form itself lives on the landing page (mytheatrelabs.com/?f=...); answers wait on the server
 // until the owner adds or dismisses them here, and are deleted then.
-const HUB_URL=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)?'http://127.0.0.1:8085/':'https://labs.mchstheatre.com/';
+const HUB_URL=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)?'http://127.0.0.1:8085/':'https://mytheatrelabs.com/';
 const fst={};
 const fKey=kind=>show.id+'|'+kind;
 // a lab can have several custom forms: their kind is 'custom:<form id>'
@@ -22,7 +22,7 @@ function formPanel(kind){const C=fCfg(kind),s=fst[fKey(kind)];let inner;
  else if(s.err)inner=`<p class="err" style="margin:0">${esc(s.err)}</p>`;
  else if(!s.form)inner=`<p style="margin:0 0 8px">${C.blurb}</p><button class="btn pri" data-fmake="${kind}">Make a link and code</button>`;
  else{const f=s.form,link=HUB_URL+'?f='+f.id,R=s.resp||[];
-  inner=`<div class="flink"><input readonly value="${esc(link)}" id="fl-${fDom(kind)}" aria-label="Link to the form"><button class="btn sm pri" data-fcopy="${kind}">Copy link</button></div><p class="fcode">Or go to <b>labs.mchstheatre.com</b> and type the code <b class="code">${esc(f.code)}</b></p>
+  inner=`<div class="flink"><input readonly value="${esc(link)}" id="fl-${fDom(kind)}" aria-label="Link to the form"><button class="btn sm pri" data-fcopy="${kind}">Copy link</button></div><p class="fcode">Or go to <b>mytheatrelabs.com</b> and type the code <b class="code">${esc(f.code)}</b></p>
   <p class="tool" style="margin:6px 0 0">${f.open?`<span class="pill">Open</span><button class="btn sm" data-fopen="${kind}|0">Close the form</button>`:`<span class="pill bad">Closed</span><button class="btn sm" data-fopen="${kind}|1">Open it again</button>`}<button class="btn sm" data-fmake="${kind}">${C.update}</button><button class="btn sm" data-fload="${kind}">Check for new answers</button></p>
   ${R.length?`<h4 style="margin:12px 0 4px">${R.length} answer${R.length===1?'':'s'} to add</h4><div class="fresp">${R.map(r=>`<div class="fr"><div><b>${esc(r.name)}</b>${r.person_id?'':' <small class="note">(not on the list)</small>'} <small class="note">${esc(new Date(r.created).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</small><div class="frd">${C.summary(r)}</div></div><span class="tool" style="margin:0"><button class="btn sm pri" data-fadd="${kind}|${r.id}">Add</button><button class="btn sm" data-fdis="${kind}|${r.id}">${arm==='fd'+r.id?'Sure?':'Dismiss'}</button></span></div>`).join('')}</div>${R.length>1?`<p class="tool" style="margin:8px 0 0"><button class="btn pri" data-faddall="${kind}">Add all ${R.length}</button></p>`:''}`:'<p class="note" style="margin:8px 0 0">No new answers yet.</p>'}`}
  return `<div class="panel fpanel" id="fp-${fDom(kind)}"><h3 style="margin:0 0 6px">${C.label}</h3>${inner}${C.opts&&API&&!inClaude&&acct.user&&!show.sample?C.opts(kind):''}<p class="note" style="margin:8px 0 0">${C.privacy}</p></div>`}

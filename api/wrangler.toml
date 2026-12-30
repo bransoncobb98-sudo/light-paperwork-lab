@@ -3,8 +3,9 @@ main = "src/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = false
 
-# The API answers at this address. Cloudflare creates the DNS record on deploy.
-routes = [{ pattern = "lightlab-api.mchstheatre.com", custom_domain = true }]
+# The API answers at api.mytheatrelabs.com, and still at the old lightlab-api.mchstheatre.com so older
+# links, the Claude artifact and LMS installs keep working. Cloudflare creates the DNS records on deploy.
+routes = [{ pattern = "api.mytheatrelabs.com", custom_domain = true }, { pattern = "lightlab-api.mchstheatre.com", custom_domain = true }]
 
 
 [[d1_databases]]
@@ -15,16 +16,16 @@ database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
 [vars]
-ALLOWED_ORIGINS = "https://lightlab.mchstheatre.com,https://soundlab.mchstheatre.com,https://propslab.mchstheatre.com,https://smlab.mchstheatre.com,https://costumelab.mchstheatre.com,https://sceniclab.mchstheatre.com,https://labs.mchstheatre.com,https://oaplab.mchstheatre.com,https://flylab.mchstheatre.com,https://scriptlab.mchstheatre.com"
-PROPS_URL = "https://propslab.mchstheatre.com"
-COSTUME_URL = "https://costumelab.mchstheatre.com"
-SCENIC_URL = "https://sceniclab.mchstheatre.com"
-OAP_URL = "https://oaplab.mchstheatre.com"
-FLY_URL = "https://flylab.mchstheatre.com"
-SCRIPT_URL = "https://scriptlab.mchstheatre.com"
-SM_URL = "https://smlab.mchstheatre.com"
-SOUND_URL = "https://soundlab.mchstheatre.com"
-SITE_URL = "https://lightlab.mchstheatre.com"
+ALLOWED_ORIGINS = "https://light.mytheatrelabs.com,https://sound.mytheatrelabs.com,https://props.mytheatrelabs.com,https://sm.mytheatrelabs.com,https://costume.mytheatrelabs.com,https://scenic.mytheatrelabs.com,https://mytheatrelabs.com,https://oap.mytheatrelabs.com,https://fly.mytheatrelabs.com,https://scripts.mytheatrelabs.com,https://lightlab.mchstheatre.com,https://soundlab.mchstheatre.com,https://propslab.mchstheatre.com,https://smlab.mchstheatre.com,https://costumelab.mchstheatre.com,https://sceniclab.mchstheatre.com,https://labs.mchstheatre.com,https://oaplab.mchstheatre.com,https://flylab.mchstheatre.com,https://scriptlab.mchstheatre.com"
+PROPS_URL = "https://props.mytheatrelabs.com"
+COSTUME_URL = "https://costume.mytheatrelabs.com"
+SCENIC_URL = "https://scenic.mytheatrelabs.com"
+OAP_URL = "https://oap.mytheatrelabs.com"
+FLY_URL = "https://fly.mytheatrelabs.com"
+SCRIPT_URL = "https://scripts.mytheatrelabs.com"
+SM_URL = "https://sm.mytheatrelabs.com"
+SOUND_URL = "https://sound.mytheatrelabs.com"
+SITE_URL = "https://light.mytheatrelabs.com"
 # Teacher accounts that can approve venues (comma-separated).
 ADMIN_EMAILS = "bransoncobb98@gmail.com"
 # Sender for emailed sign-in codes. Its domain (lightlab.mchstheatre.com) is verified in Resend.

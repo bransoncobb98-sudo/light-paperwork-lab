@@ -55,7 +55,7 @@ html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 <meta name="description" content="A free script library for theatre programs: numbered copies with QR labels, checkouts to students and teachers, class sets, and rental materials from licensors with numbered books, erasing checks and return dates.">
 <style>{css}</style><style id="pvPages"></style></head><body>
 <header class="top band"><div class="wrap"><div class="tbar">
-  <div><p class="app"><a class="sib home" href="https://labs.mchstheatre.com/" title="All the labs, your recent projects and classes">All labs</a> Script Library<a class="sib" href="https://labs.mchstheatre.com/inventory.html">Theatre Inventory →</a><a class="sib" href="https://smlab.mchstheatre.com/">SM Lab →</a></p><h1 id="hTitle">Script Library</h1></div>
+  <div><p class="app"><a class="sib home" href="https://mytheatrelabs.com/" title="All the labs, your recent projects and classes">All labs</a> Script Library<a class="sib" href="https://mytheatrelabs.com/inventory.html">Theatre Inventory →</a><a class="sib" href="https://sm.mytheatrelabs.com/">SM Lab →</a></p><h1 id="hTitle">Script Library</h1></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span>
    <button class="hb solid" id="signinBtn" hidden>Sign in</button>
    <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button><button id="signoutAll">Sign out on every device</button></div></details>

@@ -21,6 +21,6 @@ jobs:
           node-version: 22
       - name: Rebuild Scenic Lab from Light Lab's shared code
         run: python3 scenic/build.py
-      - name: Deploy to sceniclab.mchstheatre.com
+      - name: Deploy to scenic.mytheatrelabs.com
         working-directory: scenic
         run: npx --yes wrangler@4.168.0 deploy

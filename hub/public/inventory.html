@@ -366,7 +366,7 @@ table.totals{width:auto;min-width:300px;margin:12px 0 0 auto}table.totals td{pad
    <details class="menu" id="acctMenu" hidden><summary id="acctName">Account</summary><div class="pop"><small id="acctEmail"></small><button id="signoutBtn">Sign out</button><button id="signoutAll">Sign out on every device</button></div></details>
   </div></div></div></header>
 <main class="band"><div class="wrap" id="main"></div></main>
-<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher. © 2026 Branson Cobb.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="gear.html">Recommended gear</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#terms">Terms</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="#install" id="installApp" hidden>Install as an app</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
+<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher. © 2026 Branson Cobb.</span> <a href="https://mytheatrelabs.com/faq.html">FAQ</a> <a href="gear.html">Recommended gear</a> <a href="https://light.mytheatrelabs.com/about.html">Help &amp; privacy</a> <a href="https://light.mytheatrelabs.com/about.html#terms">Terms</a> <a href="https://light.mytheatrelabs.com/about.html#contact">Send feedback</a> <a href="#install" id="installApp" hidden>Install as an app</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
 <dialog id="signin"><div class="dlg">
  <h2>Sign in to the theatre labs</h2>
  <p class="note" style="margin:0 0 14px">Your shows save to your account, so they're there on any computer. It’s the same account in every lab.</p>
@@ -514,7 +514,7 @@ document.addEventListener('focusout',e=>{const t=e.target;if(!isDateIn(t))return
 document.addEventListener('keydown',e=>{const t=e.target;if(isDateIn(t)&&e.key==='Enter'&&t.dataset.pend){e.preventDefault();dateCommit(t)}},true);
 // ---------- Theatre Inventory: core, sign-in, stock list and the item editor ----------
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const API=(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
+const API=(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)(mytheatrelabs|mchstheatre)\.com$/.test(location.hostname)?'https://api.mytheatrelabs.com':''})();
 const APP='inv',low=s=>String(s||'').toLowerCase().trim(),today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const DEPTS=[['costume','Costumes','#984ca8'],['props','Props','#557340'],['furniture','Furniture','#7a5a3c'],['scenic','Scenic','#527165'],['lighting','Lighting','#ab5030'],['sound','Sound','#487083'],['rigging','Rigging','#2a3e48'],['wigs','Makeup & wigs','#532d5b'],['tools','Tools & shop','#4659b0'],['other','Other','#5c6178']];
 const DEPT=Object.fromEntries(DEPTS.map(d=>[d[0],d]));
@@ -1286,7 +1286,7 @@ function invT(){return {org,rCur,nCur,availOf,rental,invoice,itemURL,reload,rTot
 // ---- app install
 // Installing: the labs work as apps on a phone, tablet or computer. The service worker keeps a copy of the page so it opens
 // without signal; it runs only on the real sites (not inside an LMS frame or a preview).
-{const host=location.hostname,real=/(^|\.)mchstheatre\.com$/.test(host)||host==='localhost'||host==='127.0.0.1',
+{const host=location.hostname,real=/(^|\.)(mytheatrelabs|mchstheatre)\.com$/.test(host)||host==='localhost'||host==='127.0.0.1',
  framed=(()=>{try{return self!==top}catch(e){return true}})(),installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
  name=(document.querySelector('meta[name="application-name"]')||{}).content||'this lab',
  ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),

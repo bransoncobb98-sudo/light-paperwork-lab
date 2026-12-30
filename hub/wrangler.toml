@@ -1,9 +1,19 @@
-# The landing page for all the labs, served by Cloudflare at labs.mchstheatre.com.
-# Cloudflare creates the DNS record on deploy. Accounts use the same API as Light Lab.
+# Theatre Labs, served by Cloudflare at mytheatrelabs.com. Cloudflare creates the DNS records on deploy.
+# The old address, labs.mchstheatre.com, runs the same Worker (shared/mover.js), which moves people and their
+# saved work to the new address.
 name = "labs-site"
+main = "../shared/mover.js"
 compatibility_date = "2026-11-01"
 workers_dev = false
-routes = [{ pattern = "labs.mchstheatre.com", custom_domain = true }]
+routes = [{ pattern = "mytheatrelabs.com", custom_domain = true }, { pattern = "www.mytheatrelabs.com", custom_domain = true }, { pattern = "labs.mchstheatre.com", custom_domain = true }]
+
+[vars]
+NEW_HOST = "mytheatrelabs.com"
+OLD_HOST = "labs.mchstheatre.com"
+LAB = "Theatre Labs"
+ALIAS_HOSTS = "www.mytheatrelabs.com"
 
 [assets]
 directory = "./public"
+binding = "ASSETS"
+run_worker_first = true

@@ -3,7 +3,7 @@
 import base64, glob, hashlib, os, re, shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-API = 'https://lightlab-api.mchstheatre.com'
+API = 'https://api.mytheatrelabs.com'
 # Inline scripts some pages write into print windows they open (those windows inherit this policy).
 EXTRA_SCRIPTS = ['addEventListener("load",()=>setTimeout(()=>print(),600))', 'addEventListener("load",()=>setTimeout(()=>print(),700))']
 

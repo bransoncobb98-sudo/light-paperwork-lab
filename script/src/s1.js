@@ -1,6 +1,6 @@
 // ---------- Script Library: core, sign-in, the shelf and the title editor ----------
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const API=(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
+const API=(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)(mytheatrelabs|mchstheatre)\.com$/.test(location.hostname)?'https://api.mytheatrelabs.com':''})();
 const low=s=>String(s||'').toLowerCase().trim(),today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
 const fdate=s=>{if(!s)return '';const d=new Date(s+'T12:00');return isNaN(d)?s:d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
@@ -52,7 +52,7 @@ const usable=c=>c.state==='ok'||c.state==='worn';
 const onShelf=c=>usable(c)&&!isOut(c);
 const late=c=>isOut(c)&&c.data.out.due&&c.data.out.due<today();
 const byTag=v=>{v=String(v||'').trim();{const i=isbnNorm(v),t=i&&titleByIsbn(i);if(t&&/^[\d\-\s]{10,17}$/.test(v)){const cs=copiesOf(t.id).filter(usable);if(cs.length===1)return cs[0]}}let id=null;try{const u=new URL(v);id=u.searchParams.get('copy')}catch(e){}return id?copyOf(id):lib.copies.find(c=>low(c.tag)===low(v))};
-const copyURL=c=>`${/(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://scriptlab.mchstheatre.com/':location.origin+location.pathname}?lib=${encodeURIComponent(lib.id)}&copy=${encodeURIComponent(c.id)}`;
+const copyURL=c=>`${/(^|\.)(mytheatrelabs|mchstheatre)\.com$/.test(location.hostname)?'https://scripts.mytheatrelabs.com/':location.origin+location.pathname}?lib=${encodeURIComponent(lib.id)}&copy=${encodeURIComponent(c.id)}`;
 // ---------- page frame ----------
 const TABS=[['shelf','Shelf',''],['desk','Check out & in','editor'],['out','Checked out','editor'],['rentals','Rental materials','editor'],['people','Students','manager'],['team','Team & settings','']];
 function render(){acctUI();const m=$('#main');

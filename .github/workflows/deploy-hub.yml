@@ -3,7 +3,7 @@ name: Deploy the labs landing page
 on:
   push:
     branches: [main]
-    paths: ['hub/**', 'index.html', '.github/workflows/deploy-hub.yml']
+    paths: ['hub/**', 'shared/**', 'index.html', '.github/workflows/deploy-hub.yml']
   workflow_dispatch:
 
 concurrency: deploy-hub
@@ -21,6 +21,6 @@ jobs:
           node-version: 22
       - name: Rebuild the landing page from Light Lab’s styles
         run: python3 hub/build.py
-      - name: Deploy to labs.mchstheatre.com
+      - name: Deploy to mytheatrelabs.com
         working-directory: hub
         run: npx --yes wrangler@4.168.0 deploy

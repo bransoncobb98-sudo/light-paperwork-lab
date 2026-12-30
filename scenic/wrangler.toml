@@ -1,9 +1,18 @@
-# Scenic Lab is a static page served by Cloudflare at sceniclab.mchstheatre.com.
-# Cloudflare creates the DNS record on deploy. Accounts use the same API as Light Lab.
+# Scenic Lab, served by Cloudflare at scenic.mytheatrelabs.com. Cloudflare creates the DNS records on deploy.
+# The old address, sceniclab.mchstheatre.com, runs the same Worker (shared/mover.js), which moves people and their
+# saved work to the new address.
 name = "sceniclab-site"
+main = "../shared/mover.js"
 compatibility_date = "2026-11-01"
 workers_dev = false
-routes = [{ pattern = "sceniclab.mchstheatre.com", custom_domain = true }]
+routes = [{ pattern = "scenic.mytheatrelabs.com", custom_domain = true }, { pattern = "sceniclab.mchstheatre.com", custom_domain = true }]
+
+[vars]
+NEW_HOST = "scenic.mytheatrelabs.com"
+OLD_HOST = "sceniclab.mchstheatre.com"
+LAB = "Scenic Lab"
 
 [assets]
 directory = "./public"
+binding = "ASSETS"
+run_worker_first = true

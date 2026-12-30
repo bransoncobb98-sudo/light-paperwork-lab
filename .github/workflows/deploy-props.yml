@@ -21,6 +21,6 @@ jobs:
           node-version: 22
       - name: Rebuild Sound Lab from Light Lab's shared code
         run: python3 props/build.py
-      - name: Deploy to propslab.mchstheatre.com
+      - name: Deploy to props.mytheatrelabs.com
         working-directory: props
         run: npx --yes wrangler@4.168.0 deploy

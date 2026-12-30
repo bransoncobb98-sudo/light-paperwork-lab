@@ -1,9 +1,18 @@
-# Script Library is a static page served by Cloudflare at scriptlab.mchstheatre.com.
-# Cloudflare creates the DNS record on deploy. Accounts use the same API as Light Lab.
+# Script Library, served by Cloudflare at scripts.mytheatrelabs.com. Cloudflare creates the DNS records on deploy.
+# The old address, scriptlab.mchstheatre.com, runs the same Worker (shared/mover.js), which moves people and their
+# saved work to the new address.
 name = "scriptlab-site"
+main = "../shared/mover.js"
 compatibility_date = "2026-11-01"
 workers_dev = false
-routes = [{ pattern = "scriptlab.mchstheatre.com", custom_domain = true }]
+routes = [{ pattern = "scripts.mytheatrelabs.com", custom_domain = true }, { pattern = "scriptlab.mchstheatre.com", custom_domain = true }]
+
+[vars]
+NEW_HOST = "scripts.mytheatrelabs.com"
+OLD_HOST = "scriptlab.mchstheatre.com"
+LAB = "Script Library"
 
 [assets]
 directory = "./public"
+binding = "ASSETS"
+run_worker_first = true

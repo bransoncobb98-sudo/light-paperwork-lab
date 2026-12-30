@@ -1,9 +1,18 @@
-# Sound Lab is a static page served by Cloudflare at soundlab.mchstheatre.com.
-# Cloudflare creates the DNS record on deploy. Accounts use the same API as Light Lab.
+# Sound Lab, served by Cloudflare at sound.mytheatrelabs.com. Cloudflare creates the DNS records on deploy.
+# The old address, soundlab.mchstheatre.com, runs the same Worker (shared/mover.js), which moves people and their
+# saved work to the new address.
 name = "soundlab-site"
+main = "../shared/mover.js"
 compatibility_date = "2026-11-01"
 workers_dev = false
-routes = [{ pattern = "soundlab.mchstheatre.com", custom_domain = true }]
+routes = [{ pattern = "sound.mytheatrelabs.com", custom_domain = true }, { pattern = "soundlab.mchstheatre.com", custom_domain = true }]
+
+[vars]
+NEW_HOST = "sound.mytheatrelabs.com"
+OLD_HOST = "soundlab.mchstheatre.com"
+LAB = "Sound Lab"
 
 [assets]
 directory = "./public"
+binding = "ASSETS"
+run_worker_first = true

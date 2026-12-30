@@ -317,7 +317,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:color-mix(in srgb,var(--blu
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#BE8EC8"><meta name="application-name" content="OAP Lab"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="OAP Lab"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"></head><body>
 <header class="top band"><div class="wrap">
  <div class="tbar">
-  <div><p class="app"><a class="sib home" href="https://labs.mchstheatre.com/" title="All the labs, your recent projects and classes">All labs</a>UIL One-Act Play Lab<a class="sib" href="https://lightlab.mchstheatre.com/">Light Lab →</a><a class="sib" href="https://soundlab.mchstheatre.com/">Sound Lab →</a><a class="sib" href="https://propslab.mchstheatre.com/">Props Lab →</a><a class="sib" href="https://smlab.mchstheatre.com/">SM Lab →</a><a class="sib" href="https://costumelab.mchstheatre.com/">Costume Lab →</a><a class="sib" href="https://sceniclab.mchstheatre.com/">Scenic Lab →</a><a class="sib" href="https://flylab.mchstheatre.com/">Fly Lab →</a><a class="sib" href="https://labs.mchstheatre.com/inventory.html">Inventory →</a></p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample play with two rule breaks for the Check page to find. Start your own under Show &amp; settings.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
+  <div><p class="app"><a class="sib home" href="https://mytheatrelabs.com/" title="All the labs, your recent projects and classes">All labs</a>UIL One-Act Play Lab<a class="sib" href="https://light.mytheatrelabs.com/">Light Lab →</a><a class="sib" href="https://sound.mytheatrelabs.com/">Sound Lab →</a><a class="sib" href="https://props.mytheatrelabs.com/">Props Lab →</a><a class="sib" href="https://sm.mytheatrelabs.com/">SM Lab →</a><a class="sib" href="https://costume.mytheatrelabs.com/">Costume Lab →</a><a class="sib" href="https://scenic.mytheatrelabs.com/">Scenic Lab →</a><a class="sib" href="https://fly.mytheatrelabs.com/">Fly Lab →</a><a class="sib" href="https://mytheatrelabs.com/inventory.html">Inventory →</a></p><h1 id="showName">Loading…</h1><p class="meta" id="meta"></p><span class="samp" id="samp" hidden>Sample play with two rule breaks for the Check page to find. Start your own under Show &amp; settings.<button class="tutlink" data-t="learn">New here? Open the tutorial</button></span></div>
   <div class="acts"><span class="status" id="status" aria-live="polite"></span><button class="hb" id="undo" disabled>Undo</button><button class="hb" id="verBtn" title="Saved versions of this play">History</button>
    <details class="menu" id="menu"><summary>Export &amp; import</summary><div class="pop">
     <small>Print</small><button data-x="plan"><b>Ground plan</b></button><button data-x="shift">Set &amp; strike plan</button><button data-x="tech">Cue sheets</button><button data-x="paper">Contest checklist &amp; entry list</button><button data-x="hours">Rehearsal log</button>
@@ -353,7 +353,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:color-mix(in srgb,var(--blu
 </div></section>
 <div class="shell" id="shell"><nav class="tabs band" id="tabs" aria-label="Paperwork"></nav>
 <main class="band"><div class="wrap" id="view"></div></main></div>
-<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher. © 2026 Branson Cobb.</span> <a href="https://labs.mchstheatre.com/faq.html">FAQ</a> <a href="https://lightlab.mchstheatre.com/about.html">Help &amp; privacy</a> <a href="https://lightlab.mchstheatre.com/about.html#terms">Terms</a> <a href="https://lightlab.mchstheatre.com/about.html#contact">Send feedback</a> <a href="#install" id="installApp" hidden>Install as an app</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
+<footer class="foot"><span>Free for any teacher or theatre student. Made by a theatre teacher. © 2026 Branson Cobb.</span> <a href="https://mytheatrelabs.com/faq.html">FAQ</a> <a href="https://light.mytheatrelabs.com/about.html">Help &amp; privacy</a> <a href="https://light.mytheatrelabs.com/about.html#terms">Terms</a> <a href="https://light.mytheatrelabs.com/about.html#contact">Send feedback</a> <a href="#install" id="installApp" hidden>Install as an app</a> <a href="https://buymeacoffee.com/bransoncobb" target="_blank" rel="noopener">Buy me a coffee ☕</a></footer>
 <div id="lists" hidden></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <dialog id="delDlg"><div class="dlg">
@@ -637,7 +637,7 @@ let show,lib={},hist=[],tab='play',sel=null,dirty=false,db=null,uid=null,dl=null
 const pend=new Set();
 const inClaude=!!(window.claude&&window.claude.use);
 const PRINTER=(()=>{try{return new URLSearchParams(location.search).has('printer')&&window.parent!==window}catch(e){return false}})();
-const API=inClaude||PRINTER?'':(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)mchstheatre\.com$/.test(location.hostname)?'https://lightlab-api.mchstheatre.com':''})();
+const API=inClaude||PRINTER?'':(()=>{try{const o=localStorage.getItem('lpw.api');if(o)return o}catch(e){}return /(^|\.)(mytheatrelabs|mchstheatre)\.com$/.test(location.hostname)?'https://api.mytheatrelabs.com':''})();
 let acct={token:'',user:null},cfg=null;
 try{const a=JSON.parse(localStorage.getItem('lpw.acct')||'null');if(a&&a.token&&API)acct=a}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('lpw.lib')||'{}');if(v&&typeof v==='object')for(const k in v){if(v[k]&&Array.isArray(v[k].rows)&&v[k].app==='oap')lib[k]=normalize(v[k])}}catch(e){}
@@ -1208,7 +1208,7 @@ function oapProbe(x,y){return STAGE._probe(x,y)}
 // ---- app install
 // Installing: the labs work as apps on a phone, tablet or computer. The service worker keeps a copy of the page so it opens
 // without signal; it runs only on the real sites (not inside an LMS frame or a preview).
-{const host=location.hostname,real=/(^|\.)mchstheatre\.com$/.test(host)||host==='localhost'||host==='127.0.0.1',
+{const host=location.hostname,real=/(^|\.)(mytheatrelabs|mchstheatre)\.com$/.test(host)||host==='localhost'||host==='127.0.0.1',
  framed=(()=>{try{return self!==top}catch(e){return true}})(),installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
  name=(document.querySelector('meta[name="application-name"]')||{}).content||'this lab',
  ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
@@ -1447,7 +1447,7 @@ function tutPill(){let el=$('#tutPill');if(!tutCur||tab==='learn'){if(el)el.hidd
  if(!el){el=document.createElement('div');el.id='tutPill';el.className='tutpill';el.setAttribute('role','status');document.body.appendChild(el)}el.hidden=false;const d=tutDone(s);
  el.innerHTML=`<span class="tck${d?' on':''}">${d?'✓':i+1}</span><span class="tpt"><small>Tutorial · ${esc(s.c.t)}</small><b>${esc(s.t)}</b></span>${!s.done?`<button class="btn sm" data-tmark="${s.id}">${d?'Undo mark':'Mark done'}</button>`:''}${all[i+1]?`<button class="btn sm${d?' pri':''}" data-tgo="${all[i+1].id}">Next step</button>`:''}<button class="btn sm" id="tutBack">Tutorial</button><button class="x" id="tutX" aria-label="Close the tutorial bar">×</button>`}
 function tutGo(id){const s=tutAll().find(x=>x.id===id);if(!s)return;tutCur=id;tutOpen=s.c.id;if(s.pre)s.pre();const g=s.go||[];
- if(g[0]==='acct'){tab='sheet';header();renderTab();const m=$('#acctMenu');if(m&&!m.hidden)m.open=true;else{tutPill();if(API){status('Sign in first, then the class menu is under your name.');setTimeout(()=>hl('#signinBtn',1),60)}else status('Classes work when you’re signed in at lightlab.mchstheatre.com.');return}}
+ if(g[0]==='acct'){tab='sheet';header();renderTab();const m=$('#acctMenu');if(m&&!m.hidden)m.open=true;else{tutPill();if(API){status('Sign in first, then the class menu is under your name.');setTimeout(()=>hl('#signinBtn',1),60)}else status('Classes work when you’re signed in at light.mytheatrelabs.com.');return}}
  else if(g[0]){tab=g[0];header();renderTab()}else{if(tab==='learn'){tab='sheet';renderTab()}header()}tutPill();if(g[1])setTimeout(()=>hl(g[1]),60)}
 function hl(sel,quiet){const e=document.querySelector(sel);if(!e||!e.offsetParent){if(!quiet)status('That control isn’t showing right now; follow the step’s directions.');return}e.scrollIntoView({block:'center',behavior:'smooth'});e.classList.remove('tpulse');void e.offsetWidth;e.classList.add('tpulse');setTimeout(()=>e.classList.remove('tpulse'),3600)}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
@@ -1462,7 +1462,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.
 
 // ---------- view-only links ----------
 let viewLink=null,linkInfo={},linkArm=null,viewT=null;const linkBusy=new Set();
-const viewURL=tok=>{const base=location.protocol.startsWith('http')?location.origin+location.pathname:'https://lightlab.mchstheatre.com/';return base+'?view='+encodeURIComponent(tok)};
+const viewURL=tok=>{const base=location.protocol.startsWith('http')?location.origin+location.pathname:'https://light.mytheatrelabs.com/';return base+'?view='+encodeURIComponent(tok)};
 function leaveView(){if(!viewLink)return;viewLink=null;clearInterval(viewT);try{const u=new URL(location.href);u.searchParams.delete('view');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}const b=$('#viewBar');if(b)b.hidden=true}
 function viewUI(){const b=$('#viewBar');if(!b)return;if(!viewLink){b.hidden=true;return}b.hidden=false;
  b.innerHTML=`<span>👁 <b>View only</b> · “${esc(show.name||'Untitled show')}”${viewLink.by?` shared by ${esc(viewLink.by)}`:''} · updated ${esc(fmtD(viewLink.updated))}. Look through every page and print anything; changes can’t be saved here.</span><span class="tool" style="margin:0"><button class="btn sm pri" id="viewCopy">Make my own copy to edit</button><button class="btn sm" id="viewClose">Close</button></span>`}
@@ -1491,7 +1491,7 @@ async function linkAct(t){
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(t)await linkAct(t)});
 
 // ---------- Light Lab and Sound Lab ----------
-const APP='oap',APPS={light:{n:'Light Lab',host:'lightlab.mchstheatre.com',port:8080},sound:{n:'Sound Lab',host:'soundlab.mchstheatre.com',port:8081},props:{n:'Props Lab',host:'propslab.mchstheatre.com',port:8082},sm:{n:'SM Lab',host:'smlab.mchstheatre.com',port:8083},costume:{n:'Costume Lab',host:'costumelab.mchstheatre.com',port:8084},scenic:{n:'Scenic Lab',host:'sceniclab.mchstheatre.com',port:8086},oap:{n:'OAP Lab',host:'oaplab.mchstheatre.com',port:8087},fly:{n:'Fly Lab',host:'flylab.mchstheatre.com',port:8088}};
+const APP='oap',APPS={light:{n:'Light Lab',host:'light.mytheatrelabs.com',port:8080},sound:{n:'Sound Lab',host:'sound.mytheatrelabs.com',port:8081},props:{n:'Props Lab',host:'props.mytheatrelabs.com',port:8082},sm:{n:'SM Lab',host:'sm.mytheatrelabs.com',port:8083},costume:{n:'Costume Lab',host:'costume.mytheatrelabs.com',port:8084},scenic:{n:'Scenic Lab',host:'scenic.mytheatrelabs.com',port:8086},oap:{n:'OAP Lab',host:'oap.mytheatrelabs.com',port:8087},fly:{n:'Fly Lab',host:'fly.mytheatrelabs.com',port:8088}};
 const appURL=(a,q)=>{const A=APPS[APPS[a]?a:'light'];if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return `${location.protocol}//${location.hostname}:${A.port}/${q||''}`;return 'https://'+A.host+'/'+(q||'')};
 const appName=a=>(APPS[a]||APPS.light).n;
 function goApp(a,q,msg){status(msg||('Opening '+appName(a)+'…'));setTimeout(()=>{location.href=appURL(a,q)},700)}
@@ -1646,9 +1646,9 @@ async function clsAct(t){
  return false}
 
 // ---------- print service for the landing page ----------
-// When the landing page (labs.mchstheatre.com) loads a lab in a hidden frame with ?printer, the lab builds
+// When the landing page (mytheatrelabs.com) loads a lab in a hidden frame with ?printer, the lab builds
 // printable paperwork for shows the landing page sends it, and sends the pages back. Nothing is saved.
-const HUB_ORIGINS=['https://labs.mchstheatre.com','http://127.0.0.1:8085','http://localhost:8085'];
+const HUB_ORIGINS=['https://mytheatrelabs.com','http://127.0.0.1:8085','http://localhost:8085'];
 if(PRINTER){addEventListener('message',e=>{if(!HUB_ORIGINS.includes(e.origin))return;const m=e.data||{};
  if(m.type!=='lpw-print')return;const keep=show,out=[];let err='';
  try{show=normalize(clone(m.show));PRINT_DOCS.filter(d=>!Array.isArray(m.docs)||m.docs.includes(d[0])).forEach(d=>{try{const h=d[2]();if(h)out.push({key:d[0],label:d[1],html:h})}catch(x){err=d[1]+': '+(x&&x.message||x)}})}catch(x){err=String(x&&x.message||x)}
