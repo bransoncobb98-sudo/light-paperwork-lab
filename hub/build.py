@@ -9,6 +9,8 @@ def cut(a,b):
 css=L0[L0.index('<style>')+7:L0.index('</style>')]
 signin=cut('<dialog id="signin">','</dialog>')
 foot=cut('<footer class="foot">','</footer>')
+foot=foot.replace('/faq.html">FAQ</a>','/faq.html">FAQ</a> <a href="gear.html">Recommended gear</a>',1)
+assert 'gear.html' in foot
 assert 'Sign in to Theatre Lighting Design' in signin
 signin=signin.replace('Sign in to Theatre Lighting Design &amp; Paperwork Lab','Sign in to the theatre labs').replace("After you sign in, your classes are in the menu under your name.","It’s the same account in every lab.")
 css+='''
@@ -19,7 +21,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .fconf{display:grid;gap:6px}.fc{display:grid;grid-template-columns:minmax(9em,1fr) minmax(12em,auto);gap:6px 10px;align-items:center;border:1px solid var(--rule);border-left:5px solid var(--rule);border-radius:10px;padding:8px 10px;background:var(--bg)}.fc.busy{border-left-color:var(--acc)}.fc b{display:block}.fc small{color:var(--mut)}.fc select{min-height:40px}.fcx{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.fcx label{display:flex;gap:6px;align-items:center;margin:0;font-size:14px}.fcn{grid-column:1/-1;min-height:38px}
 .fmeas{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 @media(max-width:600px){.fc{grid-template-columns:1fr}}
-.featlink{font:600 15px SourceSans,sans-serif;margin-left:10px;color:var(--blue);vertical-align:middle}
+.featlink{font:600 15px SourceSans,sans-serif;margin-left:10px;color:var(--blue);vertical-align:middle}.gstrip{margin:30px 0 8px;padding-top:6px}.gstrip .gnote{margin:2px 0 12px;color:var(--mut);font-size:16px;max-width:70ch}.gstrip .gnote span{display:block;font-size:14px}.gpicks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.gpick{border:1px solid var(--rule);border-top:5px solid #D28D75;border-radius:12px;background:var(--bg);padding:12px 14px;display:flex;flex-direction:column}.gpick h3{margin:0 0 4px;font-size:18px}.gpick p{margin:0 0 10px;color:var(--mut);font-size:15px;flex:1}.gpick .gacts{flex:0;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.gpick .gacts a:not(.btn){color:var(--blue);font-weight:600;font-size:15px}.buy{text-decoration:none;display:inline-flex;align-items:center;min-height:36px}
 .gcbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px}.gch{display:inline-flex;gap:6px;align-items:center}.gcpick{display:inline-flex!important;gap:8px;align-items:center;margin:0}.gcpick select{min-height:36px}.pill{display:inline-block;border:1px solid var(--rule);border-radius:999px;padding:1px 9px;font-size:13px}.lti{border-left:5px solid var(--acc)}.ltilist{display:grid;gap:6px;margin:10px 0}.ltiopt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;cursor:pointer}.ltiopt:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}.ltiopt small{color:var(--mut)}.ltiadm{margin-top:26px}.ltiadm summary{cursor:pointer;min-height:32px}.ltiadm code{word-break:break-all;font-size:13px}.ltiadm td small{display:block;color:var(--mut)}.ltiadm h3{margin:16px 0 6px}tr.flash td{animation:fl 1.8s}@keyframes fl{0%{background:color-mix(in srgb,var(--acc) 25%,transparent)}}
 .lead2{max-width:46em;margin:6px 0 0;opacity:.92}
 .labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:6px 0 4px}
@@ -44,6 +46,34 @@ label.pck2{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:1
 @media print{body.pv>*:not(#printArea){display:none!important}body.pv{overflow:visible;background:#fff}#printArea{position:static;overflow:visible;background:#fff;padding:0}.ptool{display:none}.pdoc,.pdoc.land{width:auto;max-width:none;margin:0;padding:0;box-shadow:none}.pdoc+.pdoc{break-before:page}}
 @media(max-width:640px){.atable thead{display:none}.atable tr{display:block;border-bottom:1px solid var(--rule);padding:6px 0}.atable td{display:block;border:0;padding:3px 4px}.atable .r{text-align:left;white-space:normal}.atable .c{text-align:left}.joinrow input{width:9em}}
 '''
+# ---------- gear for Theatre Inventory (gear.html) ----------
+# Amazon Associates tracking ID. Links are Amazon searches for the exact model, so they never point at a dead listing.
+AMZ_TAG='bransonrecomm-20'
+from urllib.parse import quote_plus
+def amz(q,label=None):
+    return f'<a class="btn buy" href="https://www.amazon.com/s?k={quote_plus(q)}&amp;tag={AMZ_TAG}" target="_blank" rel="sponsored noopener">{(label+" on Amazon") if label else "Find on Amazon"}</a>'
+GEAR=[('scan','Scanners','You don’t need one: an Android phone or a Chromebook scans labels with its camera in the inventory, and an iPhone’s Camera app opens the item from its QR label. A handheld scanner is faster for counting a whole room, checking returns in at a table, or scanning library cards at the script desk. Any of these work: they type the tag and press Enter, like a keyboard.',[
+  ('Budget wireless 2D scanner','For one person counting stock. Pick one that says <b>2D</b> or <b>QR</b> and comes with both a USB receiver and Bluetooth, so it works with a laptop or an iPad. Less sturdy when dropped.',[('Tera 2D wireless barcode scanner','Tera'),('Eyoyo 2D Bluetooth barcode scanner','Eyoyo'),('NetumScan 2D wireless barcode scanner','NetumScan')]),
+  ('Honeywell Voyager XP 1472g','The cordless 2D scanner stores use. Survives drops onto concrete, has a charging stand, and pairs with an iPad by Bluetooth. The one to buy if students do the scanning.',[('Honeywell Voyager 1472g 2D scanner',None)]),
+  ('Zebra DS2278','Another store-grade cordless 2D scanner with a charging stand. Works with computers, Chromebooks and iPads.',[('Zebra DS2278 2D scanner',None)]),
+  ('Socket Mobile scanners','Small Bluetooth scanners built around iPhones and iPads. Good for a shop that runs on iPads.',[('Socket Mobile 2D barcode scanner',None)])]),
+ ('print','Printers','The labels print on ordinary Avery sheets, so the printer you already have works. Print one sheet on plain paper first and hold it against a label sheet to check it lines up.',[
+  ('Brother HL-L2460DW (laser)','A low-cost black-and-white laser printer. Laser gives the sharpest barcodes and the toner doesn’t smear when hands touch it. Feed label sheets and card stock through the manual slot.',[('Brother HL-L2460DW',None)]),
+  ('Any inkjet printer, for fabric labels','Printable fabric sheets are made for inkjet printers; laser toner can crack on fabric after washing. Use the inkjet you have, or one in the school building.',[])]),
+ ('labels','Labels','Choose the matching size in the label menu of Theatre Inventory, Script Library or Fly Lab.',[
+  ('Avery 5160 (1″ × 2⅝″, 30 a sheet)','The everyday label for boxes, bins and shelves.',[('Avery 5160 address labels',None)]),
+  ('Avery 5163 (2″ × 4″, 10 a sheet)','Big labels for crates, road cases and storage shelves you read from across a room.',[('Avery 5163 shipping labels',None)]),
+  ('Avery 5167 (½″ × 1¾″, 80 a sheet)','Small labels for small props, jewelry boxes and makeup kits.',[('Avery 5167 return address labels',None)]),
+  ('Avery 5371 or 8371 cards (2″ × 3½″)','Business card stock for Script Library cards, and for hang tags: punch a hole and tie the tag on a hanger, a prop or a fixture. 5371 for laser printers, 8371 for inkjet.',[('Avery 5371 business cards','5371 (laser)'),('Avery 8371 business cards','8371 (inkjet)')]),
+  ('Avery WeatherProof 5520 and 5523','Film labels that shrug off water, scuffs and tearing, for scenic stock, lumber, platforms, tools and anything outdoors. 5520 is the 5160 size and 5523 is the 5163 size; choose those in the label menu.',[('Avery 5520 weatherproof labels','5520'),('Avery 5523 weatherproof labels','5523')]),
+  ('Printable fabric sheets','For costume labels you sew or iron in. Choose <b>Costume labels</b> in the label menu and cut them apart.',[('June Tailor Colorfast printable fabric sheets','June Tailor'),('Printed Treasures printable fabric sheets','Printed Treasures')])])]
+
+# the few picks shown on the landing page; the rest are on gear.html
+PICKS_L=[('scan','A barcode scanner','Scans labels, library cards and copy numbers into Theatre Inventory and Script Library. A phone camera works too.','Tera 2D wireless barcode scanner','Tera'),
+ ('print','A laser printer','Sharp barcodes that don’t smear. Prints every label and card the labs make.','Brother HL-L2460DW',None),
+ ('labels','Avery 5160 labels','The everyday 30-a-sheet label for boxes, bins, scripts and fly lines.','Avery 5160 address labels',None),
+ ('labels','Avery 8371 cards','Library cards for Script Library, and hang tags for costumes and props.','Avery 8371 business cards',None)]
+PICKS=''.join(f'<div class="gpick"><h3>{n}</h3><p>{d}</p><p class="gacts">{amz(q,l)} <a href="gear.html#{k}">More choices</a></p></div>' for k,n,d,q,l in PICKS_L)
 html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Theatre Design &amp; Paperwork Labs</title>
 <meta name="description" content="Free theatre design and paperwork tools for students and teachers: Light Lab, Sound Lab, Props Lab, SM Lab and Costume Lab, with your recent projects and classes in one place.">
 <style>{css}</style></head><body>
@@ -58,9 +88,12 @@ html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 </div></header>
 <main class="band"><div class="wrap">
  <div class="panel codebox" id="codeBox"><label for="fcode"><b>Got a code</b> from your stage manager or costume designer?</label><span class="joinrow"><input id="fcode" maxlength="8" placeholder="Code" autocomplete="off" autocapitalize="characters"><button class="btn pri" id="fcodeGo">Open the form</button></span></div>
- <h2 class="v" style="margin-top:22px" id="labsH">Open a lab <a class="featlink" href="features.html">See everything each lab does →</a> <a class="featlink" href="faq.html">Questions &amp; answers →</a></h2>
+ <h2 class="v" style="margin-top:22px" id="labsH">Open a lab <a class="featlink" href="features.html">See everything each lab does →</a> <a class="featlink" href="faq.html">Questions &amp; answers →</a> <a class="featlink" href="#gear">Recommended gear →</a></h2>
  <div class="labs" id="labs"></div>
  <div id="main"></div>
+ <section class="gstrip" id="gear" aria-labelledby="gearH"><h2 class="v" id="gearH">Recommended gear <a class="featlink" href="gear.html">See all gear →</a></h2>
+  <p class="gnote">The labs work with what you have. These make labeling and checkouts faster. <span>As an Amazon Associate I earn from qualifying purchases.</span></p>
+  <div class="gpicks">{PICKS}</div></section>
 </div></main>
 {foot}
 {signin}
@@ -400,40 +433,19 @@ open(os.path.join(ROOT,'hub','public','inventory.html'),'w').write(invhtml)
 print('built inventory',len(invhtml))
 
 
-# ---------- gear for Theatre Inventory (gear.html) ----------
-# Amazon Associates tracking ID. Links are Amazon searches for the exact model, so they never point at a dead listing.
-AMZ_TAG='bransonrecomm-20'
-from urllib.parse import quote_plus
-def amz(q,label=None):
-    return f'<a class="btn buy" href="https://www.amazon.com/s?k={quote_plus(q)}&amp;tag={AMZ_TAG}" target="_blank" rel="sponsored noopener">{(label+" on Amazon") if label else "Find on Amazon"}</a>'
-GEAR=[('scan','Scanners','You don’t need one: an Android phone or a Chromebook scans labels with its camera in the inventory, and an iPhone’s Camera app opens the item from its QR label. A handheld scanner is faster for counting a whole room or checking returns in at a table. Any of these work: they type the tag and press Enter, like a keyboard.',[
-  ('Budget wireless 2D scanner','For one person counting stock. Pick one that says <b>2D</b> or <b>QR</b> and comes with both a USB receiver and Bluetooth, so it works with a laptop or an iPad. Less sturdy when dropped.',[('Tera 2D wireless barcode scanner','Tera'),('Eyoyo 2D Bluetooth barcode scanner','Eyoyo'),('NetumScan 2D wireless barcode scanner','NetumScan')]),
-  ('Honeywell Voyager XP 1472g','The cordless 2D scanner stores use. Survives drops onto concrete, has a charging stand, and pairs with an iPad by Bluetooth. The one to buy if students do the scanning.',[('Honeywell Voyager 1472g 2D scanner',None)]),
-  ('Zebra DS2278','Another store-grade cordless 2D scanner with a charging stand. Works with computers, Chromebooks and iPads.',[('Zebra DS2278 2D scanner',None)]),
-  ('Socket Mobile scanners','Small Bluetooth scanners built around iPhones and iPads. Good for a shop that runs on iPads.',[('Socket Mobile 2D barcode scanner',None)])]),
- ('print','Printers','The labels print on ordinary Avery sheets, so the printer you already have works. Print one sheet on plain paper first and hold it against a label sheet to check it lines up.',[
-  ('Brother HL-L2460DW (laser)','A low-cost black-and-white laser printer. Laser gives the sharpest barcodes and the toner doesn’t smear when hands touch it. Feed label sheets and card stock through the manual slot.',[('Brother HL-L2460DW',None)]),
-  ('Any inkjet printer, for fabric labels','Printable fabric sheets are made for inkjet printers; laser toner can crack on fabric after washing. Use the inkjet you have, or one in the school building.',[])]),
- ('labels','Labels','Choose the matching size in the inventory’s label menu.',[
-  ('Avery 5160 (1″ × 2⅝″, 30 a sheet)','The everyday label for boxes, bins and shelves.',[('Avery 5160 address labels',None)]),
-  ('Avery 5163 (2″ × 4″, 10 a sheet)','Big labels for crates, road cases and storage shelves you read from across a room.',[('Avery 5163 shipping labels',None)]),
-  ('Avery 5167 (½″ × 1¾″, 80 a sheet)','Small labels for small props, jewelry boxes and makeup kits.',[('Avery 5167 return address labels',None)]),
-  ('Avery 5371 or 8371 hang tags (2″ × 3½″)','Business card stock: punch a hole and tie the tag on a hanger, a prop or a fixture. 5371 for laser printers, 8371 for inkjet.',[('Avery 5371 business cards','5371 (laser)'),('Avery 8371 business cards','8371 (inkjet)')]),
-  ('Avery WeatherProof 5520 and 5523','Film labels that shrug off water, scuffs and tearing, for scenic stock, lumber, platforms, tools and anything outdoors. 5520 is the 5160 size and 5523 is the 5163 size; choose those in the label menu.',[('Avery 5520 weatherproof labels','5520'),('Avery 5523 weatherproof labels','5523')]),
-  ('Printable fabric sheets','For costume labels you sew or iron in. Choose <b>Costume labels</b> in the label menu and cut them apart.',[('June Tailor Colorfast printable fabric sheets','June Tailor'),('Printed Treasures printable fabric sheets','Printed Treasures')])])]
-gearp=f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gear for Theatre Inventory · Theatre Design &amp; Paperwork Labs</title>
-<meta name="description" content="Barcode scanners, printers and label stock that work with Theatre Inventory.">
+gearp=f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recommended gear · Theatre Design &amp; Paperwork Labs</title>
+<meta name="description" content="Barcode scanners, printers, labels and card stock that work with Theatre Inventory, Script Library and Fly Lab.">
 <style>{css}
 .app a{{color:inherit}}.gsec{{margin:26px 0}}.gsec>p{{max-width:68ch;font-size:17px;margin:4px 0 12px}}
 .gear{{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}}.gi{{border:1px solid var(--rule);border-top:5px solid var(--lc);border-radius:12px;background:var(--bg);padding:12px 14px;display:flex;flex-direction:column}}
 .gi h3{{margin:0 0 4px;font-size:18px}}.gi p{{margin:0 0 10px;color:var(--mut);font-size:15px;flex:1}}.gi .tool{{margin:0;display:flex;flex-wrap:wrap;gap:6px}}.buy{{text-decoration:none;display:inline-flex;align-items:center;min-height:36px}}
 .disc{{border:1px solid var(--rule);border-radius:10px;padding:10px 14px;background:var(--paper);max-width:68ch;font-size:15px}}
 </style></head><body>
-<header class="top band"><div class="wrap"><div class="tbar"><div><p class="app"><a href="inventory.html">← Theatre Inventory</a></p><h1>Gear for Theatre Inventory</h1><p class="lead2">Scanners, printers and labels that work with it. None of it is required.</p></div></div></div></header>
+<header class="top band"><div class="wrap"><div class="tbar"><div><p class="app"><a href="./">← All labs</a></p><h1>Recommended gear</h1><p class="lead2">Scanners, printers, labels and card stock that work with Theatre Inventory, Script Library and Fly Lab. None of it is required.</p></div></div></div></header>
 <main class="band l-inv"><div class="wrap">
-<p class="disc"><b>About these links:</b> as an Amazon Associate I earn from qualifying purchases. If you buy through a link below, the labs get a small commission at no extra cost to you. Nobody paid to be on this page, and the inventory works the same whether you buy anything or not.</p>
+<p class="disc"><b>About these links:</b> as an Amazon Associate I earn from qualifying purchases. If you buy through a link below, the labs get a small commission at no extra cost to you. Nobody paid to be on this page, and the labs work the same whether you buy anything or not.</p>
 {''.join(f"""<section class="gsec" id="{k}"><h2>{t}</h2><p>{intro}</p><div class="gear">{''.join(f'<div class="gi"><h3>{n}</h3><p>{d}</p>' + (f'<div class="tool">{"".join(amz(q,l) for q,l in L)}</div>' if L else '') + '</div>' for n,d,L in items)}</div></section>""" for k,t,intro,items in GEAR)}
-<p style="margin:26px 0"><a class="btn pri" href="inventory.html">Open the inventory</a> <a class="btn" href="faq.html">Questions &amp; answers</a></p>
+<p style="margin:26px 0"><a class="btn pri" href="./">Go to the labs</a> <a class="btn" href="inventory.html">Open the inventory</a> <a class="btn" href="faq.html">Questions &amp; answers</a></p>
 </div></main>
 {foot}
 </body></html>"""
